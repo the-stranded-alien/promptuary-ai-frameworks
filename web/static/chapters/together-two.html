@@ -1,0 +1,124 @@
+<h1>Two together: who does what</h1>
+<p class="lead">There are six ways to pair these frameworks. For each one, this page says who does which job, follows one refund from start to end, and says when the pair is worth it.</p>
+
+<h2>One rule for every combination</h2>
+<div class="remember"><p><b>Each job has one owner.</b> Most trouble comes from two frameworks doing the same thing: both retry, both save, or both decide the next step.</p></div>
+<p>There are five jobs to give away:</p>
+<div class="table"><table>
+  <tr><th>Job</th><th>In plain words</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td><b>Think</b></td><td>Talk to the model, run tools</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+  <tr><td><b>Check</b></td><td>Is the answer in the right shape?</td><td>Its best side</td><td>Yes</td><td>No</td><td>No</td></tr>
+  <tr><td><b>Guard</b></td><td>Limits, privacy, permissions</td><td>Yes</td><td>Its best side</td><td>No</td><td>No</td></tr>
+  <tr><td><b>Route</b></td><td>What comes next?</td><td>No</td><td>No</td><td>Its best side</td><td>Yes, in code</td></tr>
+  <tr><td><b>Remember</b></td><td>Survive waiting and crashes</td><td>No</td><td>With a checkpointer</td><td>With a checkpointer</td><td>Its best side</td></tr>
+</table></div>
+<p>The job in all examples is the same: <b>read a customer’s message, look up the order, refund up to 100 euros, ask a manager about more, and answer the customer.</b></p>
+
+<h2>Pydantic AI + LangGraph</h2>
+<p><b>An assistant with checked forms, inside a flowchart.</b></p>
+<layer-stack layers="langgraph pydantic_ai"><i for="langgraph">Routes and remembers: which box is next, and where the job is now.</i><i for="pydantic_ai">Thinks and checks, inside one box.</i></layer-stack>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> starts the box <code>read_message</code>.</li>
+  <li><span class="tag p">Pydantic AI</span> reads the message in that box, calls the tool <code>find_order</code>, and returns a checked form: order B99, 900 euros.</li>
+  <li><span class="tag g">LangGraph</span> puts the form into the state. An arrow asks “more than 100?” and leads to <code>ask_manager</code>.</li>
+  <li><span class="tag g">LangGraph</span> stops at <code>interrupt()</code>. The state is saved in the database.</li>
+  <li><span class="tag you">You</span> show the question to the manager, and resume the graph with the answer.</li>
+  <li><span class="tag g">LangGraph</span> continues with <code>refund</code>, and then with <code>write_email</code>.</li>
+</ol>
+<p><b>Why both?</b> The arrow can use <code>euros &gt; 100</code> without fear, because Pydantic AI has made sure that it is a number. And the agent does not have to know what happens afterwards.</p>
+<div class="table"><table>
+  <tr><th>What goes wrong</th><th>Who deals with it</th></tr>
+  <tr><td>The model writes “nine hundred”</td><td class="p">Pydantic AI asks again</td></tr>
+  <tr><td>The box fails with an error</td><td class="g">LangGraph runs the box again, if you gave it a retry policy</td></tr>
+  <tr><td>The computer dies</td><td><b>You</b> have to continue the job from its checkpoint</td></tr>
+</table></div>
+<p><b>Take it</b> when the process branches or waits, and you like typed Python. <b>Leave LangGraph out</b> if it is only “agent, then one <code>if</code>”. <a href="#pydantic-langgraph">Run it in the story</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: nodes</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: running an agent</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">interrupts</a></p>
+
+<h2>Pydantic AI + Temporal</h2>
+<p><b>An assistant whose every move is written in the diary.</b></p>
+<layer-stack layers="temporal pydantic_ai"><i for="temporal">Routes and remembers: runs the plan, records each step, waits, continues.</i><i for="pydantic_ai">Thinks and checks. Each model call and tool call becomes a line in the diary.</i></layer-stack>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts a Workflow called <code>refund-B99</code>.</li>
+  <li><span class="tag p">Pydantic AI</span> begins its loop inside the Workflow, and wants to ask the model.</li>
+  <li><span class="tag t">Temporal</span> does this as an Activity and records the answer. The same happens with <code>find_order</code>.</li>
+  <li><span class="tag p">Pydantic AI</span> returns the checked form.</li>
+  <li><span class="tag t">Temporal</span> sees in an ordinary <code>if</code> that 900 is more than 100, and waits for a Signal. For weeks, if necessary.</li>
+  <li><span class="tag you">You</span> send the manager’s answer as a Signal.</li>
+  <li><span class="tag t">Temporal</span> runs the Activities <code>refund</code> and <code>write_email</code>.</li>
+</ol>
+<p><b>Why both?</b> A long agent run is expensive. If the computer dies after the tenth model call, the first nine are in the diary and are not paid again. Pydantic AI supports this officially, with one extra line on the agent.</p>
+<div class="table"><table>
+  <tr><th>What goes wrong</th><th>Who deals with it</th></tr>
+  <tr><td>The model writes “nine hundred”</td><td class="p">Pydantic AI asks again</td></tr>
+  <tr><td>The provider does not answer</td><td class="t">Temporal tries that one call again</td></tr>
+  <tr><td>The computer dies</td><td class="t">Temporal continues on another Worker</td></tr>
+  <tr><td>It dies just after paying</td><td><b>Your key</b> stops a second payment</td></tr>
+</table></div>
+<p><b>Take it</b> when one agent does important work that must be finished. <b>Leave Temporal out</b> if the user can simply ask again. <a href="#pydantic-temporal">Run it in the story</a>.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">durable execution</a>, <a href="https://docs.temporal.io/activities">Temporal: Activities</a></p>
+
+<h2>LangChain + LangGraph</h2>
+<p><b>A guarded assistant inside a flowchart. One family.</b></p>
+<layer-stack layers="langgraph langchain"><i for="langgraph">Routes and remembers the whole process.</i><i for="langchain">Thinks and guards, inside one box.</i></layer-stack>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> starts the box <code>read_message</code>.</li>
+  <li><span class="tag c">LangChain</span> hides the customer’s email address, asks the model, calls <code>find_order</code>, and counts the calls.</li>
+  <li><span class="tag c">LangChain</span> puts the typed answer into <code>structured_response</code>.</li>
+  <li><span class="tag g">LangGraph</span> follows the arrow for large orders, stops, saves, and later continues.</li>
+</ol>
+<p><b>Why both?</b> You already have both: a LangChain agent <b>is</b> a LangGraph graph. So it can be a box in a bigger graph without any glue. Streaming and saving work through both.</p>
+<p><b>Take it</b> when your LangChain agent becomes one step of a larger process. <b>Stay with LangChain alone</b> if the agent is the whole product. <a href="#langchain-langgraph">Run it in the story</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">workflows and agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">middleware</a></p>
+
+<h2>LangChain + Temporal</h2>
+<p><b>A guarded assistant as one line in the diary.</b></p>
+<layer-stack layers="temporal langchain"><i for="temporal">Routes and remembers. Sees the whole visit of the assistant as one step.</i><i for="langchain">Thinks and guards. Does not know that Temporal exists.</i></layer-stack>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow and asks for the Activity <code>read_message</code>.</li>
+  <li><span class="tag c">LangChain</span> does its complete run in this Activity: several model calls and tool calls.</li>
+  <li><span class="tag t">Temporal</span> writes down <b>only the final answer</b>, and continues: decide, wait, refund, email.</li>
+</ol>
+<p><b>Why both?</b> It is simple, and works with any agent. The weak point: if the computer dies near the end of the agent’s run, the whole run is repeated, and paid again.</p>
+<p><b>Take it</b> for short runs, or if you already have a LangChain agent and now need safety. <b>For long runs</b>, look at the Pydantic AI pair, or at <a href="https://docs.temporal.io/develop/python/integrations">Temporal’s other integrations</a>. <a href="#langchain-temporal">Run it in the story</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/activities/basics">Temporal: Activities in Python</a>, <a href="https://docs.temporal.io/develop/python/activities/timeouts">timeouts</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a></p>
+
+<h2>LangGraph + Temporal</h2>
+<p><b>The flowchart, with a diary.</b> No agent here: this pair is about the process.</p>
+<layer-stack layers="temporal langgraph"><i for="temporal">Remembers: runs each box as an Activity, records it, tries it again, delivers messages.</i><i for="langgraph">Routes: which box comes next.</i></layer-stack>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow, and the Workflow starts the graph.</li>
+  <li><span class="tag g">LangGraph</span> says: the next box is <code>look_up</code>.</li>
+  <li><span class="tag t">Temporal</span> runs that box as an Activity and records its result.</li>
+  <li><span class="tag g">LangGraph</span> reads the result, and follows the arrow to <code>ask_manager</code>, which calls <code>interrupt()</code>.</li>
+  <li><span class="tag t">Temporal</span> waits for the Signal, and gives the answer to the graph.</li>
+</ol>
+<p><b>Why both?</b> You keep the picture and the shape of your graph, and it now continues by itself after a crash. <b>The question to ask:</b> do you need the graph? Temporal can branch and loop with plain Python. If you do not already have a graph, or do not want the picture, use Temporal alone.</p>
+<p><b>One owner:</b> Temporal remembers. So do not add a database checkpointer to the graph as well. <a href="#langgraph-temporal">Run it in the story</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a>, <a href="https://github.com/temporalio/samples-python/tree/main/langgraph_plugin">samples</a></p>
+
+<h2>Pydantic AI + LangChain</h2>
+<p><b>Two assistants, or one assistant with a borrowed tool.</b> Both do the same job, so this pair needs a good reason.</p>
+<layer-stack layers="pydantic_ai langchain"><i for="pydantic_ai">Thinks and checks. It is in charge.</i><i for="langchain">Lends a ready-made tool.</i></layer-stack>
+<ol class="trace">
+  <li><span class="tag p">Pydantic AI</span> runs the loop. The model wants to search a service.</li>
+  <li><span class="tag c">LangChain</span> already has a tool for that service, and runs it.</li>
+  <li><span class="tag p">Pydantic AI</span> gives the result to the model, and checks the final form.</li>
+</ol>
+<p><b>Take it</b> to reuse one LangChain integration, or while you move from one framework to the other. <b>Never</b> put one agent loop inside the other for a single task: two sets of limits, two sets of retries, and nobody knows who is in charge. <a href="#pydantic-langchain">Run it in the story</a>.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/tools-toolsets/third-party-tools/">Third-party tools in Pydantic AI</a>, <a href="https://docs.langchain.com/oss/python/integrations/providers/overview">LangChain integrations</a></p>
+
+<h2>All six at a glance</h2>
+<div class="table"><table>
+  <tr><th>Pair</th><th>Think and check</th><th>Guard</th><th>Route</th><th>Remember</th><th>After a crash</th></tr>
+  <tr><td>Pydantic AI + LangGraph</td><td class="p">Pydantic AI</td><td class="p">Pydantic AI</td><td class="g">LangGraph</td><td class="g">LangGraph</td><td>You continue it. The box is repeated</td></tr>
+  <tr><td>Pydantic AI + Temporal</td><td class="p">Pydantic AI</td><td class="p">Pydantic AI</td><td class="t">Temporal</td><td class="t">Temporal</td><td>By itself. One call is repeated</td></tr>
+  <tr><td>LangChain + LangGraph</td><td class="c">LangChain</td><td class="c">LangChain</td><td class="g">LangGraph</td><td class="g">LangGraph</td><td>You continue it. The box is repeated</td></tr>
+  <tr><td>LangChain + Temporal</td><td class="c">LangChain</td><td class="c">LangChain</td><td class="t">Temporal</td><td class="t">Temporal</td><td>By itself. The agent’s run is repeated</td></tr>
+  <tr><td>LangGraph + Temporal</td><td>Nobody</td><td>Nobody</td><td class="g">LangGraph</td><td class="t">Temporal</td><td>By itself. One box is repeated</td></tr>
+  <tr><td>Pydantic AI + LangChain</td><td class="p">Pydantic AI</td><td>Both</td><td>Your code</td><td>Nobody</td><td>Start again</td></tr>
+</table></div>
+
+<quick-check><p>In LangGraph + Temporal, who decides which box comes next, and who makes sure it is done?</p>
+<ul><li>Temporal decides, LangGraph makes sure</li><li right>LangGraph decides, Temporal makes sure</li><li>Both do both</li></ul>
+<div>One owner for each job: the graph routes, the diary remembers.</div></quick-check>

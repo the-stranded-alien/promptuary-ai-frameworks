@@ -1,0 +1,131 @@
+<h1>Four comparisons people ask for</h1>
+<p class="lead">“Is it LangGraph <b>or</b> Temporal?” “Why LangChain <b>and</b> Pydantic AI?” Here are the four questions that come up most, answered slowly and with the same small task: refund an order, but ask a manager above 100 euros.</p>
+
+<h2>First, sort them by the job they do</h2>
+<p>You can only compare things that do the same job. A car and a train compete. A car and a garage do not.</p>
+<div class="table"><table>
+  <tr><th>Level</th><th>The question it answers</th><th>Who competes here</th></tr>
+  <tr><td><b>Inside the agent</b></td><td>How do I get a good, safe answer from a model?</td><td><span class="p">Pydantic AI</span> or <span class="c">LangChain</span></td></tr>
+  <tr><td><b>Around the agent</b></td><td>How do I get a job with many steps to its end?</td><td><span class="g">LangGraph</span> or <span class="t">Temporal</span></td></tr>
+</table></div>
+<p>So “Pydantic AI or Temporal?” is not a real choice. They sit on different levels, and work well together.</p>
+
+<h2>1. Pydantic AI or LangChain?</h2>
+<p><b>The same job, two characters.</b> Both run the loop, call your tools, and work with many models. Here is the same small agent in each:</p>
+<pre data-py>
+# Pydantic AI
+agent = Agent("anthropic:claude-sonnet-5-6", deps_type=Shop, output_type=Refund)
+
+@agent.tool
+def find_order(ctx: RunContext[Shop], order: str) -> float:
+    """Find what an order cost, in euros."""
+    return ctx.deps.totals[order]
+
+result = await agent.run(message, deps=shop)
+refund = result.output                    # a Refund
+</pre>
+<pre data-py>
+# LangChain
+@tool
+def find_order(order: str, runtime: ToolRuntime[Shop]) -> float:
+    """Find what an order cost, in euros."""
+    return runtime.context.totals[order]
+
+agent = create_agent(
+    "anthropic:claude-sonnet-5-6",
+    tools=[find_order], context_schema=Shop, response_format=Refund,
+)
+
+state = await agent.ainvoke({"messages": [{"role": "user", "content": message}]}, context=shop)
+refund = state["structured_response"]     # a Refund
+</pre>
+<p>Almost the same, isn’t it? The difference is in what surrounds these lines.</p>
+<div class="table"><table>
+  <tr><th>Question</th><th class="p">Pydantic AI</th><th class="c">LangChain</th></tr>
+  <tr><td>What you get back</td><td>The answer. The messages are there if you want them</td><td>The whole conversation. The answer is one part of it</td></tr>
+  <tr><td>Types</td><td>In the centre. Your editor knows that <code>result.output</code> is a <code>Refund</code></td><td>Supported, but the state is a dictionary</td></tr>
+  <tr><td>Extra rules</td><td>Validators, limits, capabilities</td><td>Middleware, with a long list of ready-made ones</td></tr>
+  <tr><td>Connections to other services</td><td>The common ones, and it can borrow LangChain’s tools</td><td>Very many</td></tr>
+  <tr><td>Saving a conversation</td><td>You store the messages where you like</td><td>Add a checkpointer, and it happens</td></tr>
+  <tr><td>Waiting for a person</td><td>The run ends with a request. You start a new run with the answer</td><td>The run pauses, and is resumed</td></tr>
+  <tr><td>Languages</td><td>Python</td><td>Python and TypeScript</td></tr>
+</table></div>
+<p class="verdict">In short: choose Pydantic AI if the answer goes into your code. Choose LangChain if you want its rules, its connections, or LangGraph. Both are good. Do not lose a week over this.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a>, <a href="https://pydantic.dev/docs/ai/comparisons/vs-langchain-langgraph/">Pydantic AI’s comparison</a></p>
+
+<h2>2. LangChain or LangGraph?</h2>
+<p><b>A finished car, or an engine and parts.</b> They come from the same company, and one is built on the other. <code>create_agent</code> returns a LangGraph graph with a fixed shape: ask the model, run the tools, repeat.</p>
+<div class="table"><table>
+  <tr><th>Your job looks like this</th><th>Take</th><th>Because</th></tr>
+  <tr><td>One assistant with some tools</td><td class="c">LangChain</td><td>The loop you need is already built</td></tr>
+  <tr><td>Fixed steps, with an assistant in one of them</td><td class="g">LangGraph, with a LangChain agent in one node</td><td>You decide the order, the model works inside its box</td></tr>
+  <tr><td>Fixed steps, no AI</td><td class="g">LangGraph</td><td>It does not need a model</td></tr>
+  <tr><td>An unusual loop: write, let a second model criticise, write again</td><td class="g">LangGraph</td><td>You can draw any shape</td></tr>
+</table></div>
+<p class="verdict">In short: begin with LangChain. Move to LangGraph when you want to decide the order of the steps yourself.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/concepts/products">Which product is which?</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">workflows and agents</a></p>
+
+<h2>3. LangGraph or Temporal?</h2>
+<p>This is the hardest one, because both can save a job, wait for a person, and continue. The difference is easiest to see when something goes wrong.</p>
+<h3>Waiting for the manager</h3>
+<pre data-py>
+# LangGraph: the graph stops and is saved. Your program may end.
+def ask_manager(state):
+    return {"approved": interrupt("Refund 900 euros?")}
+
+# Temporal: the Workflow sleeps on the server. Your program may end.
+await workflow.wait_condition(lambda: self.approved is not None)
+</pre>
+<p>Both are fine here. In LangGraph, your code calls <code>invoke(Command(resume=True), config)</code> when the answer comes. In Temporal, your code sends a Signal.</p>
+<h3>The computer dies in the middle of a step</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> The last checkpoint is safe in the database. <b>And then nothing happens.</b> The job waits until some program calls <code>invoke(None, config)</code> for this thread. You have to write that program: it must find the jobs that stopped, and make sure that two servers do not continue the same one.</li>
+  <li><span class="tag t">Temporal</span> The server notices that the step’s time is over, and gives it to another Worker. Nobody has to do anything.</li>
+</ol>
+<h3>What is repeated</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> The whole node, from its first line. If the node called a model three times, all three calls are paid again.</li>
+  <li><span class="tag t">Temporal</span> The one Activity that was not finished.</li>
+</ol>
+<h3>Side by side</h3>
+<div class="table"><table>
+  <tr><th>Question</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>What is it?</td><td>A library inside your program</td><td>A server, and a library that talks to it</td></tr>
+  <tr><td>You describe the job as</td><td>A graph: boxes and arrows</td><td>An ordinary function with <code>if</code> and <code>while</code></td></tr>
+  <tr><td>What is saved</td><td>The state, after each step</td><td>Every event. The state is rebuilt from them</td></tr>
+  <tr><td>Who continues after a crash</td><td>You, or a hosted platform for LangGraph</td><td>Temporal</td></tr>
+  <tr><td>Strict rules for your code</td><td>Few. Take care with code before an <code>interrupt()</code></td><td>Workflow code must be deterministic, and changing it needs care</td></tr>
+  <tr><td>Made for AI</td><td>Yes: streams text from models, message lists, agents as nodes</td><td>No, but it has plugins for agent frameworks</td></tr>
+  <tr><td>Go back in time and try another answer</td><td>Yes, easily</td><td>You can reset to an earlier event. Meant for repairs</td></tr>
+  <tr><td>Set it up</td><td>Install a package, have a database</td><td>Run a server and Workers, or pay for Temporal Cloud</td></tr>
+  <tr><td>Best for</td><td>A chat or an agent process that people sit in front of</td><td>Jobs that must be finished, whoever is watching</td></tr>
+</table></div>
+<p class="verdict">In short: if someone will press “try again”, LangGraph is enough. If nobody will, take Temporal. If you want the picture and the safety, <a href="#langgraph-temporal">use both</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph: persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">fault tolerance</a>, <a href="https://docs.temporal.io/workflow-execution">Temporal: Workflow Execution</a>, <a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">detecting failures</a></p>
+
+<h2>4. A framework, or no framework?</h2>
+<p>You can always write it yourself with the model provider’s library. For small things, that is the best choice.</p>
+<div class="table"><table>
+  <tr><th>You want to</th><th>Without a framework</th><th>A framework begins to help when</th></tr>
+  <tr><td>Ask one question</td><td>Three lines. Do this</td><td>The answer must have a strict shape</td></tr>
+  <tr><td>Use tools</td><td>Thirty lines, as in <a href="#agent-basics">the first lesson</a></td><td>You have many tools, or several models</td></tr>
+  <tr><td>Follow fixed steps</td><td>A function</td><td>There are branches, loops, or a long wait</td></tr>
+  <tr><td>Survive a crash</td><td>A status column in your database, and a job that looks at it</td><td>There are more than two or three steps</td></tr>
+</table></div>
+<p class="verdict">In short: add a framework when you can name the problem it removes. “Everyone uses it” is not a problem.</p>
+
+<h2>Things people say that are not true</h2>
+<ul>
+  <li><b>“LangGraph needs LangChain.”</b> No. You can use it with Pydantic AI, or with no AI.</li>
+  <li><b>“Temporal is an AI framework.”</b> No. It runs any long job.</li>
+  <li><b>“A checkpointer means my agent survives crashes.”</b> Its state does. Something still has to start it again.</li>
+  <li><b>“Typed output means the answer is right.”</b> It means the answer has the right shape. <code>900.0</code> can still be the wrong amount.</li>
+  <li><b>“With Temporal, nothing happens twice.”</b> A step can run twice if the crash comes at a bad moment. You need a key for payments and emails.</li>
+</ul>
+
+<quick-check><p>A job with four steps runs at night, when nobody is watching. It must be finished by the morning, even if a server restarts. Which matters most?</p>
+<ul><li>The nicest picture of the process</li><li right>Something that continues the job by itself: Temporal</li><li>The most integrations</li></ul>
+<div>A saved checkpoint would still be waiting in the morning. The job needs somebody, or something, to continue it.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/concepts/products">LangChain: products compared</a></li><li><a href="https://pydantic.dev/docs/ai/comparisons/overview/">Pydantic AI: comparisons</a></li><li><a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a></li></ul>

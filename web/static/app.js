@@ -110,7 +110,7 @@ function drawMenu() {
     return `${head}<details ${here || menu.querySelector(`details[data-group="${g.title}"]`)?.open ? "open" : ""} data-group="${g.title}"><summary>${icon("Down", 16)}<b>${g.title}</b><small aria-label="${done} of ${g.items.length} done">${done}/${g.items.length}</small></summary>${g.items.map((p) => `
       <a href="#${p.id}" ${p.id === current ? 'aria-current="page"' : ""}><span>${p.name}</span>${read.has(p.id) ? `<span class="done">${icon("Check", 16)}<span class="sr">done</span></span>` : ""}</a>`).join("")}</details>`;
   }).join("")}</div>
-  <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
+  <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><p><a href="https://github.com/the-stranded-alien/promptuary-ai-frameworks" target="_blank" rel="noopener">Code on GitHub</a></p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
 }
 
 /** "Lesson 2 of 4", how long it takes, and which version it was checked with. */
@@ -172,11 +172,11 @@ async function show({ again = false } = {}) {
   if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
   contents(id);
   offerNext();
-  page.querySelectorAll("pre[data-py]").forEach((pre, n) => {
+  page.querySelectorAll("pre[data-py], pre[data-sh], pre[data-text]").forEach((pre, n) => {
     const box = document.createElement("div");
     box.className = "codebox";
     pre.replaceWith(box);
-    pre.className = "code"; pre.tabIndex = 0; pre.setAttribute("role", "region"); pre.ariaLabel = `Code ${n + 1}`; pre.innerHTML = python(pre.textContent.trim());
+    pre.className = "code"; pre.tabIndex = 0; pre.setAttribute("role", "region"); pre.ariaLabel = `Code ${n + 1}`; if ("py" in pre.dataset) pre.innerHTML = python(pre.textContent.trim());
     box.innerHTML = COPY; box.prepend(pre);
   });
   [...page.querySelectorAll(".table")].forEach((box, n) => { if (!box.closest("agency-demo")) { box.tabIndex = 0; box.setAttribute("role", "region"); box.ariaLabel = `Table ${n + 1}`; } });

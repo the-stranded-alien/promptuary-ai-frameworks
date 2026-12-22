@@ -1,0 +1,106 @@
+<h1>What is Temporal?</h1>
+<p class="lead">A system that makes sure a job is finished, even if the computer doing it dies halfway. It is not about AI. It becomes very useful for AI, because agents are slow, expensive and often interrupted.</p>
+
+<h2>The problem it solves</h2>
+<p>This function pays back a customer:</p>
+<pre data-py>
+def refund(order):
+    total = find_order(order)       # 1
+    wait_for_manager(order)         # 2: may take three days
+    pay_back(order, total)          # 3
+    send_email(order)               # 4
+</pre>
+<p>It is easy to read. Now imagine that the computer restarts after step 3. The money is paid, but no email is sent. If you run the function again, you pay twice. If you do not, the customer hears nothing. And during step 2 the program would have to stay awake for three days.</p>
+<p>The usual cure is a lot of extra work: a table with the status of each order, a second program that looks for forgotten ones every five minutes, a queue, counters for retries. Many teams have built this again and again. Temporal is that work, done once and properly.</p>
+
+<h2>The idea</h2>
+<p>You keep the easy function. Temporal keeps a diary of it, on a server of its own:</p>
+<div class="table"><table>
+  <tr><th>Line in the diary</th><th>Meaning after a crash</th></tr>
+  <tr><td>1. Asked for the order. Answer: 900</td><td>Do not ask again. Use 900</td></tr>
+  <tr><td>2. Waiting for the manager. Answer: yes</td><td>Do not ask again. Use “yes”</td></tr>
+  <tr><td>3. Paid back 900</td><td>Do not pay again</td></tr>
+  <tr><td>4. <i>(nothing yet)</i></td><td><b>Continue here</b></td></tr>
+</table></div>
+<p>When your program comes back, it runs the function again from the top. But at each step it looks in the diary first. If the answer is there, it takes it from there. Within a moment it reaches the first empty line, and goes on with real work. This trick is called <b>replay</b>.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a>, <a href="https://docs.temporal.io/temporal">what is Temporal?</a>, <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a></p>
+
+<h2>Your function in Temporal</h2>
+<pre data-py>
+from datetime import timedelta
+from temporalio import activity, workflow
+
+@activity.defn                          # real work: may fail, is tried again
+async def pay_back(order: str) -> str:
+    return f"{order} is paid back"
+
+@workflow.defn                          # the plan: what comes next
+class Refund:
+    @workflow.run
+    async def run(self, order: str) -> str:
+        return await workflow.execute_activity(
+            pay_back,
+            order,
+            start_to_close_timeout=timedelta(seconds=30),
+        )
+</pre>
+<ol class="flow">
+  <li><b>An Activity</b> is a piece of real work: call an API, write to a database, ask a model. It is an ordinary function with a label on top.</li>
+  <li><b>A Workflow</b> is the plan. It says which Activity comes next. It does no real work itself, so that it can be replayed safely.</li>
+  <li><b><code>execute_activity</code></b> means “have this done, and write down the result”.</li>
+  <li><b>The timeout</b> says how long one attempt may take. If no answer comes in time, Temporal gives the job to another Worker.</li>
+</ol>
+
+<h2>Who runs what?</h2>
+<p>This surprises most beginners: <b>the Temporal server never runs your code.</b> It only keeps the diary and hands out jobs. Your code runs in your own program, which is called a <b>Worker</b>.</p>
+<div class="table"><table>
+  <tr><th>Part</th><th>Compare it to</th><th>Where it runs</th></tr>
+  <tr><td><b>Server</b></td><td>The office manager with the diary and the list of jobs</td><td>On its own, for example in Docker, or in Temporal Cloud</td></tr>
+  <tr><td><b>Worker</b></td><td>An employee who asks “what is next?”, does it, and reports back</td><td>Your computer or server. You can have many</td></tr>
+  <tr><td><b>Task queue</b></td><td>The tray where jobs wait for the right employee</td><td>In the server. You only choose its name</td></tr>
+  <tr><td><b>Client</b></td><td>The customer who brings a new job</td><td>For example your website</td></tr>
+  <tr><td><b>Web UI</b></td><td>A window through which you can read the diary</td><td>In your browser. <a href="#temporal-ui">Take the tour</a></td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/temporal-service">Temporal Service</a>, <a href="https://docs.temporal.io/workers">Workers</a>, <a href="https://docs.temporal.io/task-queue">Task Queues</a></p>
+
+<h2>What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>Temporal does</th><th>You do</th></tr>
+  <tr><td>Remembers every finished step</td><td>Cut the job into sensible steps</td></tr>
+  <tr><td>Tries failed steps again, for days if needed</td><td>Say which errors are hopeless</td></tr>
+  <tr><td>Notices dead Workers and gives their job to others</td><td>Set a timeout, so that it can notice</td></tr>
+  <tr><td>Waits for weeks without a running program</td><td>Send the answer when it arrives</td></tr>
+  <tr><td>Makes sure the plan is finished</td><td>Make sure a repeated payment is harmless, with a <b>key</b>. <a href="#temporal-reliability">Lesson 3</a> shows how</td></tr>
+</table></div>
+
+<h2>Why AI people like it</h2>
+<ul>
+  <li><b>Model calls are slow and cost money.</b> After a crash, you do not want to pay for twenty calls again.</li>
+  <li><b>Providers have bad minutes.</b> Trying again later is built in.</li>
+  <li><b>People are part of the process.</b> “A manager must agree” can take a week.</li>
+  <li><b>You can see what happened.</b> Each step of the agent is a line in the history.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/ai">Temporal for AI</a>, <a href="https://docs.temporal.io/ai/cookbook">AI cookbook</a></p>
+
+<h2>When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> when a forgotten or half-finished job costs money or trust.</li>
+  <li><b>Think again</b> if a job takes two seconds and the user can simply press the button again.</li>
+  <li><b>Know the price:</b> one more server to run or to pay for, and a few strict rules for Workflow code.</li>
+</ul>
+
+<h2>The way through this guide</h2>
+<ol>
+  <li><a href="#temporal-basics">Workflows, Activities, Workers</a>: the parts, and how replay works.</li>
+  <li><a href="#temporal-reliability">Retries, timeouts, undoing work</a>: when things fail.</li>
+  <li><a href="#temporal-messages">Messages and long waits</a>: people, schedules and parallel work.</li>
+  <li><a href="#temporal-production">Testing, changes and production</a>.</li>
+  <li><a href="#temporal-ui">A tour of the Web UI</a>: watch it happen.</li>
+</ol>
+
+<quick-check><p>Your Worker crashes after the payment and before the email. What happens when it starts again?</p>
+<ul><li>The customer is paid a second time</li><li right>The recorded payment is skipped, and the email is sent</li><li>You have to look for the order by hand</li></ul>
+<div>The payment is in the diary, so it is not repeated. The dangerous moment is a crash after paying but <b>before</b> that was written down. For that you need a key.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/">Documentation home</a></li><li><a href="https://learn.temporal.io/">Courses and tutorials</a></li><li><a href="https://docs.temporal.io/develop/python">Python developer guide</a></li><li><a href="https://github.com/temporalio/samples-python">Python samples</a></li></ul>

@@ -1,0 +1,96 @@
+<h1>What is LangChain?</h1>
+<p class="lead">A library for building agents, with a large box of ready-made parts. This page explains what is in the box, and clears up a name that causes a lot of confusion.</p>
+
+<h2>The problem it solves</h2>
+<p>You built an agent that answers customers. It works on your computer. Then real life starts:</p>
+<ul>
+  <li>A customer types a credit card number, and it is sent to the model.</li>
+  <li>The agent asks for the same tool forty times, and you get the bill.</li>
+  <li>It wants to delete an account, and nobody asked a person first.</li>
+  <li>Your boss wants to try a model from another company.</li>
+</ul>
+<p>Everyone who builds agents meets these problems. LangChain collected the answers, so that you can add most of them with one line.</p>
+
+<h2>The idea</h2>
+<pre data-py>
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware, PIIMiddleware
+
+def find_order(order: str) -> str:
+    """Find one order. Order numbers look like A17."""
+    return f"{order} was sent on Monday"
+
+agent = create_agent(
+    "anthropic:claude-sonnet-5-6",
+    tools=[find_order],
+    system_prompt="You answer customers of an online bookshop.",
+    middleware=[
+        PIIMiddleware("email"),                 # hide email addresses
+        ModelCallLimitMiddleware(run_limit=8),  # stop after 8 calls to the model
+    ],
+)
+state = agent.invoke({"messages": [{"role": "user", "content": "Where is A17?"}]})
+print(state["messages"][-1].text)
+</pre>
+<p>Line by line:</p>
+<ol class="flow">
+  <li><b><code>find_order</code></b> is an ordinary function. The sentence in quotes under its name tells the model what it is for.</li>
+  <li><b><code>create_agent</code></b> joins a model, tools and instructions. It returns an agent that runs the loop for you.</li>
+  <li><b><code>middleware</code></b> is the list of house rules. Each one looks at every message that goes in or out.</li>
+  <li><b><code>agent.invoke</code></b> runs it. You give it a list of <b>messages</b>, and get the longer list back. The last message is the answer.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain overview</a>, <a href="https://docs.langchain.com/oss/python/langchain/quickstart">quickstart</a>, <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">built-in middleware</a></p>
+
+<h2>LangChain, LangGraph, LangSmith: which is which?</h2>
+<p>One company makes all of these, and people often say “LangChain” for any of them.</p>
+<div class="table"><table>
+  <tr><th>Name</th><th>What it is</th><th>Do you need it?</th></tr>
+  <tr><td><b>LangChain</b></td><td>The library for agents. This guide</td><td>If you want to build an agent with it</td></tr>
+  <tr><td><b>LangGraph</b></td><td>The engine under it: runs a process as boxes and arrows, and can save it</td><td>It comes along by itself. Use it directly when the process is bigger than one agent</td></tr>
+  <tr><td><b>LangSmith</b></td><td>A paid online service, with a free part, that shows what your agent did and measures its quality</td><td>Optional</td></tr>
+  <tr><td><b>Deep Agents</b></td><td>A bigger ready-made agent on top of LangChain, for long tasks with plans and files</td><td>Optional. Not part of this course</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/concepts/products">runtimes, frameworks and harnesses</a>, <a href="https://docs.langchain.com/langsmith/observability">LangSmith</a></p>
+
+<h2>The words you will meet</h2>
+<div class="table"><table>
+  <tr><th>Word</th><th>In plain words</th><th>Official page</th></tr>
+  <tr><td><b>Chat model</b></td><td>A language model behind one common set of methods, whoever makes it</td><td><a href="https://docs.langchain.com/oss/python/langchain/models">Models</a></td></tr>
+  <tr><td><b>Message</b></td><td>One entry in the conversation: from the person, the model or a tool</td><td><a href="https://docs.langchain.com/oss/python/langchain/messages">Messages</a></td></tr>
+  <tr><td><b>State</b></td><td>Everything the agent remembers during its work. Mostly the list of messages</td><td><a href="https://docs.langchain.com/oss/python/langchain/agents">Agents</a></td></tr>
+  <tr><td><b>Middleware</b></td><td>A rule that runs before or after each step</td><td><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">Middleware</a></td></tr>
+  <tr><td><b>Context</b>, <code>runtime</code></td><td>Things your tools need and the model must not see</td><td><a href="https://docs.langchain.com/oss/python/langchain/runtime">Runtime</a></td></tr>
+  <tr><td><b>Checkpointer</b></td><td>The part that saves a conversation, so that it can continue tomorrow</td><td><a href="https://docs.langchain.com/oss/python/langchain/short-term-memory">Short-term memory</a></td></tr>
+  <tr><td><b>Retriever, vector store</b></td><td>Finds the pieces of your documents that fit a question</td><td><a href="https://docs.langchain.com/oss/python/deepagents/retrieval">Retrieval</a></td></tr>
+</table></div>
+
+<h2>What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>LangChain does</th><th>You, or another framework, do</th></tr>
+  <tr><td>Runs the agent loop</td><td>Decide the steps before and after the agent</td></tr>
+  <tr><td>Applies your rules to every step</td><td>Write your business rules, in ordinary code</td></tr>
+  <tr><td>Connects to models, databases and services</td><td>Choose connections that are well maintained</td></tr>
+  <tr><td>Saves the conversation, if you give it a checkpointer</td><td>Start it again after a crash</td></tr>
+</table></div>
+
+<h2>When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> if you want many ready-made rules or connections, if you will use LangGraph anyway, or if part of your team writes TypeScript.</li>
+  <li><b>Think again</b> if you want few packages, or if strict types are what you care about most. Then look at <a href="#pydantic-intro">Pydantic AI</a>.</li>
+  <li><b>Be careful with old tutorials.</b> Version 1 changed a lot. If a text uses <code>LLMChain</code> or <code>AgentExecutor</code>, it describes the past.</li>
+</ul>
+
+<h2>The way through this guide</h2>
+<ol>
+  <li><a href="#langchain-agents">Models, tools and create_agent</a>: the parts, one by one.</li>
+  <li><a href="#langchain-middleware">Middleware</a>: ready-made rules, and your own.</li>
+  <li><a href="#langchain-memory">Memory, streaming and approval</a>: remember, show progress, ask a person.</li>
+  <li><a href="#langchain-production">Documents, tests and production</a>: answer from your own files, and get ready for real use.</li>
+</ol>
+
+<quick-check><p>You want every email address hidden before the model sees it. What is the LangChain way?</p>
+<ul><li>Write “please ignore email addresses” in the instructions</li><li right>Add a middleware that removes them</li><li>Use a smaller model</li></ul>
+<div>Instructions are a request to the model, which has already read the address. Middleware is code that runs before the model sees anything.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain overview</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/install">Installation</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/philosophy">Philosophy and history</a></li><li><a href="https://docs.langchain.com/oss/python/integrations/providers/overview">Integrations</a></li><li><a href="https://github.com/langchain-ai/langchain">GitHub</a></li></ul>

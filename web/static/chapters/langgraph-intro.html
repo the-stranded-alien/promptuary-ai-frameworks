@@ -1,0 +1,99 @@
+<h1>What is LangGraph?</h1>
+<p class="lead">A library that runs a job you describe as boxes and arrows. It can branch, repeat, work in parallel, wait for a person, and save its place. No AI is needed to understand it.</p>
+
+<h2>The problem it solves</h2>
+<p>Here is the refund job of a small bookshop, in words: “Look up the order. If it cost up to 100 euros, refund it. If it cost more, ask a manager, and wait. If the manager says yes, refund it. Write to the customer in every case.”</p>
+<p>In plain Python this is a function with some <code>if</code> statements. That is fine, until:</p>
+<ul>
+  <li><b>The manager answers tomorrow.</b> Your function cannot stand still until then. The program will be restarted, and everything it knew is gone.</li>
+  <li><b>Step four fails.</b> You want to try step four again, not all of them.</li>
+  <li><b>Somebody asks “where is my refund now?”</b> The answer is hidden in the middle of a running function.</li>
+  <li><b>The job grows.</b> With fifteen branches, nobody can see the whole any more.</li>
+</ul>
+
+<h2>The idea</h2>
+<p>You cut the job into boxes, and draw arrows between them:</p>
+<div class="boxes" role="img" aria-label="A flowchart. Look up the order leads to refund if the order is small, or to ask a manager if it is large. Ask a manager leads to refund on yes. Both end at write to the customer."><span>Look up the order</span><i>→</i><span class="q">Small or large?</span><i>→</i><span>Ask a manager</span><i>→</i><span>Refund</span><i>→</i><span>Write to the customer</span></div>
+<p>In LangGraph a box is called a <b>node</b> and is a normal Python function. An arrow is called an <b>edge</b>. All nodes share one dictionary, the <b>state</b>. Each node reads it and adds what it found out.</p>
+<pre data-py>
+from typing import TypedDict
+from langgraph.graph import START, END, StateGraph
+
+class State(TypedDict):           # what the job knows
+    order: str
+    euros: float
+    reply: str
+
+def look_up(state):               # a box
+    return {"euros": 20.0}
+
+def refund(state):                # another box
+    return {"reply": f"{state['order']} is refunded"}
+
+builder = StateGraph(State)
+builder.add_node(look_up)
+builder.add_node(refund)
+builder.add_edge(START, "look_up")    # arrows
+builder.add_edge("look_up", "refund")
+builder.add_edge("refund", END)
+graph = builder.compile()
+
+graph.invoke({"order": "A17"})
+# {'order': 'A17', 'euros': 20.0, 'reply': 'A17 is refunded'}
+</pre>
+<p>Now follow the state as it travels:</p>
+<div class="table"><table>
+  <tr><th>Moment</th><th>What the state contains</th></tr>
+  <tr><td>Start</td><td><code>order: A17</code></td></tr>
+  <tr><td>After <code>look_up</code></td><td><code>order: A17</code>, <code>euros: 20.0</code></td></tr>
+  <tr><td>After <code>refund</code></td><td><code>order: A17</code>, <code>euros: 20.0</code>, <code>reply: A17 is refunded</code></td></tr>
+</table></div>
+<p>Between the boxes, the job is only a dictionary and the name of the next box. That is easy to save. So the job can stop there for a day, and continue from the saved dictionary. Everything special about LangGraph follows from this.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/quickstart">quickstart</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">thinking in LangGraph</a></p>
+
+<h2>Where is the AI?</h2>
+<p>Inside a box, if you want it. One node may call a language model, another may run a whole agent, and the next may only add two numbers. LangGraph does not care. This mix is its purpose: <b>fixed steps where you know the way, and AI where you do not.</b></p>
+
+<h2>The words you will meet</h2>
+<div class="table"><table>
+  <tr><th>Word</th><th>In plain words</th><th>Official page</th></tr>
+  <tr><td><b>State</b></td><td>The shared notes of one job</td><td><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></td></tr>
+  <tr><td><b>Node</b>, <b>edge</b></td><td>A box, and an arrow</td><td><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></td></tr>
+  <tr><td><b>Conditional edge</b></td><td>An arrow with a question on it: “small or large?”</td><td><a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Using the Graph API</a></td></tr>
+  <tr><td><b>Reducer</b></td><td>The rule for joining two notes that arrive at the same time</td><td><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></td></tr>
+  <tr><td><b>Checkpoint</b></td><td>A photo of the state after a step</td><td><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></td></tr>
+  <tr><td><b>Thread</b></td><td>All photos of one job, under one name. It has nothing to do with threads in an operating system</td><td><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></td></tr>
+  <tr><td><b>Interrupt</b></td><td>“Stop here until a person answers”</td><td><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></td></tr>
+</table></div>
+
+<h2>What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>LangGraph does</th><th>You, or another framework, do</th></tr>
+  <tr><td>Runs the boxes in the right order, some at the same time</td><td>Write what is in each box</td></tr>
+  <tr><td>Saves the state after each step, if you add a checkpointer</td><td>Provide the database, and notice jobs that stopped</td></tr>
+  <tr><td>Waits for a person, and continues with the answer</td><td>Tell the person, and send their answer back</td></tr>
+  <tr><td>Tries a box again when it fails</td><td>Make sure a repeated payment is not paid twice</td></tr>
+  <tr><td>Draws the job as a picture</td><td>Check that the AI’s answers make sense</td></tr>
+</table></div>
+
+<h2>When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> when the job has branches, loops, parallel parts or pauses, and you want to see and save it.</li>
+  <li><b>Think again</b> if it is a straight line of three steps. A function is easier to read.</li>
+  <li><b>Look at Temporal as well</b> if jobs run for weeks, or must continue by themselves after a crash. The two are <a href="#versus">compared here</a>.</li>
+</ul>
+
+<h2>The way through this guide</h2>
+<ol>
+  <li><a href="#langgraph-state">State, nodes and edges</a>: build a graph that decides.</li>
+  <li><a href="#langgraph-control">Branches, loops and subgraphs</a>: every shape a job can have.</li>
+  <li><a href="#langgraph-persistence">Checkpoints and pauses</a>: save, wait, continue, go back.</li>
+  <li><a href="#langgraph-production">Streaming, retries and production</a>: make it ready for other people.</li>
+</ol>
+
+<quick-check><p>Why can a LangGraph job wait until tomorrow, when a normal function cannot?</p>
+<ul><li>LangGraph keeps your program awake</li><li right>Between two boxes, the whole job is one dictionary, which can be saved and loaded</li><li>The language model remembers it</li></ul>
+<div>The program may end. Tomorrow, another one loads the state and continues with the next box.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/overview">Overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/quickstart">Quickstart</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in LangGraph</a></li><li><a href="https://github.com/langchain-ai/langgraph">GitHub</a></li></ul>

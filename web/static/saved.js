@@ -1,6 +1,7 @@
 // The only file that touches this browser's storage. Everything it keeps is small text.
-export const APP_VERSION = "0.2";
+export const APP_VERSION = "0.3";
 export const RELEASES = [
+  { version: "0.3", date: "2026-12-23", notes: ["New pages for beginners: each framework in plain words", "Who does what when you use two, three or four together", "Detailed setup steps, and a tour of the Temporal Web UI", "Wider lessons, with On this page at the right edge"] },
   { version: "0.2", date: "2026-12-23", notes: ["A new look: thick lines, flat colours and hard shadows", "Choose the text font, the code font, the size and the line spacing in Settings", "Start here now offers the next lesson you haven’t read", "The side list shows how far you are, and lessons show the section you are in"] },
   { version: "0.1", date: "2026-12-23", notes: ["Guides to Pydantic AI, LangChain, LangGraph and Temporal, with examples you can run", "The same task written four ways", "A simpler story, with sixteen offices you can break", "Search, themes, and a backup of your progress"] },
 ];

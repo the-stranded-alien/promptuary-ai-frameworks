@@ -1,0 +1,67 @@
+<h1>The four frameworks in plain words</h1>
+<p class="lead">Start here if you have never heard of any of them. No code on this page. By the end you will know what each one is, what it is not, and why people use more than one.</p>
+
+<h2>First, what is a language model?</h2>
+<p>A <b>language model</b> is a program that reads text and writes text. Claude, GPT and Gemini are language models. You send it a question over the internet, and it sends back an answer. That is all it can do. It cannot open your files, look in your database or send an email.</p>
+<p>It also forgets everything as soon as it has answered. If you want it to remember your last question, you must send that question again together with the new one.</p>
+<p class="docs">Official docs: <a href="https://platform.claude.com/docs/en/get-started">Claude: get started</a>, <a href="https://platform.openai.com/docs/quickstart">OpenAI: quickstart</a></p>
+
+<h2>What is an agent?</h2>
+<p>An <b>agent</b> is a language model that is allowed to ask for things. You write a few functions, such as “find this order”, and tell the model they exist. Those functions are called <b>tools</b>. The model can now answer “please run <code>find_order</code> for order A17”. Your program runs it and sends back the result. The model reads it and carries on.</p>
+<p>Imagine a clever assistant who sits in a closed room. They have read a lot, but they cannot leave. You pass notes under the door. The assistant writes “I need the file for order A17”, you fetch it, and pass it in. The notes go back and forth until the assistant writes “finished, here is the answer”.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a></p>
+
+<h2>What is a framework?</h2>
+<p>A <b>framework</b> is code that other people wrote so that you do not have to. You could write the note-passing yourself, and the <a href="#agent-basics">next lesson</a> does it in about thirty lines. But then come the hard questions. What if the assistant writes nonsense? What if they keep asking for files for ever? What if your computer switches off in the middle? A framework has answers ready.</p>
+<p>The four in this course answer <b>different</b> questions. That is the most important sentence on this page.</p>
+
+<h2>Pydantic AI: checks the assistant’s work</h2>
+<p>You give the assistant a form to fill in: “order number, amount, reason”. Pydantic AI looks at the form before anyone uses it. If the amount says “quite a lot” instead of a number, it goes back under the door with a note: “this must be a number”. Your program only ever receives a correct form.</p>
+<ul>
+  <li><b>It is</b> a Python library for building agents whose answers have a fixed, checked shape.</li>
+  <li><b>It is not</b> a language model, and not a place where your work is saved.</li>
+  <li><b>Made by</b> the team behind Pydantic, a very widely used Python library for checking data.</li>
+</ul>
+<p class="docs">Main pages: <a href="https://pydantic.dev/docs/ai/overview/">Pydantic AI documentation</a>, <a href="https://github.com/pydantic/pydantic-ai">source on GitHub</a></p>
+
+<h2>LangChain: puts house rules around the assistant</h2>
+<p>LangChain also runs the note-passing. Its strong side is what it can put at the door: ready-made rules. One hides email addresses before the assistant sees them. One counts, and stops everything after ten notes. One asks a manager before a dangerous note is acted on. These rules are called <b>middleware</b>. LangChain also has ready-made connections to hundreds of models, databases and services.</p>
+<ul>
+  <li><b>It is</b> a library for building agents (Python and TypeScript), with many add-ons.</li>
+  <li><b>It is not</b> needed for the other three. It does the same main job as Pydantic AI, in another style.</li>
+  <li><b>Made by</b> the company LangChain, which also makes LangGraph.</li>
+</ul>
+<p class="docs">Main pages: <a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain documentation</a>, <a href="https://github.com/langchain-ai/langchain">source on GitHub</a></p>
+
+<h2>LangGraph: draws the route</h2>
+<p>An assistant is only one part of a real job. Read the request, look up the order, decide, maybe ask a manager, pay, write an email. LangGraph lets you describe that as a flowchart: boxes with work in them, and arrows between them. The chart can branch, go back, do two boxes at the same time, and stop at a box marked “wait for a person”. After each step it can save where you are.</p>
+<ul>
+  <li><b>It is</b> a library that runs a process you describe as a graph. “Graph” here means boxes and arrows, not a chart with numbers.</li>
+  <li><b>It is not</b> only for AI. A box can hold any Python function.</li>
+  <li><b>Relation to LangChain:</b> LangChain’s agents are built on LangGraph. You can use LangGraph without LangChain.</li>
+</ul>
+<p class="docs">Main pages: <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph documentation</a>, <a href="https://github.com/langchain-ai/langgraph">source on GitHub</a></p>
+
+<h2>Temporal: writes everything in a diary</h2>
+<p>Computers restart. Programs crash. Somebody publishes a new version at the wrong moment. Temporal keeps a diary outside your program: “asked for the order, answer 900 euros; asked the manager, no answer yet”. If your program dies, another copy opens the diary, reads what has been done, and continues at the next line. It does this <b>by itself</b>, even if the manager takes three weeks.</p>
+<ul>
+  <li><b>It is</b> a server that keeps the diary, plus a library for your code. The common name for this is <b>durable execution</b>.</li>
+  <li><b>It is not</b> an AI tool. Companies used it for payments and orders before agents were common.</li>
+  <li><b>It needs</b> a server that runs next to your program. The other three are only libraries.</li>
+</ul>
+<p class="docs">Main pages: <a href="https://docs.temporal.io/">Temporal documentation</a>, <a href="https://temporal.io/">website</a>, <a href="https://github.com/temporalio/sdk-python">Python SDK on GitHub</a></p>
+
+<h2>Why would anyone use more than one?</h2>
+<p>Because the four jobs are different, and a real product often has several of them.</p>
+<div class="table"><table>
+  <tr><th>The worry</th><th>In plain words</th><th>Who takes care of it</th></tr>
+  <tr><td>“The answer may be nonsense”</td><td>Check the form</td><td class="p">Pydantic AI</td></tr>
+  <tr><td>“The assistant may do something it should not”</td><td>Rules at the door</td><td class="c">LangChain</td></tr>
+  <tr><td>“There are many steps, and they branch”</td><td>Draw the route</td><td class="g">LangGraph</td></tr>
+  <tr><td>“It takes days, and computers fail”</td><td>Keep a diary</td><td class="t">Temporal</td></tr>
+</table></div>
+<p>Two of them stand <b>inside</b> the room with the assistant: Pydantic AI and LangChain. Usually you choose one. The other two stand <b>around</b> the room and organise the whole job: LangGraph and Temporal. You add those when the job around the assistant becomes difficult. Many good products use one framework, or none.</p>
+
+<quick-check><p>Your agent works well, but when the server restarts, half-finished orders disappear. Which one is made for exactly that?</p>
+<ul><li>Pydantic AI</li><li>LangChain</li><li right>Temporal</li></ul>
+<div>The diary is kept outside your program, so a restart does not lose it. LangGraph can also save progress, but someone has to press “continue”. A later page compares the two in detail.</div></quick-check>

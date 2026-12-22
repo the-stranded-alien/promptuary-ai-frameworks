@@ -1,0 +1,76 @@
+<h1>What is Pydantic AI?</h1>
+<p class="lead">A Python library for building agents whose answers you can trust to have the right shape. This page explains the idea before the details. You need to know what a Python function is, and nothing about AI.</p>
+
+<h2>The problem it solves</h2>
+<p>Suppose a customer writes: “Please refund order B99, it cost 900 euros.” Your program needs two things from this sentence: the order number, as text, and the amount, as a number. You ask a language model, and it answers:</p>
+<pre data-text>Sure! The order is B99 and the amount is nine hundred euros. Let me know if you need anything else!</pre>
+<p>That is friendly, and useless for a program. You cannot compare “nine hundred euros” with 100. You could ask for a special format, but sometimes the model will forget it. Then your program crashes, or worse, does something wrong without noticing.</p>
+
+<h2>The idea</h2>
+<p>You describe the answer you want as a Python class:</p>
+<pre data-py>
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+class Refund(BaseModel):
+    order: str
+    euros: float
+
+agent = Agent("anthropic:claude-sonnet-5-6", output_type=Refund)
+result = agent.run_sync("Please refund order B99, it cost 900 euros.")
+
+result.output.order   # "B99"
+result.output.euros   # 900.0, a real number
+</pre>
+<p>Line by line:</p>
+<ol class="flow">
+  <li><b><code>class Refund(BaseModel)</code></b> is the form: two fields, each with a type. <code>BaseModel</code> comes from Pydantic, the library that checks data.</li>
+  <li><b><code>Agent(...)</code></b> joins a model with a form. Nothing is sent yet.</li>
+  <li><b><code>run_sync(...)</code></b> sends the text to the model and waits. If the answer does not fit the form, Pydantic AI tells the model what is wrong and asks again.</li>
+  <li><b><code>result.output</code></b> is a <code>Refund</code> object. If the model never manages it, you get an exception, not half an answer.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/overview/">Pydantic AI overview</a>, <a href="https://pydantic.dev/docs/validation/latest/get-started/">what Pydantic itself does</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/output/">output</a></p>
+
+<h2>The words you will meet</h2>
+<div class="table"><table>
+  <tr><th>Word</th><th>In plain words</th><th>Official page</th></tr>
+  <tr><td><b>Agent</b></td><td>The description of your assistant: which model, which instructions, which tools, which form</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></td></tr>
+  <tr><td><b>Instructions</b></td><td>What you tell the assistant before the customer speaks: “You work for a bookshop. Be brief.”</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></td></tr>
+  <tr><td><b>Tool</b></td><td>A function of yours that the model may ask for</td><td><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools/">Tools</a></td></tr>
+  <tr><td><b>Dependencies</b>, <code>deps</code></td><td>Things your tools need and the model must not see, such as the database or the customer’s ID</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/">Dependencies</a></td></tr>
+  <tr><td><b>Output type</b></td><td>The form</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a></td></tr>
+  <tr><td><b>Run</b></td><td>One complete job: question in, form out. It may contain several calls to the model</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></td></tr>
+  <tr><td><b><code>ModelRetry</code></b></td><td>“That was wrong because of this. Try again”</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></td></tr>
+</table></div>
+
+<h2>What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>Pydantic AI does</th><th>You, or another framework, do</th></tr>
+  <tr><td>Talks to many model providers in the same way</td><td>Pay the provider</td></tr>
+  <tr><td>Runs the loop: model, tool, model, answer</td><td>Write the tools</td></tr>
+  <tr><td>Checks what the model sends to your tools and what it answers</td><td>Decide what the answer means: refund, or ask a manager?</td></tr>
+  <tr><td>Stops a run that uses too much</td><td>Keep the conversation for tomorrow</td></tr>
+  <tr><td>Lets you test without a model</td><td>Continue after the computer restarts</td></tr>
+</table></div>
+
+<h2>When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> when other code uses the answer: a database, an API, an <code>if</code>. Also if your team already likes type hints or FastAPI.</li>
+  <li><b>Think again</b> if you need a ready-made connection or rule that only LangChain has, or if your product is written in TypeScript.</li>
+  <li><b>You may need nothing</b> if one simple question to a model is enough. The provider’s own library can do that.</li>
+</ul>
+
+<h2>The way through this guide</h2>
+<ol>
+  <li><a href="#pydantic-agents">Agents, models and instructions</a>: create one, run it, choose a model.</li>
+  <li><a href="#pydantic-tools">Tools and dependencies</a>: let it use your functions, safely.</li>
+  <li><a href="#pydantic-output">Typed output</a>: the form, and what happens when it is wrong.</li>
+  <li><a href="#pydantic-production">Memory, limits and tests</a>: make it ready for other people.</li>
+</ol>
+
+<quick-check><p>The model answers “nine hundred euros”, and your form has <code>euros: float</code>. What happens?</p>
+<ul><li>Your code gets the text “nine hundred euros”</li><li right>Pydantic AI sends the mistake back, and the model tries again</li><li>The amount becomes 0</li></ul>
+<div>Your code never sees the wrong answer. If the model still fails after the allowed number of tries, you get an exception.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/overview/">Documentation home</a></li><li><a href="https://pydantic.dev/docs/ai/overview/install/">Installation</a></li><li><a href="https://pydantic.dev/docs/ai/examples/setup/">Examples</a></li><li><a href="https://pydantic.dev/docs/ai/api/pydantic-ai/agent/">API reference</a></li><li><a href="https://github.com/pydantic/pydantic-ai">GitHub</a></li></ul>

@@ -1,0 +1,100 @@
+<h1>A tour of the Temporal Web UI</h1>
+<p class="lead">Temporal has a web page that shows every Workflow: what it did, what it is waiting for, and why it failed. You do not write any code for it. When something is odd, this is the first place to look.</p>
+
+<h2>Open it</h2>
+<p>With this course running, open <a href="http://localhost:8080">localhost:8080</a>. If you started Temporal yourself with <code>temporal server start-dev</code>, it is at <code>localhost:8233</code>. On Temporal Cloud, it is part of your account.</p>
+<p>The page only <b>shows</b> what the Temporal server has written down. It does not run your code. You can close it at any time, and nothing stops.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/web-ui">Temporal Web UI</a>, <a href="https://docs.temporal.io/cli">Temporal CLI</a></p>
+
+<h2>The list of Workflows</h2>
+<figure><img src="img/temporal-list.png" width="1360" height="620" loading="lazy" alt="A table of Workflows. The columns are status, Workflow ID, Run ID, type and start time. All of them have the status Completed."><figcaption>Each row is one Workflow. These are examples from this course.</figcaption></figure>
+<div class="table"><table>
+  <tr><th>Column</th><th>Meaning</th></tr>
+  <tr><td><b>Status</b></td><td>How it is doing. See the next table</td></tr>
+  <tr><td><b>Workflow ID</b></td><td>The name <b>you</b> gave it, such as <code>refund-B99</code>. A good name makes this list useful</td></tr>
+  <tr><td><b>Run ID</b></td><td>A number from Temporal. If a Workflow with the same ID is started again, it gets a new one</td></tr>
+  <tr><td><b>Type</b></td><td>The name of the Workflow class in your code</td></tr>
+</table></div>
+<div class="table"><table>
+  <tr><th>Status</th><th>What it tells you</th></tr>
+  <tr><td>Running</td><td>Not finished. It may be working, or waiting for a person for days. Both are normal</td></tr>
+  <tr><td>Completed</td><td>It returned a result</td></tr>
+  <tr><td>Failed</td><td>Your code gave up with an error</td></tr>
+  <tr><td>Canceled</td><td>Someone asked it to stop, and it cleaned up and stopped</td></tr>
+  <tr><td>Terminated</td><td>Someone stopped it at once, with no chance to clean up</td></tr>
+  <tr><td>Timed Out</td><td>It ran longer than the limit you set for the whole Workflow</td></tr>
+  <tr><td>Continued as New</td><td>It started afresh with an empty history. You learned about this in <a href="#temporal-production">the last lesson</a></td></tr>
+</table></div>
+<p>Use <b>Add Filter</b> to find one by type, status or time. The word <b>default</b> at the top is the <b>Namespace</b>: a separate area on the same server, for example one for testing and one for real customers.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/workflow-execution#workflow-execution-status">Workflow status</a>, <a href="https://docs.temporal.io/namespaces">Namespaces</a></p>
+
+<h2>One Workflow: the timeline</h2>
+<p>Click a row. At the top you see the <b>Input</b> it was started with and the <b>Result</b>. Below them is the timeline.</p>
+<figure><img src="img/temporal-timeline.png" width="1104" height="650" loading="lazy" alt="The page of one refund Workflow. The input is a customer message, the result is B99 is refunded. A timeline shows bars for the Activities read and refund, and a mark for the Signal decide."><figcaption>The refund from “The same task, four ways”. Time runs from left to right.</figcaption></figure>
+<p>Read it like a story. <b>read</b> is an Activity that read the customer’s message. <b>decide</b> is the Signal with the manager’s answer. <b>refund</b> is the Activity that paid the money back. The long bar on top is the whole Workflow.</p>
+
+<h2>The Event History: the diary itself</h2>
+<figure><img src="img/temporal-history.png" width="1104" height="535" loading="lazy" alt="The Event History as a numbered table, newest first. It ends with Workflow Execution Completed. Before that are events for scheduling, starting and completing the refund Activity."><figcaption>The newest event is on top. The numbers show the real order.</figcaption></figure>
+<p>This is everything Temporal knows. After a crash, a Worker rebuilds your program from exactly this list. Three kinds of events matter most:</p>
+<div class="table"><table>
+  <tr><th>Event</th><th>In plain words</th></tr>
+  <tr><td>Activity Task <b>Scheduled</b></td><td>“Someone please do this job.” Open it to see the arguments and timeouts</td></tr>
+  <tr><td>Activity Task <b>Started</b></td><td>A Worker took the job. You see which one, and which attempt this is</td></tr>
+  <tr><td>Activity Task <b>Completed</b></td><td>It is done, and the result is written down. It will not run again</td></tr>
+  <tr><td>Workflow Execution <b>Signaled</b></td><td>A message arrived from outside</td></tr>
+  <tr><td>Timer <b>Started</b>, <b>Fired</b></td><td>The Workflow is sleeping, and later wakes up</td></tr>
+  <tr><td>Workflow <b>Task</b> events</td><td>Your Workflow code ran for a moment to decide the next step. You can usually skip these</td></tr>
+</table></div>
+<p>The inputs and results are readable here. So is everything your customers wrote, unless you encrypt it.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a>, <a href="https://docs.temporal.io/references/events">list of all events</a>, <a href="https://docs.temporal.io/production-deployment/data-encryption">encryption</a></p>
+
+<h2>See a retry</h2>
+<figure><img src="img/temporal-retry.png" width="1104" height="450" loading="lazy" alt="A Workflow whose Activity check payment needed three attempts. The line above the timeline says one succeeded, two retried."><figcaption>The payment service was asleep twice. The third attempt worked.</figcaption></figure>
+<p>While an Activity is failing, the tab <b>Pending Activities</b> shows the last error, the number of attempts, and when the next one starts. If a Workflow seems stuck, look there first.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a>, <a href="https://docs.temporal.io/activity-operations">Activity operations</a></p>
+
+<h2>The other tabs</h2>
+<div class="table"><table>
+  <tr><th>Tab</th><th>Use it to</th></tr>
+  <tr><td>Relationships</td><td>See parent and child Workflows</td></tr>
+  <tr><td>Workers</td><td>Check that a program is really listening for this work</td></tr>
+  <tr><td>Call Stack</td><td>See the line of code where the Workflow is waiting. Needs a running Worker</td></tr>
+  <tr><td>Queries</td><td>Ask the Workflow a question that you defined with <code>@workflow.query</code></td></tr>
+</table></div>
+<p>In the menu on the left, <b>Schedules</b> lists Workflows that start at fixed times.</p>
+
+<h2>Buttons that change something</h2>
+<p>These act on the real Workflow. On your own computer that is harmless. On a system with customers, be careful.</p>
+<ul>
+  <li><b>Request cancellation:</b> a polite stop. Your code notices and can clean up.</li>
+  <li><b>Send a Signal:</b> for example the manager’s answer, typed by hand.</li>
+  <li><b>Terminate:</b> an immediate stop. Your code gets no chance to clean up.</li>
+  <li><b>Reset:</b> go back to an earlier event and run again from there. Useful after you have repaired a bug.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/cli/command-reference/workflow">the same actions on the command line</a>, <a href="https://docs.temporal.io/develop/python/workflows/cancellation">cancellation in Python</a></p>
+
+<h2>“My Workflow is stuck”</h2>
+<p>Go through this list from top to bottom. It finds most problems.</p>
+<div class="table"><table>
+  <tr><th>Look at</th><th>If you see</th><th>Then</th></tr>
+  <tr><td>Workers</td><td>No Worker</td><td>Your program is not running, or listens to a task queue with another name</td></tr>
+  <tr><td>Pending Activities</td><td>An error and many attempts</td><td>The Activity keeps failing. Read the error, and repair the code or the service</td></tr>
+  <tr><td>Event History</td><td>Workflow Task <b>Failed</b></td><td>There is a bug in the Workflow code, or it was changed in a way that breaks replay. Repair it and start the Worker again. The Workflow continues</td></tr>
+  <tr><td>Event History</td><td>Nothing after a timer, or no Signal yet</td><td>Nothing is wrong. It is waiting, as you asked</td></tr>
+</table></div>
+
+<h2>Try it with this course</h2>
+<ol>
+  <li>Open the <a href="#temporal">Temporal office</a> and open a case.</li>
+  <li>Cut the power while it waits for the boss.</li>
+  <li>Find the case in the Web UI. It still says <b>Running</b>, although your program is dead.</li>
+  <li>Answer for the boss, and watch the Signal appear in the history.</li>
+  <li>Turn the power on, and watch the rest of the events arrive.</li>
+</ol>
+
+<quick-check><p>You close the Web UI while a Workflow is running. What happens to the Workflow?</p>
+<ul><li>It pauses</li><li>It fails</li><li right>Nothing. The page only shows it</li></ul>
+<div>The server keeps the history, and your Worker does the work. The Web UI is a window, not an engine.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/web-ui">Temporal Web UI</a></li><li><a href="https://docs.temporal.io/develop/python/platform/enriching-ui">Add your own notes to the UI</a></li><li><a href="https://docs.temporal.io/develop/python/best-practices/debugging">Debugging in Python</a></li><li><a href="https://github.com/temporalio/ui">Source of the Web UI</a></li></ul>
