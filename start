@@ -1,86 +1,63 @@
 #!/usr/bin/env bash
+# Starts everything and opens the course. Save any file and the page updates by itself.
 set -Eeuo pipefail
+cd -- "$(dirname -- "$0")"
 
-ROOT="$(cd -- "$(dirname -- "$0")" && pwd)"
-cd "$ROOT"
+PORT="${PORT:-8501}"
+URL="http://localhost:$PORT"
+open_page() { if command -v open >/dev/null; then open "$URL"; elif command -v xdg-open >/dev/null; then xdg-open "$URL"; fi; }
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
-if ! command -v docker >/dev/null 2>&1; then
-  echo "Docker is required. Install/start Docker Desktop, then run ./start again." >&2
+if curl -fs -m 2 "$URL/api/health" 2>/dev/null | grep -q dragon-adoption-agency; then
+  echo "The course is already running at $URL"
+  open_page
+  exit 0
+fi
+if port_open "$PORT"; then
+  echo "Something else is using port $PORT. Try: PORT=8601 ./start" >&2
   exit 1
 fi
-if ! docker compose version >/dev/null 2>&1; then
-  echo "Docker Compose v2 is required (the 'docker compose' command)." >&2
-  exit 1
-fi
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "Python 3.11 or newer is required." >&2
-  exit 1
-fi
 
+# 1. Python packages, only when they are missing or pyproject.toml has changed.
 if [[ ! -x .venv/bin/python ]]; then
   python3 -m venv .venv
 fi
+if ! cmp -s pyproject.toml .venv/installed-from.toml; then
+  echo "Installing Python packages..."
+  if command -v uv >/dev/null; then
+    uv pip install --quiet --python .venv/bin/python -e ".[dev]"
+  else
+    .venv/bin/python -m pip install --quiet --disable-pip-version-check -e ".[dev]"
+  fi
+  cp pyproject.toml .venv/installed-from.toml
+fi
 
-PY="$ROOT/.venv/bin/python"
-echo "Installing/updating the project dependencies..."
-"$PY" -m pip install --disable-pip-version-check -e .
+# 2. Temporal: use the one that is running, or start it with Docker or the Temporal CLI.
+TEMPORAL_PID=""
+if port_open 7233; then
+  echo "Temporal is already running."
+elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+  echo "Starting Temporal with Docker..."
+  docker compose up -d --wait || echo "Docker reported a problem. The page will connect once Temporal is ready."
+elif command -v temporal >/dev/null; then
+  echo "Starting Temporal's development server..."
+  mkdir -p data
+  temporal server start-dev --ui-port 8080 --db-filename data/temporal.db >data/temporal.log 2>&1 &
+  TEMPORAL_PID=$!
+else
+  echo "Temporal is not running, and neither Docker nor the Temporal CLI is available."
+  echo "Everything else will work. To add it later: brew install temporal"
+fi
+cleanup() { if [[ -n "$TEMPORAL_PID" ]]; then kill "$TEMPORAL_PID" 2>/dev/null || true; fi; }
+trap cleanup EXIT
 
-echo "Starting Temporal and its database..."
-docker compose up -d --wait
-
-echo "Waiting for Temporal at localhost:7233..."
-"$PY" - <<'PY'
-import socket
-import time
-
-deadline = time.monotonic() + 90
-while time.monotonic() < deadline:
-    try:
-        with socket.create_connection(("127.0.0.1", 7233), timeout=1):
-            break
-    except OSError:
-        time.sleep(1)
-else:
-    raise SystemExit("Temporal did not become reachable at localhost:7233 within 90 seconds")
-PY
-
-children=()
-cleanup() {
-  trap - EXIT INT TERM
-  echo
-  echo "Stopping the learning UI and Temporal workers..."
-  for pid in "${children[@]:-}"; do
-    kill "$pid" 2>/dev/null || true
-  done
-  for pid in "${children[@]:-}"; do
-    wait "$pid" 2>/dev/null || true
-  done
-  echo "Temporal stays running with its history intact. Use 'docker compose down' to stop it."
-}
-trap cleanup EXIT INT TERM
-
-echo "Starting both Temporal workers and the learning UI..."
-"$PY" -m 03_temporal_plus_pydantic_ai.worker &
-children+=("$!")
-"$PY" -m 04_temporal_langgraph_pydantic_ai.worker &
-children+=("$!")
-"$PY" -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true --browser.gatherUsageStats false &
-children+=("$!")
-
+# 3. The course. --reload restarts it whenever a Python file is saved.
 echo
-echo "Learning UI:       http://localhost:8501"
-echo "Temporal UI:       http://localhost:8080"
-echo "Stage 3 task queue: vendor-risk"
-echo "Stage 4 task queue: vendor-graph"
-echo "Press Ctrl-C to stop the app and workers."
+echo "  Course:       $URL"
+echo "  Temporal UI:  http://localhost:8080"
+echo "  Stop with Ctrl-C."
+echo
+(for _ in $(seq 60); do curl -fs -m 1 "$URL/api/health" >/dev/null 2>&1 && { open_page; break; }; sleep 0.5; done) &
 
-while true; do
-  for pid in "${children[@]}"; do
-    if ! kill -0 "$pid" 2>/dev/null; then
-      wait "$pid"
-      echo "A child process exited; stopping the remaining processes." >&2
-      exit 1
-    fi
-  done
-  sleep 1
-done
+PYDANTIC_AI_NO_BANNER=1 .venv/bin/python -m uvicorn web.server:app --host 127.0.0.1 --port "$PORT" \
+  --reload --reload-dir agency --reload-dir web --timeout-graceful-shutdown 1 --log-level warning

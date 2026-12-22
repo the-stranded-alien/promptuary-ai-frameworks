@@ -3,18 +3,32 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "vendor-risk-orchestration-lab"
-version = "0.1.0"
-description = "A hands-on progressive lab for typed AI agents, graphs, and durable workflows"
+name = "dragon-adoption-agency"
+version = "1.0.0"
+description = "An interactive course on Pydantic AI, LangChain, LangGraph and Temporal, alone and together"
 requires-python = ">=3.11"
 dependencies = [
-  "pydantic>=2.10,<3", "pydantic-ai>=2.83,<3", "langchain>=1.0,<2", "streamlit>=1.40,<2",
-  "langgraph>=1.0,<2", "langgraph-checkpoint-sqlite>=3,<4",
-  "temporalio>=1.38,<2", "pydantic-ai-harness[temporal]>=0.83,<0.84"
+  "pydantic>=2.10,<3",
+  "pydantic-ai>=2.83,<3",
+  "pydantic-ai-harness[temporal]>=0.83,<0.84",
+  "langchain>=1.7,<2",
+  "langgraph>=1.3,<2",
+  "langgraph-checkpoint-sqlite>=3,<4",
+  "temporalio>=1.38,<2",
+  "temporalio-langgraph>=1.0,<2",
+  "fastapi>=0.168,<1",
+  "uvicorn>=0.58,<1",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-asyncio>=1.5", "pytest-xdist>=3", "httpx"]
+
 [tool.hatch.build.targets.wheel]
-packages = ["shared", "orchestration", "examples", "01_pydantic_ai_only", "02_langgraph_plus_pydantic_ai", "03_temporal_plus_pydantic_ai", "04_temporal_langgraph_pydantic_ai"]
+packages = ["agency", "web"]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
