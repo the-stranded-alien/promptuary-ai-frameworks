@@ -124,4 +124,5 @@ const results = await Promise.allSettled([...everyLesson, ...widths, ...readings
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
 console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : `✔ ${PAGES.length} lessons, 4 looks, 6 widths, search, Settings, backup and progress`)
+if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page
 process.exit(problems.size ? 1 : 0)
