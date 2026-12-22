@@ -1,0 +1,32 @@
+<h1>Pydantic AI + LangChain + LangGraph</h1>
+<p class="lead">Two agents, two different jobs, one map. There is no logbook, so a crash needs a helping hand.</p>
+<p class="verdict">Verdict: fine for short processes where each agent framework is there for a reason.</p>
+
+<agency-demo arch="pcg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="langgraph pydantic_ai langchain"><i for="langgraph">Moves the case from one agent to the next.</i><i for="pydantic_ai">Investigates. Its typed form decides the route.</i><i for="langchain">Writes the letter. Middleware removes the email address first.</i></layer-stack>
+
+<h2>How you code it</h2>
+<p>Look at the first code tab. It has almost no new code: one node comes from the Pydantic AI chapter and one from the LangChain chapter. That is the benefit of plain state between them.</p>
+<pre data-py>
+graph.add_node("investigate", investigate)    # Pydantic AI inside
+graph.add_node("write_letter", write_letter)  # LangChain inside
+</pre>
+<h3>Agree on the state, not on the messages</h3>
+<p>The two frameworks store conversations in different message classes. Do not try to share a conversation between them. Pass <b>facts</b>: the form, the decision, the letter. The letter writer has no need to know how the investigation went.</p>
+
+<h2>Ask whether it is worth it</h2>
+<p>A second agent framework means a second set of model settings, traces, upgrades and habits. Good reasons to accept that:</p>
+<ul><li>Two teams each own an agent that already works.</li><li>You need one particular middleware or integration for one step.</li><li>You are moving from one to the other.</li></ul>
+<p>“Each is best at something” is usually too weak a reason. Pydantic AI could have written this letter.</p>
+
+<h2>Break it</h2>
+<p>Cut the power while the boss is thinking, turn it on and answer. That works. Now cut it during the investigation. The case is saved, but it waits for you to continue it. Add Temporal if nobody will be there to press the button.</p>
+
+<quick-check><p>What should pass between the two agents?</p>
+<ul><li>The full message history</li><li right>Plain facts in the graph state</li><li>The first agent object</li></ul>
+<div>Each framework has its own message types. Facts are simple to save, check and test.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a></li><li><a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: multi-agent patterns</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: built-in middleware</a></li></ul>

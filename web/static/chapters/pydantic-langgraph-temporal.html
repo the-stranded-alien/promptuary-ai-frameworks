@@ -1,0 +1,66 @@
+<h1>Pydantic AI + LangGraph + Temporal</h1>
+<p class="lead">Clerk, map and logbook. Each has one job. The interesting decision is where the clerk’s desk stands.</p>
+<p class="verdict">Verdict: the main pattern for a long process with real branches and typed agents. Too much for a simple one.</p>
+
+<agency-demo arch="pgt" applicant="milo" switches="fine_grained bad_form crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal langgraph pydantic_ai"></layer-stack>
+<div class="table"><table>
+  <tr><th>Question</th><th>Who answers it</th></tr>
+  <tr><td>Which tool should I call? Is this form valid?</td><td class="p">Pydantic AI</td></tr>
+  <tr><td>Is a second look needed? Is it the boss’s turn?</td><td class="g">LangGraph</td></tr>
+  <tr><td>What was finished before the crash? Has the boss replied?</td><td class="t">Temporal</td></tr>
+  <tr><td>Has this dragon already been shipped?</td><td><b>You</b>, with an idempotency key</td></tr>
+</table></div>
+
+<h2>Two designs, one line apart</h2>
+<pre data-py>
+# Design A: the node is an Activity. The whole agent run is one entry.
+g.add_node("investigate", investigate, metadata=ACTIVITY)
+
+# Design B: the node runs in the Workflow. The agent has TemporalDurability,
+#           so each model request and tool call is an entry of its own.
+g.add_node("investigate", investigate, metadata={"execute_in": "workflow"})
+</pre>
+<ol>
+  <li>Run Greta’s case with design B <b>off</b>. Cut the power after two checks and turn it back on. The agent starts again.</li>
+  <li>Switch design B <b>on</b> and repeat. Only the interrupted step is tried again.</li>
+  <li>Compare the two in the <b>Event History</b> tab.</li>
+</ol>
+<div class="table"><table>
+  <tr><th></th><th>Design A</th><th>Design B</th></tr>
+  <tr><td>Repeated after a crash</td><td>The whole agent run</td><td>One request or tool call</td></tr>
+  <tr><td>What the history shows</td><td>One entry per node</td><td>Every step of the agent</td></tr>
+  <tr><td>Rules for the node’s own code</td><td>None: it is an Activity</td><td>Must be deterministic</td></tr>
+  <tr><td>Choose it for</td><td>Short, cheap agents</td><td>Long or costly agents, and tools that change things</td></tr>
+</table></div>
+
+<h2>Setting up the Worker</h2>
+<p>Both plugins live together. The Pydantic AI plugin goes on the client, the LangGraph plugin on the Worker:</p>
+<pre data-py>
+client = await Client.connect("localhost:7233", plugins=[PydanticAIPlugin()])
+
+worker = Worker(
+    client,
+    task_queue="dragon-agency",
+    workflows=[AdoptionWorkflow],
+    plugins=[LangGraphPlugin(graphs={"adoption": build_graph()})],
+)
+</pre>
+<p>I found no official page describing design B. The course’s tests run both designs through normal cases and through a killed process, with the package versions this project uses. Run <code>pytest</code> again when you upgrade.</p>
+
+<h2>One owner for each job</h2>
+<p>With three frameworks, most trouble comes from two of them doing the same thing.</p>
+<ul>
+  <li><b>One source of truth.</b> Temporal’s history. No SQLite or Postgres checkpointer as well.</li>
+  <li><b>One retry policy per failure.</b> Pydantic AI for bad answers, Temporal for everything that crashes or times out, LangGraph for nothing.</li>
+  <li><b>One place for routing.</b> If the graph chooses the next step, the Workflow should not have its own <code>if</code> for it.</li>
+</ul>
+
+<quick-check><p>In design B, what is recorded when the agent calls a tool?</p>
+<ul><li>Nothing, until the node is finished</li><li right>An Activity for that tool call</li><li>A LangGraph checkpoint in SQLite</li></ul>
+<div>The node runs in the Workflow, and <code>TemporalDurability</code> sends each step out as an Activity.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a></li></ul>

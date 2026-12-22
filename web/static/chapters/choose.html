@@ -1,0 +1,59 @@
+<h1>Which ones do I need?</h1>
+<p class="lead">Start with your problem, not with a framework. Tick what is true for your project.</p>
+
+<framework-chooser></framework-chooser>
+
+<h2>The complete table</h2>
+<div class="table"><table>
+  <tr><th>Concern</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>Main idea</td><td>Typed agent</td><td>Agent plus middleware</td><td>Process as a graph</td><td>Code that survives crashes</td></tr>
+  <tr><td>Needs an AI model?</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+  <tr><td>Checked, typed answers</td><td><code>output_type</code></td><td><code>response_format</code></td><td>Leaves it to the node</td><td>Leaves it to the Activity</td></tr>
+  <tr><td>Rules around the agent</td><td>Capabilities, usage limits</td><td>Middleware</td><td>Not its job</td><td>Not its job</td></tr>
+  <tr><td>Order of steps</td><td>Your Python</td><td>Your Python</td><td>Edges</td><td>Workflow code</td></tr>
+  <tr><td>Saved progress</td><td>You store the messages</td><td>Checkpointer from LangGraph</td><td>Checkpointer</td><td>Event History</td></tr>
+  <tr><td>Retry repeats</td><td>A model or tool call</td><td>A model or tool call</td><td>A node</td><td>An Activity</td></tr>
+  <tr><td>Waits for a person with</td><td>Deferred tools</td><td>Human-in-the-loop middleware</td><td><code>interrupt()</code></td><td>Signal or Update</td></tr>
+  <tr><td>After a crash</td><td>The run is lost</td><td>Resume the thread, if saved</td><td>Someone resumes the thread</td><td>A Worker continues by itself</td></tr>
+  <tr><td>Extra things to run</td><td>None</td><td>None</td><td>A database for checkpoints</td><td>Server and Workers</td></tr>
+  <tr><td>Never does for you</td><td colspan="4">Makes actions safe to repeat. That is your idempotency key</td></tr>
+</table></div>
+<p>Agent frameworks can become durable through others. Pydantic AI, for example, supports <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">several durable engines</a>, of which Temporal is one.</p>
+
+<h2>Every combination in one line</h2>
+<div class="table"><table>
+  <tr><th>Combination</th><th>Best for</th><th>Try it</th></tr>
+  <tr><td>Pydantic AI + LangChain</td><td>Borrowing a tool</td><td><a href="#pydantic-langchain">Chapter 5</a></td></tr>
+  <tr><td>LangChain + LangGraph</td><td>An agent inside a larger process, in one family</td><td><a href="#langchain-langgraph">Chapter 6</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph</td><td>Typed agents in a branching process</td><td><a href="#pydantic-langgraph">Chapter 7</a></td></tr>
+  <tr><td>Pydantic AI + Temporal</td><td>One important agent that must finish</td><td><a href="#pydantic-temporal">Chapter 8</a></td></tr>
+  <tr><td>LangChain + Temporal</td><td>Short LangChain runs in a durable process</td><td><a href="#langchain-temporal">Chapter 9</a></td></tr>
+  <tr><td>LangGraph + Temporal</td><td>A graph that must survive crashes and long waits</td><td><a href="#langgraph-temporal">Chapter 10</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph + Temporal</td><td>Long, branching processes with typed agents</td><td><a href="#pydantic-langgraph-temporal">Chapter 11</a></td></tr>
+  <tr><td>LangChain + LangGraph + Temporal</td><td>The same for LangChain teams</td><td><a href="#langchain-langgraph-temporal">Chapter 12</a></td></tr>
+  <tr><td>Pydantic AI + LangChain + LangGraph</td><td>Two existing agents, short process</td><td><a href="#pydantic-langchain-langgraph">Chapter 13</a></td></tr>
+  <tr><td>Pydantic AI + LangChain + Temporal</td><td>Two agents in a straight line</td><td><a href="#pydantic-langchain-temporal">Chapter 14</a></td></tr>
+  <tr><td>All four</td><td>When every layer has its own reason</td><td><a href="#all-four">Chapter 15</a></td></tr>
+</table></div>
+
+<h2>Mistakes that cost the most</h2>
+<ol>
+  <li><b>No idempotency key</b> on payments, emails and dragons.</li>
+  <li><b>Retries inside retries.</b> Three layers with three tries each make 27 calls.</li>
+  <li><b>Two owners of the truth</b>, such as a Postgres checkpointer and Temporal for the same graph.</li>
+  <li><b>Letting the model decide policy.</b> Let it collect facts, and decide in code you can test.</li>
+  <li><b>Network calls in Workflow code.</b> They break replay.</li>
+  <li><b>No limit on the agent loop.</b></li>
+  <li><b>Putting live objects in state or deps</b> when they have to cross a process boundary.</li>
+</ol>
+
+<h2>Before you go to production</h2>
+<ul>
+  <li>Every action that changes something has a stable key, and you have tested it by killing the process.</li>
+  <li>Every model call has a timeout, and every agent has a limit on requests or cost.</li>
+  <li>You know which layer retries each kind of failure.</li>
+  <li>Personal data is removed or encrypted before it reaches a model, a checkpoint or an Event History.</li>
+  <li>Workflow and state changes are versioned, and old cases still replay.</li>
+  <li>You can trace one case across all layers by a single ID.</li>
+  <li>Agents have tests with a pretend model, and evaluations with a real one.</li>
+</ul>

@@ -1,0 +1,54 @@
+<h1>Pydantic AI + Temporal</h1>
+<p class="lead">Add one capability to the clerk, and every model request and tool call goes into the logbook. The agent code hardly changes.</p>
+<p class="verdict">Verdict: a strong default when one agent does important work that must not be lost.</p>
+
+<agency-demo arch="pt" switches="bad_form flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Cut the power while it is thinking</h2>
+<p>Open Greta’s case and cut the power after two checks. Turn it back on. The agent <b>does not start over</b>. The model’s earlier decisions and the finished checks come from the history. Open the <b>Event History</b> tab to see an Activity for each model request and each tool call.</p>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal pydantic_ai"><i for="temporal">Runs the business steps, records everything, retries, waits for the boss.</i><i for="pydantic_ai">Runs its loop <b>inside</b> the Workflow, and sends each request and tool call out as an Activity.</i></layer-stack>
+
+<h2>How you code it</h2>
+<p>Three additions to a normal agent:</p>
+<pre data-py>
+durable_clerk = Agent(
+    model,
+    name="durable_clerk",                 # 1. a stable name: it becomes part of Activity names
+    deps_type=Case,
+    output_type=Assessment,
+    capabilities=[TemporalDurability()],  # 2. requests and tool calls become Activities
+)
+
+@workflow.defn
+class AdoptionWorkflow(PydanticAIWorkflow):
+    __pydantic_ai_agents__ = [durable_clerk]  # 3. so the plugin can register those Activities
+
+    @workflow.run
+    async def run(self, case: Case) -> Outcome:
+        result = await durable_clerk.run("Investigate Greta", deps=case)
+        ...
+
+client = await Client.connect("localhost:7233", plugins=[PydanticAIPlugin()])
+</pre>
+<from-docs href="https://pydantic.dev/docs/ai/harness/temporal/" from="Temporal durability">The capability does not make every run durable. Only a run inside a Temporal Workflow is. Called from ordinary code, the same agent behaves normally.</from-docs>
+
+<h2>Things that change</h2>
+<ul>
+  <li><b>Dependencies must be data.</b> They cross into Activities, so they have to be serialisable. Pass a customer ID, not an open database connection.</li>
+  <li><b>Use <code>await agent.run()</code></b>, not <code>run_sync()</code>, inside a Workflow.</li>
+  <li><b>Do not stack retries.</b> Temporal now retries a failed model request. Turn down the retries of your model provider’s client, or a single failure can be tried many times over.</li>
+  <li><b>Be careful with renaming.</b> Changing the agent’s name or a tool set’s ID changes Activity names, which breaks cases that are still open.</li>
+  <li><b>Old name.</b> Older guides use <code>TemporalAgent</code>. It is deprecated in favour of <code>TemporalDurability</code>.</li>
+</ul>
+
+<h2>Compare the tool code</h2>
+<p>In the Pydantic AI chapter, the registry tool had to catch a timeout and raise <code>ModelRetry</code>. Here the tool has no retry code at all. Temporal retries the call, and the model never hears about it. Keep <code>ModelRetry</code> for problems the <b>model</b> can solve, such as a badly spelled name.</p>
+
+<quick-check><p>Where does the agent loop itself run?</p>
+<ul><li>In one long Activity</li><li right>In the Workflow, with each model request and tool call in its own Activity</li><li>Inside the Temporal server</li></ul>
+<div>The loop only makes decisions from recorded results, so it can be replayed. Everything that touches the network is an Activity.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Pydantic AI: durable execution, including other engines</a></li><li><a href="https://docs.temporal.io/develop/python/activities/timeouts">Temporal: Activity timeouts in Python</a></li></ul>

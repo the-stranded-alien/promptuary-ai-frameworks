@@ -1,0 +1,54 @@
+<h1>LangChain + Temporal</h1>
+<p class="lead">Put the specialist’s entire visit into the logbook as one entry. It is simple, and good enough for many short agents.</p>
+<p class="verdict">Verdict: works well for short agent runs. For long ones, think about how much may be repeated.</p>
+
+<agency-demo arch="ct" switches="bad_form flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal langchain"><i for="temporal">Runs the business steps. Sees each agent run as a single Activity.</i><i for="langchain">Runs its whole loop inside that Activity. Knows nothing about Temporal.</i></layer-stack>
+
+<h2>How you code it</h2>
+<pre data-py>
+@activity.defn
+async def langchain_investigate(case: Case, look: int, previous: Assessment | None) -> Assessment:
+    return await langchain_agent.investigate(case, look, previous)
+
+# in the Workflow
+form = await workflow.execute_activity(
+    langchain_investigate,
+    args=[case, 1, None],
+    start_to_close_timeout=timedelta(seconds=15),  # must cover the whole agent run
+)
+</pre>
+<p>No plugin is needed. Any agent from any framework can be used like this.</p>
+
+<h2>Break it, and compare</h2>
+<p>Cut the power after two checks, then turn it back on. After the timeout, the agent <b>starts from the beginning</b>, and “Work done” shows repeated checks. Now do the same in the <a href="#pydantic-temporal">previous chapter</a>. That is the difference between one entry per run and one entry per step.</p>
+<div class="table"><table>
+  <tr><th></th><th>One Activity for the run</th><th>One Activity per step</th></tr>
+  <tr><td>After a crash</td><td>Pay for all model calls again</td><td>Repeat only the unfinished step</td></tr>
+  <tr><td>Tools that change things</td><td>May run twice, even if they had finished</td><td>Only the interrupted one may run twice</td></tr>
+  <tr><td>Timeout</td><td>Must fit the longest possible run</td><td>Fits a single call</td></tr>
+  <tr><td>History</td><td>Short</td><td>Longer, and shows what the agent did</td></tr>
+  <tr><td>Setup</td><td>Almost none</td><td>Needs framework support</td></tr>
+</table></div>
+
+<h2>Finer steps for LangChain</h2>
+<ul>
+  <li>A LangChain agent is a LangGraph graph, so Temporal’s LangGraph plugin can run its nodes as Activities. The <a href="#langchain-langgraph-temporal">three-framework chapter</a> shows this experiment.</li>
+  <li>For LangChain’s Deep Agents, Temporal has a <a href="https://docs.temporal.io/develop/python/integrations/deepagents">separate plugin</a> that turns model calls into Activities.</li>
+</ul>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li>Calling <code>agent.ainvoke()</code> directly in Workflow code. It makes network calls, so it cannot be replayed.</li>
+  <li>Leaving out a limit on model calls. A runaway agent will be retried, and run away again.</li>
+  <li>Using a LangGraph checkpointer in the Activity as well. You then have two systems that both think they own recovery.</li>
+</ul>
+
+<quick-check><p>A 20-step agent runs as one Activity and dies at step 19. What happens?</p>
+<ul><li>Temporal continues at step 19</li><li right>Temporal runs all 20 steps again</li><li>The Workflow fails</li></ul>
+<div>To Temporal, the run is a single step that did not finish.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/activities">Temporal: Activities</a></li><li><a href="https://docs.temporal.io/develop/python/integrations/deepagents">Temporal: Deep Agents plugin</a></li><li><a href="https://docs.temporal.io/ai-cookbook">Temporal: AI cookbook</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a></li></ul>

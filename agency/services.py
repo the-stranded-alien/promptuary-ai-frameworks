@@ -14,6 +14,7 @@ from temporalio import activity
 
 from agency import store
 from agency.domain import Case
+from agency.registry import ARCHITECTURES
 
 SECONDS_PER_CALL = float(os.environ.get("AGENCY_PACE", "0.8"))
 
@@ -79,7 +80,9 @@ async def visit_home(case: Case) -> dict:
 
 async def phone_boss(case: Case) -> None:
     await _call(case, "phone_boss", "Phoning the boss for a decision", stage="ask_boss")
-    if store.get_case(case.id)["decision"] is None:
+    record = store.get_case(case.id)
+    # A LangGraph case is only ready for an answer once interrupt() has paused it. The office marks that.
+    if record["decision"] is None and ARCHITECTURES[record["arch"]].kind != "graph":
         store.update_case(case.id, status="waiting")
 
 

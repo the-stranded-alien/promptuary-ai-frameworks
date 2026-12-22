@@ -1,0 +1,36 @@
+<h1>Your final shift</h1>
+<p class="lead">All sixteen offices, every fault, and an application you write yourself. Pick a combination, make a prediction, then cut the power.</p>
+
+<agency-demo archs="pcgt pgt cgt pct pcg pt ct gt pg cg pc temporal langgraph langchain pydantic_ai plain" custom switches="bad_form flaky_registry crash_after_shipping idempotent_shipping fine_grained" rules="call_limit tool_retry redact_email"></agency-demo>
+<p>Design B only applies to the two trios with LangGraph and Temporal. The middleware rules only apply to the LangChain office on its own.</p>
+
+<h2>Challenges</h2>
+<ol>
+  <li><b>The lost case.</b> Find the four offices where a power cut loses a case completely.</li>
+  <li><b>The patient case.</b> In which offices can the boss answer while the power is out?</li>
+  <li><b>The two-dragon club.</b> Ship two dragons to Greta with Temporal, then with LangGraph. What do both recipes have in common?</li>
+  <li><b>The least repeated work.</b> Cut the power after two checks. Which offices never repeat a finished check?</li>
+  <li><b>The smallest office.</b> Milo’s case must survive a power cut without anyone pressing a button. What is the least you can use?</li>
+</ol>
+<details><summary>Show the answers</summary>
+<ol>
+  <li>Plain Python, Pydantic AI, LangChain, and those two together. Nothing outside the process knew about the case.</li>
+  <li>Every office with Temporal. The Signal is stored by the server.</li>
+  <li>A crash after shipping, and no idempotency key. The step had happened, but was not recorded.</li>
+  <li>Temporal alone, Pydantic AI + Temporal, that pair with LangChain, all four, and design B of the two trios. Each check has its own Activity there.</li>
+  <li>Temporal alone. No agent and no graph are needed for that.</li>
+</ol></details>
+
+<h2>Make it your own</h2>
+<p>This page updates when you save a file. Some ideas, from small to large:</p>
+<ul>
+  <li>Change a rule in <code>agency/domain.py</code>, such as how much experience is enough.</li>
+  <li>Add a tool to the clerk in <code>agency/solo/pydantic_agent.py</code>.</li>
+  <li>Write a middleware that refuses to work on Fridays.</li>
+  <li>Split <code>investigate</code> into three nodes, and compare the repeated work.</li>
+  <li>Let the boss’s silence for ten minutes count as a no, with a Temporal timer.</li>
+  <li>Use a real model: install its provider package, set its API key, and start with <code>AGENCY_MODEL="anthropic:claude-sonnet-5-6" ./start</code>.</li>
+</ul>
+<p>Then run <code>.venv/bin/python -m pytest -n 6</code>. The tests check that all sixteen offices still agree, and they really kill the process.</p>
+
+<div class="remember"><p>If you remember four lines: Pydantic AI checks the answer. LangChain guards the loop. LangGraph draws the route. Temporal remembers the journey. And the key on the crate is always yours.</p></div>

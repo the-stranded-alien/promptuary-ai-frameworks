@@ -3,7 +3,7 @@ __pycache__/
 *.py[cod]
 .streamlit/secrets.toml
 checkpoints.sqlite*
-data/
+/data/
 .pytest_cache/
 .DS_Store
 .ruff_cache/

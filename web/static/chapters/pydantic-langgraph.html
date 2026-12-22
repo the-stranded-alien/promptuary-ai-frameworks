@@ -1,0 +1,48 @@
+<h1>Pydantic AI + LangGraph</h1>
+<p class="lead">The map decides the order. The clerk works at one stop on it and hands back a form the map can trust.</p>
+<p class="verdict">Verdict: good when the process really has branches, loops or pauses, and you want typed agents inside.</p>
+
+<agency-demo arch="pg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="langgraph pydantic_ai"><i for="langgraph">Order, branches, saved state, waiting for the boss.</i><i for="pydantic_ai">One node: investigate, and return a valid <code>Assessment</code>.</i></layer-stack>
+
+<h2>How you code it</h2>
+<p>There is no plugin. A node is a Python function, so it just runs the agent:</p>
+<pre data-py>
+async def investigate(state: State, runtime: Runtime[Case]) -> State:
+    look = state.get("look", 0) + 1
+    previous = Assessment(**state["form"]) if "form" in state else None
+
+    form = await pydantic_agent.investigate(runtime.context, look, previous)
+
+    return {"look": look, "form": form.model_dump()}
+</pre>
+<p>Two boundaries matter here:</p>
+<ul>
+  <li><b>Going in:</b> LangGraph’s <code>runtime.context</code> becomes the agent’s <code>deps</code>. Both mean “things for this run that are not state”.</li>
+  <li><b>Coming out:</b> the agent returns a typed object, and the node stores plain data with <code>model_dump()</code>. Plain data is easy to save, and still readable after you change the class.</li>
+</ul>
+<p>The conditional edge can now use plain Python on a checked form. It does not have to guess whether the model said “7” or “seven-ish”.</p>
+
+<h2>Three kinds of retry</h2>
+<div class="table"><table>
+  <tr><th>Problem</th><th>Who handles it</th><th>What repeats</th></tr>
+  <tr><td>The form is invalid</td><td class="p">Pydantic AI</td><td>One model call</td></tr>
+  <tr><td>A tool raised <code>ModelRetry</code></td><td class="p">Pydantic AI</td><td>That tool, after the model asks again</td></tr>
+  <tr><td>The node raised an error</td><td class="g">LangGraph</td><td>The entire agent run</td></tr>
+</table></div>
+<p>Run the demo with both faults switched on. Both are fixed inside the agent, so LangGraph never has to retry.</p>
+
+<h2>Break it</h2>
+<p>Cut the power in the middle of the investigation. Then continue from the checkpoint and look at “Work done”. The checks ran twice. LangGraph saves state <b>between</b> nodes, and the agent run is one node, so all of it is repeated.</p>
+
+<h2>Pydantic has a graph library too</h2>
+<p><a href="https://pydantic.dev/docs/ai/graph/graph/">Pydantic Graph</a> is a separate typed graph library from the same team. If you like typed Python throughout and do not need LangGraph’s tools, look at it as well.</p>
+
+<quick-check><p>The process dies after two of three tool calls. What does LangGraph repeat?</p>
+<ul><li>Only the third tool call</li><li right>The whole <code>investigate</code> node, including the first two calls</li><li>Nothing, the agent run was saved</li></ul>
+<div>The node is the unit of saving. To repeat less, make smaller nodes, or record each step of the agent, as in the next chapter.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: Graph API</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a></li><li><a href="https://pydantic.dev/docs/ai/comparisons/vs-langchain-langgraph/">Pydantic AI’s own comparison with LangChain and LangGraph</a></li></ul>

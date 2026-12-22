@@ -1,0 +1,64 @@
+<h1>The whole agency</h1>
+<p class="lead">Every light in the building is on. The clerk investigates, the specialist writes, the map leads the way, and the logbook remembers.</p>
+<p class="verdict">Verdict: it works, and each part has a clear job. Most projects should stop at two or three.</p>
+
+<agency-demo arch="pcgt" applicant="milo" switches="bad_form flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>The worst day possible</h2>
+<ol>
+  <li>Switch on the <b>bad form</b>, the <b>registry timeout</b> and the <b>power cut after shipping</b>.</li>
+  <li>Open Milo’s case. While it is investigating, cut the power yourself, and turn it on again.</li>
+  <li>When the boss is asked, cut the power, answer in the dark, and turn it on.</li>
+  <li>The office dies again right after shipping. Turn it on one last time.</li>
+</ol>
+<p>Milo gets one dragon and one letter. Read the log from the top and name the framework that solved each problem.</p>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal langgraph pydantic_ai langchain"></layer-stack>
+<div class="table"><table>
+  <tr><th>What went wrong</th><th>Who fixed it</th><th>How</th></tr>
+  <tr><td>“very” in a number field</td><td class="p">Pydantic AI</td><td>Sent the error back to the model</td></tr>
+  <tr><td>The home was hard to judge</td><td class="g">LangGraph</td><td>A conditional edge led back for a second look</td></tr>
+  <tr><td>The registry timed out</td><td class="t">Temporal</td><td>Retried that one Activity</td></tr>
+  <tr><td>The power went out, twice</td><td class="t">Temporal</td><td>Replayed the history on a new Worker</td></tr>
+  <tr><td>An email address in the letter request</td><td class="c">LangChain</td><td>Middleware removed it</td></tr>
+  <tr><td>Shipped, but never reported</td><td><b>Your code</b></td><td>The same idempotency key</td></tr>
+</table></div>
+
+<h2>One case, step by step</h2>
+<ol>
+  <li>The website starts a <b>Temporal</b> Workflow named after the case ID.</li>
+  <li>The Workflow compiles the <b>LangGraph</b> graph and starts it.</li>
+  <li>The <code>investigate</code> node runs in the Workflow and calls the <b>Pydantic AI</b> agent. Each model request and tool call goes out as an Activity.</li>
+  <li>The typed form becomes plain graph state, and an edge picks the next node.</li>
+  <li><code>interrupt()</code> pauses the graph. The Workflow waits for a Signal, and no process has to stay awake.</li>
+  <li>Your answer arrives as a Signal, and the Workflow resumes the graph with it.</li>
+  <li><code>ship</code> runs as an Activity, with the case ID as its key.</li>
+  <li><code>write_letter</code> runs the <b>LangChain</b> agent in one Activity.</li>
+</ol>
+
+<h2>How the code is organised</h2>
+<pre data-py>
+domain.py      # types and policy: no framework
+services.py    # the outside world: no framework
+agents/        # Pydantic AI and LangChain: prompts, tools, output types
+graph.py       # LangGraph: nodes, edges, state
+workflow.py    # Temporal: Workflow, Signals, timeouts
+worker.py      # connects everything and registers the plugins
+</pre>
+<p>Let imports point in one direction only: the Workflow knows the graph, the graph knows the agents, the agents know the services. The policy knows nobody, so you can test it in a millisecond. If you replace a framework, most files do not change.</p>
+
+<h2>The bill</h2>
+<ul>
+  <li>Four libraries that change at their own speed, and two plugins between them.</li>
+  <li>A Temporal server, Workers, and rules about deterministic code to teach to the team.</li>
+  <li>Four places to look when something is odd.</li>
+</ul>
+<p>Pay it when each layer solves a problem you really have. If you cannot say which bad day a framework is for, leave it out.</p>
+
+<quick-check><p>You remove LangGraph from this building. What do you lose?</p>
+<ul><li>Crash recovery</li><li>Validated forms</li><li right>The explicit graph. Routing moves into Workflow code</li></ul>
+<div>Recovery is Temporal’s job and validation is Pydantic AI’s. That version is the previous chapter.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">LangChain: middleware</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: Graph API</a></li></ul>

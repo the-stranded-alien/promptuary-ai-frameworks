@@ -10,10 +10,11 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
@@ -27,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "web" / "static"
 SNIPPETS = ROOT / "snippets"
 BOOT = uuid4().hex
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1", "testserver")
 WATCHED = {".html", ".css", ".js", ".py"}
 
 
@@ -106,18 +108,33 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Dragon Adoption Agency", lifespan=lifespan)
 
 
+def allowed_origin(origin: str, host: str) -> bool:
+    """This page itself, other pages on this computer, and sites named with ./backend --allow."""
+    site = urlsplit(origin)
+    return (
+        site.netloc == host
+        or (site.scheme in ("http", "https") and site.hostname in LOCAL_HOSTS)
+        or origin in os.environ.get("AGENCY_ALLOW", "").split()
+    )
+
+
 @app.middleware("http")
-async def same_site_only(request: Request, call_next):
-    """This server can start processes, so ignore requests sent by other websites."""
+async def only_trusted_sites(request: Request, call_next):
+    """This server can start and kill processes, so ignore requests sent by unknown websites."""
     host = request.headers.get("host", "")
     origin = request.headers.get("origin")
-    if host.rsplit(":", 1)[0] not in ("localhost", "127.0.0.1", "testserver") or (
-        origin and origin.split("://", 1)[-1] != host
-    ):
-        from fastapi.responses import PlainTextResponse
-
-        return PlainTextResponse("Open this page on localhost", status_code=403)
-    response = await call_next(request)
+    if urlsplit(f"//{host}").hostname not in LOCAL_HOSTS or (origin and not allowed_origin(origin, host)):
+        return PlainTextResponse(f"Not allowed. Start the backend with --allow {origin or 'your site'}", status_code=403)
+    if request.method == "OPTIONS" and origin:
+        response = Response(status_code=204)
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        response.headers["Access-Control-Allow-Private-Network"] = "true"  # a public page calling your computer
+    else:
+        response = await call_next(request)
+    if origin:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
     response.headers["Cache-Control"] = "no-store"  # edits must show up straight away
     return response
 
@@ -293,8 +310,9 @@ async def office_switch(action: str) -> dict:
 # --- course content ------------------------------------------------------------------------
 
 
+@app.get("/data/course.json")  # the same address as the file in the published site
 @app.get("/api/course")
-async def course() -> dict:
+def course() -> dict:
     return {
         "applicants": [a.model_dump() for a in APPLICANTS.values()],
         "architectures": [
@@ -307,7 +325,6 @@ async def course() -> dict:
             }
             for a in ARCHITECTURES.values()
         ],
-        "real_model": os.environ.get("AGENCY_MODEL"),
     }
 
 
@@ -316,6 +333,11 @@ def snippet_path(name: str) -> Path:
     if not re.fullmatch(r"[a-z0-9_]+", name) or not path.is_file():
         raise HTTPException(404, "No such example")
     return path
+
+
+@app.get("/data/snippets.json")
+def snippets() -> dict:
+    return {p.stem: {"path": f"snippets/{p.name}", "source": p.read_text()} for p in sorted(SNIPPETS.glob("*.py"))}
 
 
 @app.get("/api/snippets/{name}")
@@ -352,6 +374,19 @@ def newest_change() -> float:
     return max((p.stat().st_mtime for p in files), default=0)
 
 
+def live_state() -> dict:
+    return {
+        "version": f"{BOOT}-{newest_change()}",
+        "office": the_office.state(),
+        "temporal": temporal["client"] is not None,
+    }
+
+
+@app.get("/api/state")
+async def state() -> dict:
+    return {k: v for k, v in live_state().items() if k != "version"}
+
+
 @app.get("/api/live")
 async def live() -> StreamingResponse:
     """Tells the page about the office, Temporal, and any file you just saved."""
@@ -359,11 +394,7 @@ async def live() -> StreamingResponse:
     async def stream():
         previous = None
         while True:
-            state = {
-                "version": f"{BOOT}-{newest_change()}",
-                "office": the_office.state(),
-                "temporal": temporal["client"] is not None,
-            }
+            state = live_state()
             if state != previous:
                 previous = state
                 yield sse(state)

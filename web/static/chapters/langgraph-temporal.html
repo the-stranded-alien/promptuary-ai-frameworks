@@ -1,0 +1,57 @@
+<h1>LangGraph + Temporal</h1>
+<p class="lead">The same map, but every stop is written in the logbook. If the power goes out, the case continues without anyone picking it up.</p>
+<p class="verdict">Verdict: good when you already think in graphs and the process must survive crashes and long waits.</p>
+
+<agency-demo arch="gt" applicant="milo" switches="flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal langgraph"><i for="temporal">Runs each node as an Activity, records the result, retries, delivers the boss’s answer.</i><i for="langgraph">Decides which node comes next. Runs inside the Workflow.</i></layer-stack>
+
+<h2>How you code it</h2>
+<p>Temporal has an official plugin, <code>temporalio-langgraph</code>. The graph stays a graph. Each node says where it runs:</p>
+<pre data-py>
+g.add_node(
+    "investigate",
+    investigate,
+    metadata={
+        "execute_in": "activity",  # touches the outside world
+        "start_to_close_timeout": timedelta(seconds=15),
+        "retry_policy": RetryPolicy(maximum_attempts=5),
+    },
+)
+
+plugin = LangGraphPlugin(graphs={"adoption": build_graph()})   # given to the Worker
+
+# in the Workflow
+app = graph("adoption").compile(checkpointer=InMemorySaver())
+state = await app.ainvoke({"look": 0}, config, context=case)
+</pre>
+<div class="table"><table>
+  <tr><th>Runs in</th><th>Use it for</th></tr>
+  <tr><td><code>"activity"</code></td><td>Anything with a network, a file, a clock or chance, and nodes that call <code>interrupt()</code></td></tr>
+  <tr><td><code>"workflow"</code></td><td>Pure reshaping of data, and nodes that start other graphs</td></tr>
+  <tr><td>Always the Workflow</td><td>Conditional edges. Keep them deterministic</td></tr>
+</table></div>
+<from-docs href="https://docs.temporal.io/develop/python/integrations/langgraph" from="LangGraph integration">Every node must set <code>execute_in</code>. Use Temporal’s retry policy instead of LangGraph’s. An in-memory checkpointer is enough, because Temporal provides the durability.</from-docs>
+
+<h2>Two ways of waiting, joined together</h2>
+<p>LangGraph pauses with <code>interrupt()</code>. Temporal waits for a Signal. The Workflow connects them:</p>
+<pre data-py>
+if "__interrupt__" in state:                                         # the graph is asking
+    await workflow.wait_condition(lambda: self.decision is not None) # Temporal waits, for days if needed
+    state = await app.ainvoke(Command(resume=self.decision), config, context=case)
+</pre>
+<p>Why does an in-memory checkpointer survive a power cut? It does not. Temporal runs the Workflow again from the top, gives each node its recorded result, and the same memory is built up once more.</p>
+
+<h2>Compared with LangGraph alone</h2>
+<p>Cut the power during the investigation, here and in the <a href="#langgraph">LangGraph chapter</a>. There, you had to press a button to continue. Here, the Worker comes back and the case moves by itself. The price is a Temporal server and a Worker to run.</p>
+
+<h2>Do you need both?</h2>
+<p>Workflow code can branch, loop and wait without a graph. Compare this chapter’s code with <a href="#temporal">Temporal alone</a>. Keep LangGraph when the graph itself is worth something to you: you want to draw it, reuse subgraphs, or already have it. Otherwise an <code>if</code> and a <code>while</code> will do.</p>
+
+<quick-check><p>Why is <code>InMemorySaver</code> safe here, but not with LangGraph alone?</p>
+<ul><li>The plugin secretly writes to SQLite</li><li right>Temporal rebuilds the memory by replaying recorded node results</li><li>It is not safe here either</li></ul>
+<div>The Event History is the source of truth. A second durable checkpointer would only give you two records that can disagree.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a></li><li><a href="https://github.com/temporalio/samples-python/tree/main/langgraph_plugin">Samples for the plugin</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph: interrupts</a></li></ul>

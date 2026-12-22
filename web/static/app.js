@@ -1,6 +1,7 @@
-import { api, esc, live, python } from "/util.js";
-import { defineDemo } from "/demo.js";
-import { defineChooser } from "/chooser.js";
+import { api, backend, esc, live, python } from "./util.js";
+import { findBackend, openBackendDialog } from "./backend.js";
+import { defineDemo } from "./demo.js";
+import { defineChooser } from "./chooser.js";
 
 const CHAPTERS = [
   ["welcome", "The first day"],
@@ -34,22 +35,37 @@ const read = new Set(JSON.parse(localStorage.getItem("chapters-read") || "[]"));
 
 class TryCode extends HTMLElement {
   async connectedCallback() {
-    const name = this.getAttribute("name");
-    const file = await api(`snippets/${name}`).catch((e) => ({ path: name, source: `# ${e.message}` }));
-    this.innerHTML = `<header><b>${esc(this.getAttribute("title"))}</b><button class="main">Run it</button></header>
-      <pre class="code" tabindex="0">${python(file.source.trim())}</pre><pre class="out" role="status" hidden></pre>
-      <p class="where">Change <code>${esc(file.path)}</code> in your editor, save, and run it again.</p>`;
-    const button = this.querySelector("button"), out = this.querySelector(".out");
+    const name = this.getAttribute("name"), recorded = live.snippets[name];
+    const file = backend.connected ? await api(`snippets/${name}`).catch(() => recorded) : recorded;
+    this.innerHTML = `<header><b>${esc(this.getAttribute("title"))}</b><button class="main"></button></header>
+      <pre class="code" tabindex="0">${python(file.source.trim())}</pre>
+      <p class="recorded" hidden>Recorded output</p><pre class="out" role="status" hidden></pre>
+      <p class="where"></p>`;
+    const button = this.querySelector("button"), out = this.querySelector(".out"), label = this.querySelector(".recorded");
+    let ran = false;
+    this.refresh = () => {
+      button.textContent = !backend.connected ? "Connect to run it" : ran ? "Run it again" : "Run it";
+      button.classList.toggle("main", backend.connected);
+      this.querySelector(".where").innerHTML = backend.connected ? `Change <code>${esc(file.path)}</code> in your editor, save, and run it again.` : `This is <code>${esc(file.path)}</code> in the project.`;
+      if (ran) return;
+      label.hidden = out.hidden = backend.connected || !file.output;
+      out.textContent = file.output || "";
+    };
+    this.refresh();
+    addEventListener("agency-live", this.refresh);
     button.onclick = async () => {
+      if (!backend.connected) return openBackendDialog();
       button.disabled = true; button.textContent = "Running…";
       try {
         const result = await api(`snippets/${name}/run`, {});
         out.textContent = result.output || "(no output)";
         out.classList.toggle("bad", !result.ok);
       } catch (error) { out.textContent = error.message; out.classList.add("bad"); }
-      out.hidden = false; button.disabled = false; button.textContent = "Run it again";
+      ran = true; label.hidden = true; out.hidden = false; button.disabled = false;
+      this.refresh();
     };
   }
+  disconnectedCallback() { removeEventListener("agency-live", this.refresh); }
 }
 
 class QuickCheck extends HTMLElement {
@@ -107,10 +123,11 @@ async function show() {
   const i = PAGES.findIndex(([p]) => p === id);
   menu.classList.remove("open"); menuButton.setAttribute("aria-expanded", "false");
   drawMenu(id);
-  const response = await fetch(`/chapters/${id}.html`);
+  const response = await fetch(`chapters/${id}.html`, { cache: "no-cache" });
   const html = response.ok ? await response.text() : `<h1>${PAGES[i][1]}</h1><p class="lead">This chapter is being written right now. The page will update by itself when it is ready.</p>`;
   if (id !== (location.hash.slice(1) || "welcome") && location.hash) return;
   page.innerHTML = html + `<nav class="next" aria-label="Next chapter">${i ? `<a class="button" href="#${PAGES[i - 1][0]}">Back: ${PAGES[i - 1][1]}</a>` : "<span></span>"}${PAGES[i + 1] ? `<a class="button main" href="#${PAGES[i + 1][0]}">Next: ${PAGES[i + 1][1]}</a>` : ""}</nav>`;
+  page.querySelectorAll("pre[data-py]").forEach((pre) => { pre.className = "code"; pre.tabIndex = 0; pre.innerHTML = python(pre.textContent.trim()); });
   page.querySelectorAll('.links a, main a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
   document.title = `${PAGES[i][1]} · Dragon Adoption Agency`;
   const place = JSON.parse(sessionStorage.getItem("place") || "null");
@@ -123,33 +140,30 @@ async function show() {
 menuButton.onclick = () => menuButton.setAttribute("aria-expanded", menu.classList.toggle("open"));
 addEventListener("hashchange", show);
 
-// --- live connection: lamps, and reloading when you save a file ---
+// --- content first, then a backend if there is one ---
 
-let version;
-function connect() {
-  const stream = new EventSource("/api/live");
-  stream.onmessage = (e) => {
-    const state = JSON.parse(e.data);
-    if (version && version !== state.version) {
-      sessionStorage.setItem("place", JSON.stringify({ id: page.dataset.chapter, y: scrollY }));
-      return location.reload();
-    }
-    version = state.version;
-    Object.assign(live, { office: state.office, temporal: state.temporal });
-    const office = document.getElementById("lamp-office"), temporal = document.getElementById("lamp-temporal");
-    office.classList.toggle("on", state.office.alive); office.textContent = state.office.alive ? "Office open" : "Office dark";
-    temporal.classList.toggle("on", state.temporal); temporal.textContent = state.temporal ? "Temporal on" : "Temporal off";
-    dispatchEvent(new Event("agency-live"));
-  };
-  stream.onerror = () => { if (stream.readyState === EventSource.CLOSED) setTimeout(connect, 1000); };
-}
+const content = (name) => fetch(`data/${name}.json`, { cache: "no-cache" }).then((r) => r.json());
+const keepPlace = () => sessionStorage.setItem("place", JSON.stringify({ id: page.dataset.chapter, y: scrollY }));
+const [shipped, snippets] = await Promise.all([content("course"), content("snippets")]);
+live.course = shipped;
+live.snippets = snippets;
 
-live.course = await api("course");
 customElements.define("try-code", TryCode);
 customElements.define("quick-check", QuickCheck);
 customElements.define("layer-stack", LayerStack);
 customElements.define("from-docs", FromDocs);
 defineDemo();
 defineChooser();
-connect();
-show();
+await show();
+
+findBackend({
+  // Your own copy of the code may differ from the published one, so show what will really run.
+  async onChange() {
+    const course = backend.connected ? await api("course").catch(() => shipped) : live.course;
+    if (JSON.stringify(course.architectures) === JSON.stringify(live.course.architectures)) return;
+    live.course = course;
+    keepPlace();
+    await show();
+  },
+  onNewVersion() { keepPlace(); location.reload(); }, // you saved a file
+});

@@ -46,6 +46,10 @@ def setup() -> None:
     with db() as con:
         con.execute("pragma journal_mode=wal")
         con.executescript(SCHEMA)
+    # Do this before two processes open the checkpoint file at once, or one gets "database is locked".
+    con = sqlite3.connect(CHECKPOINTS, timeout=10)
+    con.execute("pragma journal_mode=wal")
+    con.close()
 
 
 # --- cases ---------------------------------------------------------------------------------

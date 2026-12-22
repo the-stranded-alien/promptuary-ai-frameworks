@@ -42,13 +42,13 @@ export function drawScene(applicant = "greta") {
     <path d="M226 144h472v322H226z" fill="#0b2422"/>
     <path d="M720 150h64v222h-64z" fill="#6d2212"/><path d="M706 142h92v12h-92z" fill="#a4582c"/>
     <text x="752" y="136" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">Launch pad</text>
-    ${room("boss", 372, 74, 180, 68, "Boss", person(498, 88, { skin: "#8a5636", hair: ["#111", "M-17-4C-17-23 17-23 17-4 8-12-8-12-17-4z"], coat: "#24324f", extra: '<path d="M-3 15h6l2 24-5 6-5-6z" fill="#ff6a3d"/>' }))}
+    ${room("boss", 372, 74, 180, 68, "Boss", person(498, 99, { skin: "#8a5636", hair: ["#111", "M-17-4C-17-23 17-23 17-4 8-12-8-12-17-4z"], coat: "#24324f", extra: '<path d="M-3 15h6l2 24-5 6-5-6z" fill="#ff6a3d"/>' }))}
     ${room("map", 236, 152, 452, 98, "Map room: LangGraph", `
       <path d="M${map[0]}L${map[1]}L${map[2]}L${map[4]}M${map[1]}L${map[3]}L${map[4]}" fill="none" stroke="#1762bd" stroke-width="4"/>
       ${map.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#1762bd" stroke-width="4"/>`).join("")}`, "No map: the order lives in ordinary code")}
     ${room("clerk", 236, 258, 222, 108, "Clerk: Pydantic AI", person(352, 302, { skin: "#f0c4a0", hair: ["#7a3414", "M-18 2C-22-26 22-26 18 2 14-12 0-10-6-14-8-8-14-8-18 2z"], coat: "#c5185c" }) + desk(286, 340, 132) + '<path d="M298 322h34v18h-34z" fill="#fff"/><path d="M303 328h22M303 333h16" stroke="#8aa" stroke-width="2"/>')}
     ${room("specialist", 466, 258, 222, 108, "Specialist: LangChain", person(582, 302, { skin: "#d9a066", hair: ["#26231f", "M-17-1C-19-24 19-24 17-1 14-11-10-13-17-1z"], coat: "#6a3fc0", extra: '<g fill="none" stroke="#222" stroke-width="2"><circle cx="-6" cy="-2" r="5"/><circle cx="7" cy="-2" r="5"/></g>' }) + desk(516, 340, 132) + '<path d="M612 320h28v20h-28z" fill="#d44520"/><path d="M620 320v-6h12v6" fill="none" stroke="#7b1f0a" stroke-width="3"/>')}
-    ${room("vault", 236, 378, 452, 82, "Logbook vault: Temporal", `<path d="M400 442l62-9 62 9v-42l-62-8-62 8z" fill="#fff"/><path d="M462 392v41" stroke="#b9a16a" stroke-width="3"/><path d="M394 444l68-10 68 10v7H394z" fill="#96500a"/><text class="count" x="560" y="430" font-size="17" font-weight="700" fill="#3b2c05"></text>`, "No logbook: nothing is written down")}
+    ${room("vault", 236, 378, 452, 82, "Logbook vault: Temporal", `<g transform="translate(24 0)"><path d="M400 442l62-9 62 9v-42l-62-8-62 8z" fill="#fff"/><path d="M462 392v41" stroke="#b9a16a" stroke-width="3"/><path d="M394 444l68-10 68 10v7H394z" fill="#96500a"/></g><text class="count" x="572" y="430" font-size="17" font-weight="700" fill="#3b2c05"></text>`, "No logbook: nothing is written down")}
     <g class="applicant">${person(130, 320, APPLICANT[applicant] || APPLICANT.custom)}</g>
     <g class="dragons"></g>
   </svg>`;

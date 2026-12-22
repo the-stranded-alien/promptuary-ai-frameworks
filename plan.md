@@ -2,7 +2,7 @@
 
 An interactive, story-driven course on four frameworks: **Pydantic AI**, **LangChain**, **LangGraph** and **Temporal**. Each one alone, then every useful pair, every useful trio, then all four together. Every demo runs the real frameworks on your machine, with no API key.
 
-Status: **plan only, nothing built yet.** Combinations marked ✅ have already run in a small test script on your machine (normal path only; crash recovery is tested in build step 1). 🧪 means not run yet. If one fails, the course will say so and show what works instead.
+Status: **built.** Run `./start` to see it. The page can also be published on its own, see the README. Combinations marked ✅ have already run in a small test script on your machine (normal path only; crash recovery is tested in build step 1). 🧪 means not run yet. If one fails, the course will say so and show what works instead.
 
 ---
 

@@ -190,3 +190,19 @@ layer-stack{display:block;margin:26px 0;max-width:760px}
 @keyframes flap{from{transform:rotate(-7deg)}to{transform:rotate(16deg) scaleY(.75)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 .sky svg{max-height:min(420px,52vh)}
+main>pre.code{border-radius:14px;max-width:900px;margin:20px 0}
+.verdict{font:700 21px/1.4 var(--display);max-width:60ch}
+[hidden]{display:none!important}
+@media(max-width:480px){.lamps{flex-direction:column;gap:2px;font-size:12px;white-space:nowrap}}
+/* backend connection */
+#backend-button{color:#fff;border-color:#7ea6a1;font-size:14px;padding:6px 12px;white-space:nowrap}
+#backend-button::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;border:2px solid #7ea6a1}
+#backend-button.on::before{background:#7be0a4;border-color:#7be0a4}
+dialog{border:1px solid var(--line);border-radius:16px;padding:26px 28px;background:var(--bg);color:var(--ink);max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:#0009}dialog h2{margin:0 0 10px}dialog ol{padding-left:22px}dialog li{margin:14px 0}
+dialog pre.code{margin:8px 0 0;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog .row{display:flex;gap:10px;margin-top:8px}dialog .row.end{justify-content:flex-end}
+dialog input{flex:1;min-width:0;padding:9px 12px;border:2px solid var(--line);border-radius:8px;background:var(--panel)}
+dialog .status{min-height:1.5em}dialog .status.bad{color:var(--ember)}
+.recorded{margin:0;padding:10px 20px 0;background:var(--lamp);color:#2b2405;font-size:14px;font-weight:700}
+@media(max-width:700px){#backend-button{font-size:0;padding:9px}#backend-button::before{margin:0}.lamps{display:none}}

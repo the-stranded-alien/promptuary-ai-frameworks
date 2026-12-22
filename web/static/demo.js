@@ -1,6 +1,6 @@
 // <agency-demo arch="temporal"> runs one real case and shows what the frameworks are doing.
-import { api, esc, live, NAMES, put, python } from "/util.js";
-import { drawScene, lightScene } from "/scene.js";
+import { api, backend, esc, live, NAMES, put, python } from "./util.js";
+import { drawScene, lightScene } from "./scene.js";
 
 const SWITCHES = {
   bad_form: ["The model fills in the form wrongly", "It writes “very” where a number belongs"],
@@ -119,7 +119,7 @@ class AgencyDemo extends HTMLElement {
 
   async start() {
     this.reset();
-    const settings = { middleware: [], idempotent_shipping: true };
+    const settings = { middleware: [], idempotent_shipping: this.on.includes("idempotent_shipping") };
     this.querySelectorAll("[data-switch]").forEach((b) => (settings[b.dataset.switch] = b.checked));
     this.querySelectorAll("[data-rule]:checked").forEach((b) => settings.middleware.push(b.dataset.rule));
     const body = { arch: this.arch.id, applicant: this.who, settings };
@@ -133,8 +133,8 @@ class AgencyDemo extends HTMLElement {
       };
     }
     this.caseId = (await api("cases", body)).id;
-    this.stream = new EventSource(`/api/cases/${this.caseId}/live`);
-    this.stream.onmessage = (e) => { this.view = JSON.parse(e.data); this.paint(); };
+    this.stream = new EventSource(`${backend.base}/api/cases/${this.caseId}/live`);
+    this.stream.onmessage = (e) => { this.view = JSON.parse(e.data); live.office = this.view.office; this.paint(); };
   }
 
   paint() {
@@ -144,7 +144,8 @@ class AgencyDemo extends HTMLElement {
     const power = this.$(".power");
     power.textContent = on ? "Cut the power" : "Turn the power back on";
     power.title = on ? "Really kills the office process (SIGKILL)" : "Starts a new office process";
-    this.$(".start").disabled = !on;
+    this.$(".start").disabled = !on || !backend.connected;
+    power.disabled = !backend.connected;
     this.$(".start").textContent = view ? "Open a new case" : "Open the case";
     this.say(on);
     this.paintLog();
@@ -156,7 +157,10 @@ class AgencyDemo extends HTMLElement {
   say(on) {
     const { view, arch } = this, status = view?.case.status, name = view?.case.body.applicant.name;
     let text = `This office runs on ${arch.frameworks.length ? arch.frameworks.map((f) => NAMES[f]).join(", ") : "plain Python"}. Pick an applicant and open a case.`, reply = "";
-    if (!on && !view) text = "The office is dark. Turn the power back on first.";
+    if (!backend.connected) {
+      text = view ? "The backend is gone, so this case has stopped updating." : "No backend connected, so this office is closed. You can still read how it works, and its code below.";
+      reply = `<button data-connect class="main">Connect a backend</button>`;
+    } else if (!on && !view) text = "The office is dark. Turn the power back on first.";
     else if (status === "waiting") {
       text = on ? `You are the boss. Should ${name} get a dragon?` : `The office is dark, but the question is saved. Should ${name} get a dragon?`;
       if (on || arch.kind === "temporal") reply = `<button data-boss="yes" class="main">Yes, one dragon</button> <button data-boss="no">No</button>`;
@@ -250,11 +254,11 @@ class AgencyDemo extends HTMLElement {
   }
 
   historyTab(history) {
-    if (!history) return `<p class="empty">${live.temporal ? "Open a case and Temporal’s real Event History appears here." : "Temporal is not running. Start it with <code>docker compose up -d</code>."}</p>`;
+    if (!history) return `<p class="empty">${live.temporal || !backend.connected ? "Open a case and Temporal’s real Event History appears here." : "Temporal is not running. Start it with <code>docker compose up -d</code>."}</p>`;
     const waiting = history.pending.map((p) => `<p class="pending"><b>${esc(p.name)}</b>: ${p.state === "STARTED" ? `attempt ${p.attempt} is running, as far as Temporal knows` : `attempt ${p.attempt} is waiting for a Worker`}${p.failure ? `. Last failure: ${esc(p.failure)}` : ""}</p>`).join("");
     const label = (t) => t.toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
     return `${waiting}<ol class="events">${history.events.map((e) => `<li class="${e.quiet ? "quiet" : ""}"><span>${e.id}</span><span>${label(e.type)}</span><span><b>${esc(e.name)}</b>${e.attempt > 1 ? ` on attempt ${e.attempt}` : ""}${e.data != null && !e.quiet ? `<details><summary>data</summary><pre class="json">${esc(JSON.stringify(e.data, null, 1))}</pre></details>` : ""}</span></li>`).join("")}</ol>
-      <p>The same history in Temporal’s own page: <a href="http://localhost:8080/namespaces/default/workflows/${encodeURIComponent(this.caseId)}" target="_blank" rel="noreferrer">open the Temporal UI</a></p>`;
+      <p>The same history in Temporal’s own page: <a href="http://${new URL(backend.base || location.href).hostname}:8080/namespaces/default/workflows/${encodeURIComponent(this.caseId)}" target="_blank" rel="noreferrer">open the Temporal UI</a></p>`;
   }
 
   graphTab(view) {

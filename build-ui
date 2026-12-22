@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Refreshes web/static/data. After this, web/static can be published on any static host.
+set -e
+cd -- "$(dirname -- "$0")"
+exec .venv/bin/python -m web.build

@@ -1,0 +1,36 @@
+<h1>LangChain + LangGraph</h1>
+<p class="lead">These two belong to the same family. A LangChain agent is a LangGraph graph, so it fits into a bigger one as a single node.</p>
+<p class="verdict">Verdict: a natural fit. Start with <code>create_agent</code>, and add your own graph when there is a process around the agent.</p>
+
+<agency-demo arch="cg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="langgraph langchain"><i for="langgraph">Holds the case, chooses the next step, loops for a second look, waits for the boss.</i><i for="langchain">Runs the investigation, and writes the letter with the email address redacted.</i></layer-stack>
+
+<h2>How you code it</h2>
+<try-code name="combo_agent_as_node" title="An agent as a node"></try-code>
+<p>There are two ways to connect them:</p>
+<div class="table"><table>
+  <tr><th></th><th>Add the agent directly</th><th>Call it from a node function</th></tr>
+  <tr><td>Code</td><td><code>add_node("investigate", agent)</code></td><td><code>await agent.ainvoke(...)</code> inside your function</td></tr>
+  <tr><td>Works when</td><td>Both states share the same keys, such as <code>messages</code></td><td>The states are different, and you want to translate</td></tr>
+  <tr><td>In the demo</td><td><code>investigate</code></td><td><code>write_letter</code></td></tr>
+</table></div>
+<p>In the demo, the outer state has <code>messages</code> and <code>structured_response</code> because those are the names <code>create_agent</code> uses. A small node called <code>file_form</code> then copies the typed answer into plain data.</p>
+
+<h2>Break it</h2>
+<p>Switch on the registry timeout and look at “Work done”. The retry policy sits on the <code>investigate</code> node, so LangGraph retried the agent as one unit. Compare that with <code>ToolRetryMiddleware</code>, which repeats only the tool call. <b>Put the retry as close to the failure as you can.</b></p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li>Building a graph with one node. If there is no process around the agent, <code>create_agent</code> is enough.</li>
+  <li>Retrying in both the middleware and the node. The numbers multiply: three tries inside three tries is nine.</li>
+  <li>Letting <code>messages</code> grow for ever. Every agent that shares the key reads the entire conversation.</li>
+</ul>
+
+<quick-check><p>Why can the agent be passed straight to <code>add_node</code>?</p>
+<ul><li right>It is a compiled graph, and a graph can be a node of another graph</li><li>LangGraph turns any class into a node</li><li>It cannot, you always need a wrapper</li></ul>
+<div>The shared state keys do the rest. Remember this one, because Temporal’s plugin will not accept it.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">Middleware inside a LangGraph workflow</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">LangGraph: subgraphs</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a></li></ul>

@@ -1,0 +1,49 @@
+<h1>LangChain + LangGraph + Temporal</h1>
+<p class="lead">The same building with the partner agency’s specialist at the desk. If your team already uses LangChain, this is the durable version of what you have.</p>
+<p class="verdict">Verdict: a good choice for LangChain teams. Use design A unless repeating the agent is expensive.</p>
+
+<agency-demo arch="cgt" applicant="milo" switches="fine_grained bad_form crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal langgraph langchain"></layer-stack>
+
+<h2>How you code it: design A</h2>
+<p>With LangGraph alone, you could pass the agent straight to <code>add_node</code>. Temporal’s plugin refuses that with <code>Node agent must be a RunnableCallable</code>. Put it in an ordinary function:</p>
+<pre data-py>
+async def investigate(state: State, runtime: Runtime[Case]) -> State:
+    form = await langchain_agent.investigate(runtime.context, look, previous)
+    return {"look": look, "form": form.model_dump()}
+
+g.add_node("investigate", investigate, metadata=ACTIVITY)
+</pre>
+
+<h2>Design B: an experiment</h2>
+<p>You know that <code>create_agent</code> returns a graph. So you can open it, mark its nodes as Activities, and run it as a second graph:</p>
+<pre data-py>
+inner = build_investigator().builder
+for node in inner.nodes.values():
+    node.metadata = {**(node.metadata or {}), **ACTIVITY}
+    node.runnable.func = None  # the plugin prefers the sync version, but our tools are async
+
+plugin = LangGraphPlugin(graphs={"adoption": outer, "specialist": inner})
+
+# in a node with execute_in="workflow"
+answer = await graph("specialist").compile().ainvoke({"messages": [...]}, context=case)
+</pre>
+<p>Switch design B on in the demo and look for <code>specialist.model</code> and <code>specialist.tools</code> in the Event History.</p>
+<div class="remember"><p><b>This is experimental.</b> It passes the course’s crash tests, but it reaches into parts of LangChain and LangGraph that I could not find documented. An upgrade may break it.</p></div>
+
+<h2>Compared with the Pydantic AI version</h2>
+<div class="table"><table>
+  <tr><th></th><th class="p">With Pydantic AI</th><th class="c">With LangChain</th></tr>
+  <tr><td>One entry per agent run</td><td>Yes</td><td>Yes</td></tr>
+  <tr><td>One entry per step</td><td>Documented capability, for agents in a Workflow</td><td>Experimental, as above</td></tr>
+  <tr><td>Rules around the loop</td><td>Capabilities</td><td>Large set of middleware</td></tr>
+</table></div>
+
+<quick-check><p>Why does the plugin need a function around the agent?</p>
+<ul><li>Agents cannot run in Activities</li><li right>It runs plain function nodes, and the agent is a graph object</li><li>Temporal does not support LangChain</li></ul>
+<div>The function becomes the Activity. What it calls inside is its own business.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a></li><li><a href="https://docs.temporal.io/develop/python/integrations/langsmith">Temporal: LangSmith tracing</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a></li></ul>

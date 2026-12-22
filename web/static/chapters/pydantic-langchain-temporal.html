@@ -1,0 +1,42 @@
+<h1>Pydantic AI + LangChain + Temporal</h1>
+<p class="lead">Two agents and a logbook, but no map. The order of work is plain Python in a Workflow.</p>
+<p class="verdict">Verdict: often simpler than adding a graph. Good for processes you can read from top to bottom.</p>
+
+<agency-demo arch="pct" switches="bad_form crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Who does what</h2>
+<layer-stack layers="temporal pydantic_ai langchain"><i for="temporal">The Workflow is the process: order, branches, waiting, recovery.</i><i for="pydantic_ai">Investigates. Recorded step by step.</i><i for="langchain">Writes the letter. Recorded as one Activity.</i></layer-stack>
+
+<h2>How you code it</h2>
+<p>The Workflow reads like a description of the job:</p>
+<pre data-py>
+form = await investigate(case)                      # Pydantic AI
+route = decide(form)
+if route is Route.SECOND_LOOK:
+    form = await investigate(case, look=2, previous=form)
+    route = decide(form, look=2)
+
+approved = route is Route.APPROVE
+if route is Route.ASK_BOSS:
+    await workflow.execute_activity(phone_boss, case, **STEP)
+    await workflow.wait_condition(lambda: self.decision is not None)
+    approved = self.decision
+
+if approved:
+    await workflow.execute_activity(ship_dragon, case, **STEP)
+letter = await workflow.execute_activity(langchain_letter, args=[case, approved], **AGENT_RUN)
+</pre>
+<p>The branch, the second look and the wait are all there. No node, edge or state class was needed.</p>
+
+<h2>Mixing the two levels of detail</h2>
+<p>This is a useful trick in general. The investigation has several paid model calls, so it is recorded step by step. The letter is a single call, so one Activity is just right. Choose the level for each agent, not for the whole system.</p>
+
+<h2>When would you add the map?</h2>
+<ul><li>The branches grow until nobody can follow the <code>if</code> statements.</li><li>You want to show the process to people as a picture.</li><li>You want parallel branches that merge, with reducers.</li><li>You already have LangGraph subgraphs to reuse.</li></ul>
+
+<quick-check><p>What replaced LangGraph’s conditional edges here?</p>
+<ul><li right>Ordinary <code>if</code> statements in the Workflow</li><li>A Temporal feature called routes</li><li>The model decides</li></ul>
+<div>Workflow code is recovered by replay, so ordinary control flow is durable as well.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/workflows/basics">Temporal: Workflow basics in Python</a></li><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: built-in middleware</a></li></ul>

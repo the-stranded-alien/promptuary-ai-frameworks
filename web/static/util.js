@@ -7,7 +7,8 @@ export function put(el, html) {
 }
 
 export async function api(path, body) {
-  const response = await fetch(`/api/${path}`, body === undefined ? {} : {
+  if (!backend.connected) throw new Error("No backend connected");
+  const response = await fetch(`${backend.base}/api/${path}`, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || "The server did not answer");
@@ -26,4 +27,5 @@ export function python(source) {
 }
 
 export const NAMES = { pydantic_ai: "Pydantic AI", langchain: "LangChain", langgraph: "LangGraph", temporal: "Temporal", tool: "Tool", office: "Office", you: "You" };
+export const backend = { connected: false, base: null };
 export const live = { office: null, temporal: false, course: null };
