@@ -1,8 +1,14 @@
 <h1>LangGraph + Temporal</h1>
-<p class="lead">The same map, but every stop is written in the logbook. If the power goes out, the case continues without anyone picking it up.</p>
+<p class="lead">The same steps as in the LangGraph office. Now each one is recorded by Temporal, so the case continues by itself after a power cut.</p>
 <p class="verdict">Verdict: good when you already think in graphs and the process must survive crashes and long waits.</p>
 
 <agency-demo arch="gt" applicant="milo" switches="flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Milo’s case and cut the power during the checks.</b> Turn it on, and do nothing. The case continues.</li>
+  <li><b>When the boss is asked, cut the power and answer while it is dark.</b> Temporal keeps the answer, and LangGraph receives it later.</li>
+</ol>
 
 <h2>Who does what</h2>
 <layer-stack layers="temporal langgraph"><i for="temporal">Runs each node as an Activity, records the result, retries, delivers the boss’s answer.</i><i for="langgraph">Decides which node comes next. Runs inside the Workflow.</i></layer-stack>

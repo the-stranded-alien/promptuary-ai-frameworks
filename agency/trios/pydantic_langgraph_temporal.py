@@ -1,4 +1,4 @@
-"""Pydantic AI + LangGraph + Temporal: clerk, map and logbook.
+"""Pydantic AI + LangGraph + Temporal: a typed agent inside a durable graph.
 
 Two versions of the same graph. The only difference is where the agent's node runs.
 """
@@ -25,7 +25,7 @@ async def investigate(state: State, runtime: Runtime[Case]) -> State:
 
 
 def build_graph(fine_grained: bool) -> StateGraph:
-    # Design A: the node is an Activity. The whole agent run is one entry in the logbook.
+    # Design A: the node is an Activity. The whole agent run is one entry in the Event History.
     # Design B: the node runs in the Workflow. TemporalDurability then records each model
     #           request and tool call as its own Activity.
     agent_node = {"execute_in": "workflow"} if fine_grained else ACTIVITY

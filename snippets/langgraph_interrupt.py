@@ -9,20 +9,20 @@ class State(TypedDict, total=False):
     approved: bool
 
 
-def ask_boss(state: State):
-    print("  ask_boss starts from the top")
-    approved = interrupt("May Milo have a dragon?")  # pauses here the first time
-    print("  the boss said", approved)
+def ask_manager(state: State):
+    print("  ask_manager starts from the top")
+    approved = interrupt("Refund 900 euros?")  # pauses here the first time
+    print("  the manager said", approved)
     return {"approved": approved}
 
 
 builder = StateGraph(State)
-builder.add_node(ask_boss)
-builder.add_edge(START, "ask_boss")
-builder.add_edge("ask_boss", END)
+builder.add_node(ask_manager)
+builder.add_edge(START, "ask_manager")
+builder.add_edge("ask_manager", END)
 graph = builder.compile(checkpointer=InMemorySaver())
 
-config = {"configurable": {"thread_id": "milo"}}  # the name of the saved case
+config = {"configurable": {"thread_id": "order-B99"}}  # the name of the saved run
 
 print("First run")
 paused = graph.invoke({}, config)

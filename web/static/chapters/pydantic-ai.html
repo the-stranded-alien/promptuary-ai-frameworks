@@ -1,68 +1,28 @@
-<h1>Pydantic AI, the clerk</h1>
-<p class="lead">A language model gives you text. Your code needs facts it can trust. Pydantic AI runs the conversation with the model, lets it use your Python functions, and does not hand over the result until it matches the type you asked for.</p>
+<h1>One framework: Pydantic AI</h1>
+<p class="lead">An AI now does the checks and fills in the form. Pydantic AI makes sure that the form is correct before anyone uses it.</p>
 
 <agency-demo arch="pydantic_ai" switches="bad_form runaway flaky_registry"></agency-demo>
 
-<h2>Break the form</h2>
-<p>Switch on <b>“The model fills in the form wrongly”</b> and open Greta’s case. Find the orange line in the log. The model wrote <code>"fire_safety": "very"</code>. Your code never saw that value. Pydantic AI sent the validation error back to the model, and the model corrected its own form.</p>
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Greta’s case</b> and read the log. The AI asks for three checks, then hands in a form.</li>
+  <li><b>Switch on “The model fills in the form wrongly”</b> and open a new case. The AI writes “very” for fire safety. Pydantic AI sends the mistake back, and the AI corrects it.</li>
+  <li><b>Switch on “The dragon registry times out once”.</b> The tool raises <code>ModelRetry</code>, so the AI asks for that check again.</li>
+  <li><b>Switch on “The model gets stuck in a loop”.</b> A limit of eight requests ends the run.</li>
+  <li><b>Open Milo’s case and cut the power</b> while the boss is thinking. The case is lost.</li>
+</ol>
 
-<h2>The agent loop</h2>
-<p>An agent is a loop. The framework sends the conversation to the model. The model either asks for a tool or gives a final answer. Tool results go back into the conversation, and the loop continues.</p>
-<try-code name="pydantic_hello" title="The smallest agent"></try-code>
-<from-docs href="https://pydantic.dev/docs/ai/core-concepts/agent/" from="Agents">An agent bundles instructions, tools, an output type, dependencies and model settings. You usually create one agent and reuse it, much like a FastAPI app.</from-docs>
-
-<h2>Tools and dependencies</h2>
-<p>A tool is a Python function the model may ask for. Pydantic AI turns the type hints and docstring into a description for the model, and checks the arguments before your function runs.</p>
-<p>Tools often need things the model must not see, such as a database connection or a user ID. Those go in <b>dependencies</b>. You pass <code>deps</code> when you start the run, and each tool reads them from <code>ctx.deps</code>.</p>
-<try-code name="pydantic_tools" title="A tool that uses a dependency"></try-code>
-<from-docs href="https://pydantic.dev/docs/ai/core-concepts/dependencies/" from="Dependencies">Dependencies can be any Python type. A dataclass is handy when there are several. The same objects are available to tools, instructions and output validators.</from-docs>
-
-<h2>Answers with a type</h2>
-<p>This is the heart of the framework. Set <code>output_type</code> and the result is a real Python object. There are two layers of checking: the types and limits in the model, and your own rules in an output validator.</p>
-<try-code name="pydantic_output" title="Two mistakes, then a correct form"></try-code>
-<from-docs href="https://pydantic.dev/docs/ai/core-concepts/output/" from="Output">By default the output type is offered to the model as a tool to call, because most models support tool calls well. A run ends when the model returns a valid output.</from-docs>
-
-<h2>Several things are called “retry”</h2>
-<p>The word can mean very different things, and each has its own limit:</p>
+<h2>What happened</h2>
 <div class="table"><table>
-  <tr><th>What went wrong</th><th>Who tries again</th><th>Does the model see it?</th></tr>
-  <tr><td>The network dropped</td><td>The HTTP client or the provider’s SDK</td><td>No</td></tr>
-  <tr><td>The answer has the wrong shape</td><td>Pydantic AI, using <code>retries</code></td><td>Yes, it gets the error</td></tr>
-  <tr><td>Your tool raised <code>ModelRetry</code></td><td>Pydantic AI, using the tool’s <code>retries</code></td><td>Yes, it gets your message</td></tr>
-  <tr><td>The whole process died</td><td>Nobody, unless something outside does</td><td>No</td></tr>
+  <tr><th>Problem</th><th>Solved?</th><th>How</th></tr>
+  <tr><td>Wrong form</td><td>Yes</td><td><code>output_type=Assessment</code> checks it, and the AI tries again</td></tr>
+  <tr><td>Endless loop</td><td>Yes</td><td><code>UsageLimits(request_limit=8)</code></td></tr>
+  <tr><td>A check fails once</td><td>Yes</td><td><code>ModelRetry</code>. It costs one more model call</td></tr>
+  <tr><td>Power cut</td><td><b>No</b></td><td>The case lives in memory</td></tr>
 </table></div>
-<p>Try “The dragon registry times out once” in the demo. The tool catches the timeout and raises <code>ModelRetry</code>, so the model asks again. The <a href="https://pydantic.dev/docs/ai/core-concepts/retries/">retries page</a> lists every layer.</p>
+<p>The rules did not change. <code>decide(form)</code> is the same function as in plain Python. It can trust the form, because a wrong one never arrives.</p>
 
-<h2>Stopping a runaway agent</h2>
-<p>Switch on <b>“The model gets stuck in a loop”</b>. The run ends with an error after eight requests, because the code passes <code>UsageLimits(request_limit=8)</code>. Set a limit like this for every agent that spends real money.</p>
-
-<h2>Asking a person first</h2>
-<p>Mark a tool with <code>requires_approval=True</code> and the run ends early with a question instead of running the tool. You store the messages, ask someone, and start a new run with the answer.</p>
-<try-code name="pydantic_approval" title="A tool that needs approval"></try-code>
-<p>Look at who does the remembering: <b>you</b>. Pydantic AI gives you messages that are easy to save. Storing them, and noticing that an answer has arrived, is up to you or to another framework.</p>
-
-<h2>Memory and tests</h2>
-<try-code name="pydantic_memory" title="Continue an earlier conversation"></try-code>
-<try-code name="pydantic_testing" title="Test an agent without a model"></try-code>
-
-<h2>Capabilities</h2>
-<p>A <b>capability</b> is a package of behaviour you add to an agent: tools, instructions, hooks or settings. You will meet an important one later. <code>TemporalDurability</code> is a capability, and it makes the same agent survive a crash.</p>
-
-<h2>Where the clerk’s job ends</h2>
-<p>Open Milo’s case in the demo and cut the power while the boss is thinking. The case is lost, just like in plain Python. The agent run was excellent, but nothing outside the process knew about it.</p>
-<div class="table"><table>
-  <tr><th>Pydantic AI does</th><th>Still your job</th></tr>
-  <tr><td>Run the agent loop</td><td>Decide what happens after the agent</td></tr>
-  <tr><td>Check tool arguments and answers</td><td>Save the progress of the case</td></tr>
-  <tr><td>Send errors back to the model</td><td>Recover when the process dies</td></tr>
-  <tr><td>Limit usage</td><td>Avoid shipping twice</td></tr>
-</table></div>
-
-<quick-check><p>The model returns <code>fire_safety: "very"</code>. What does the code after <code>agent.run()</code> receive?</p>
-<ul><li>The word “very”</li><li>Always an exception</li><li right>A valid form, after the model has had a chance to fix it</li></ul>
-<div>The error goes back to the model. You only get an exception if it keeps failing until the retry limit.</div></quick-check>
-
-<h2>Official docs</h2>
-<ul class="links">
-  <li><a href="https://pydantic.dev/docs/ai/overview/">Overview</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></li><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools/">Function tools</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/">Dependencies</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></li><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Deferred tools and approval</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Messages and chat history</a></li><li><a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a></li><li><a href="https://pydantic.dev/docs/ai/guides/testing/">Testing</a></li>
-</ul>
+<quick-check><p>The AI writes <code>fire_safety: "very"</code>. What does the code after <code>agent.run()</code> receive?</p>
+<ul><li>The word “very”</li><li>Always an exception</li><li right>A correct form, after the AI has had another try</li></ul>
+<div>You only get an exception if the AI keeps failing until the retry limit.</div></quick-check>
+<p>Read more in the guide: <a href="#pydantic-tools">tools</a> and <a href="#pydantic-output">typed output</a>.</p>

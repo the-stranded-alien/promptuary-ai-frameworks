@@ -1,8 +1,9 @@
-# Dragon Adoption Agency
+# Promptuary AI Frameworks
 
-An interactive course on **Pydantic AI**, **LangChain**, **LangGraph** and **Temporal**: each one alone, in pairs, in threes, and all four together.
+A course on **Pydantic AI**, **LangChain**, **LangGraph** and **Temporal**. Part of the Learn section of [Promptuary](https://promptuary.in). Address: <https://ai-frameworks.promptuary.in>.
 
-You run an agency that lets people adopt dragons. Every chapter has a working office. You open cases, play the boss, break things, and cut the power. The office is a real process and it is really killed.
+1. **The guides.** Four lessons on each framework, a page on how agents work, and the same task written four ways. Short examples you can run.
+2. **The story.** The Dragon Adoption Agency: one small office, built with each framework, then with two, three and all four. You open cases, play the boss, break things and cut the power. The office is a real process, and it is really stopped.
 
 ## Start
 
@@ -22,9 +23,11 @@ AGENCY_MODEL="anthropic:claude-sonnet-5-6" ./start
 
 ## Publish the page, run the backend yourself
 
-The page works without a backend. Readers get every chapter, all the code, and the recorded output of each example. The top bar says **No backend connected**, and the live offices stay closed.
+The page works without a backend. Readers get every lesson, all the code, and the recorded output of each example. The live offices stay closed until they press **Connect**.
 
-**Publish it.** Put the folder `web/static` on any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages, S3). There is no build command, and a subfolder address works too. After changing code or examples, run `./build-ui` first and commit the result. Temporal must be running, because it runs every example to record the output.
+**Our copy.** Every push to `main` runs `.github/workflows/deploy.yml`. It checks the page in Chrome, then publishes only `web/static` to GitHub Pages. The Python code is never deployed.
+
+**Publish your own.** Put the folder `web/static` on any static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages, S3). There is no build command, and a subfolder address works too. After changing code or examples, run `./build-ui` first and commit the result. Temporal must be running, because it runs every example to record the output.
 
 **Run a backend.**
 
@@ -34,24 +37,23 @@ The page works without a backend. Readers get every chapter, all the code, and t
 ./backend --allow https://my-site.example      # let your published page use it
 ```
 
-Then click **No backend connected** in the page and enter `localhost:1997`. The page remembers the address and reconnects by itself.
+Then press **Connect** at the top of the page and enter `localhost:1997`. The page remembers the address and reconnects by itself.
 
 - `--allow` is needed for a published page because the backend can start and kill processes on your computer. Pages on localhost are always allowed, all other sites are refused.
 - The backend only listens on your own computer. Each visitor who wants live offices runs their own.
 - Chrome may ask for permission to reach your local network. Safari does not let an https page call a localhost address, so use Chrome, Edge or Firefox for that.
 - Each port keeps its own cases in `data/<port>`, so `./start` and `./backend` can run together.
 
-## Chapters
+## Lessons
 
-| | |
+The list and its order are in `web/static/chapters.js`. Each lesson is one HTML file in `web/static/chapters/`.
+
+| Part | Lessons |
 |---|---|
-| 0 | The first day: what goes wrong without a framework |
-| 1 to 4 | Pydantic AI, LangChain, LangGraph, Temporal |
-| 5 to 10 | All six pairs |
-| 11 to 14 | All four groups of three |
-| 15 | All four together |
-| 16 | Which ones do I need? |
-| 17 | Final shift: every office, every fault |
+| Foundations | Start here, how an agent works, set up |
+| Pydantic AI, LangChain, LangGraph, Temporal | four lessons each |
+| Compare and choose | the same task four ways, which ones do I need |
+| The story | the office without a framework, then one, two, three and all four together |
 
 ## Where things are
 
@@ -63,9 +65,10 @@ agency/            the Python you are learning from
   pairs/ trios/    combinations
   all_four.py
   office.py        the process you keep killing (it is also the Temporal Worker)
-snippets/          23 small examples, runnable from the page
+snippets/          57 small examples, runnable from the page
 web/static/        the page: publish this folder
 web/server.py      the backend
+tools/             icons, and the browser check
 tests/
 ```
 
@@ -84,3 +87,11 @@ Temporal must be running.
 ```
 
 The tests run every office with every applicant, kill the process halfway through, check that nobody gets two dragons, and run every example.
+
+The page is checked in real Chrome, without a backend: every lesson in light, dark and high contrast, at six widths, plus search, Settings and backup.
+
+```bash
+node tools/check.mjs
+```
+
+It needs Chrome, and borrows `playwright-core` and `axe-core` from a sibling Promptuary app.

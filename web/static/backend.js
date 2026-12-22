@@ -1,7 +1,7 @@
 // The page is complete without a backend. This file finds one, connects to it, and says so when there is none.
 import { api, backend, esc, live } from "./util.js";
+import { get, KEYS, set } from "./saved.js";
 
-const SAVED = "backend-address";
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const button = document.getElementById("backend-button"), dialog = document.getElementById("backend-dialog");
 const lamps = document.getElementById("lamps"), office = document.getElementById("lamp-office"), temporal = document.getElementById("lamp-temporal");
@@ -27,7 +27,8 @@ async function isOurs(base) {
 
 function paint() {
   const on = backend.connected;
-  button.textContent = on ? (backend.base === here() ? "Backend connected" : `Connected to ${short(backend.base)}`) : "No backend connected";
+  button.textContent = on ? "Connected" : "Connect";
+  button.ariaLabel = on ? `Connected to ${short(backend.base)}` : "Connect a backend";
   button.classList.toggle("on", on);
   lamps.hidden = !on;
   if (on) {
@@ -81,7 +82,7 @@ function say(text, bad) {
 }
 
 export function openBackendDialog() {
-  const saved = localStorage.getItem(SAVED);
+  const saved = get(KEYS.backend);
   dialog.innerHTML = `<form><h2>${backend.connected ? "Backend connected" : "Connect a backend"}</h2>
     <p>You can read everything without one. A backend on your own computer runs the offices and the examples for real.</p>
     <ol><li>In the project folder, run <pre class="code" tabindex="0">${esc(command())}</pre></li>
@@ -95,7 +96,7 @@ export function openBackendDialog() {
 
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog || e.target.closest("[data-close]")) dialog.close();
-  if (e.target.closest("[data-off]")) { localStorage.removeItem(SAVED); disconnect(); dialog.close(); }
+  if (e.target.closest("[data-off]")) { set(KEYS.backend, null); disconnect(); dialog.close(); }
 });
 dialog.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -106,7 +107,7 @@ dialog.addEventListener("submit", async (e) => {
   say("Connecting… If your browser asks to reach devices on your local network, allow it.");
   try {
     await connect(base);
-    localStorage.setItem(SAVED, base);
+    set(KEYS.backend, base);
     dialog.close();
   } catch (error) {
     say(error instanceof TypeError || error.name === "TimeoutError"
@@ -121,6 +122,6 @@ addEventListener("click", (e) => { if (e.target.closest("[data-connect]")) openB
 export async function findBackend(handlers) {
   ({ onChange, onNewVersion } = handlers);
   paint();
-  const saved = localStorage.getItem(SAVED);
+  const saved = get(KEYS.backend);
   try { await connect(saved || here()); } catch { if (saved) keepTrying(saved); }
 }

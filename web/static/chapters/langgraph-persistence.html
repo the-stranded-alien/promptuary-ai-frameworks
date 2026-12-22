@@ -1,0 +1,48 @@
+<h1>Checkpoints, pauses and time travel</h1>
+<p class="lead">With a checkpointer, LangGraph saves the state after each super-step. From that one feature come memory, waiting for people, continuing after an error, and going back in time.</p>
+
+<h2>Checkpoints and threads</h2>
+<p>A <b>checkpoint</b> is a snapshot of the state, and of which node comes next. A <b>thread</b> is a series of checkpoints with one name: one conversation, one order, one case.</p>
+<try-code name="langgraph_resume" heading="Fail, fix, continue"></try-code>
+<p>The payment was not taken twice, because <code>take_payment</code> had finished and was saved.</p>
+<div class="table"><table>
+  <tr><th>You want to</th><th>Call</th></tr>
+  <tr><td>Start</td><td><code>graph.invoke(input, config)</code></td></tr>
+  <tr><td>Continue after an error</td><td><code>graph.invoke(None, config)</code></td></tr>
+  <tr><td>Answer an <code>interrupt()</code></td><td><code>graph.invoke(Command(resume=answer), config)</code></td></tr>
+  <tr><td>Look at the state</td><td><code>graph.get_state(config)</code></td></tr>
+  <tr><td>Go back</td><td><code>graph.invoke(None, old_snapshot.config)</code></td></tr>
+</table></div>
+<div class="table"><table>
+  <tr><th>Checkpointer</th><th>Use it for</th></tr>
+  <tr><td><code>InMemorySaver</code></td><td>Tests and examples. It forgets everything when the process ends</td></tr>
+  <tr><td><code>SqliteSaver</code></td><td>One computer</td></tr>
+  <tr><td><code>PostgresSaver</code></td><td>Production</td></tr>
+</table></div>
+
+<h2>Pause for a person</h2>
+<try-code name="langgraph_interrupt" heading="interrupt() and resume"></try-code>
+<p>Look at the output: <b>“starts from the top” appears twice.</b> When you resume, LangGraph does not jump back to the paused line. It runs the whole node again, and this time <code>interrupt()</code> returns the answer.</p>
+<div class="remember"><p><b>Three rules for a node with <code>interrupt()</code>.</b> Do nothing before it that must not happen twice. Do not put it inside a bare <code>try/except</code>, because the pause is an exception. With several interrupts in one node, keep their order the same.</p></div>
+
+<h2>Go back in time</h2>
+<try-code name="langgraph_time_travel" heading="Change the past"></try-code>
+<p>The old ending is still there. You have made a branch, not erased history. This is useful to find out why something happened, and to try another answer.</p>
+
+<h2>Remember across threads</h2>
+<p>A checkpointer knows one thread. For facts about a <b>person</b>, use a <b>store</b>. It keeps small documents under a namespace, and every thread can read them.</p>
+<try-code name="langgraph_store" heading="Two visits, one customer"></try-code>
+
+<h2>What a checkpointer does not do</h2>
+<ul>
+  <li><b>It does not restart anything.</b> If the process dies, the state is safe, but someone has to call <code>invoke</code> again.</li>
+  <li><b>It does not save inside a node.</b> A node that was interrupted runs again from its beginning. Smaller nodes repeat less.</li>
+  <li><b>It does not stop double actions.</b> If a node paid and then the process died before the checkpoint, it pays again. You need a key.</li>
+</ul>
+
+<quick-check><p>A node sends an email and then calls <code>interrupt()</code>. How many emails are sent?</p>
+<ul><li>One</li><li right>Two: one before the pause, one when it resumes</li><li>None until someone answers</li></ul>
+<div>The node starts again from the top. Send the email in a node of its own, before the one that pauses.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">Time travel</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/stores">Stores</a></li></ul>

@@ -6,30 +6,30 @@ from langgraph.types import RetryPolicy
 tries = 0
 
 
-class RegistryTimeout(Exception):
+class PaymentTimeout(Exception):
     pass
 
 
 class State(TypedDict, total=False):
-    missing_dragons: int
+    paid: bool
 
 
-def search_registry(state):
+def check_payment(state):
     global tries
     tries += 1
     print("  try", tries)
     if tries < 3:
-        raise RegistryTimeout
-    return {"missing_dragons": 0}
+        raise PaymentTimeout
+    return {"paid": True}
 
 
 builder = StateGraph(State)
 builder.add_node(
-    "search_registry",
-    search_registry,
+    "check_payment",
+    check_payment,
     retry_policy=RetryPolicy(max_attempts=3, initial_interval=0.2),
 )
-builder.add_edge(START, "search_registry")
-builder.add_edge("search_registry", END)
+builder.add_edge(START, "check_payment")
+builder.add_edge("check_payment", END)
 
 print(builder.compile().invoke({}))

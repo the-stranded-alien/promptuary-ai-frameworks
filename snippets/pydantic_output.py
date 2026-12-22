@@ -4,32 +4,32 @@ from pydantic_ai import Agent, ModelRetry
 from agency.practice import call, pretend_model
 
 
-class Form(BaseModel):
-    name: str
-    fire_safety: int = Field(ge=0, le=10)
+class Review(BaseModel):
+    title: str
+    stars: int = Field(ge=0, le=5)
 
 
 agent = Agent(
     pretend_model(
-        call("answer", name="Greta", fire_safety="very"),  # wrong type
-        call("answer", name="greta", fire_safety=9),  # right type, breaks a house rule
-        call("answer", name="Greta", fire_safety=9),
+        call("answer", title="Emma", stars="very"),  # wrong type
+        call("answer", title="emma", stars=5),  # right type, breaks our own rule
+        call("answer", title="Emma", stars=5),
     ),
-    output_type=Form,
+    output_type=Review,
     retries=3,
 )
 
 
 @agent.output_validator
-def names_are_capitalised(form: Form) -> Form:
-    if not form.name[0].isupper():
-        raise ModelRetry("Write the name with a capital letter.")
-    return form
+def titles_are_capitalised(review: Review) -> Review:
+    if not review.title[0].isupper():
+        raise ModelRetry("Write the title with a capital letter.")
+    return review
 
 
-result = agent.run_sync("Assess Greta")
-form = result.output
+result = agent.run_sync("Summarise this review of Emma: loved it!")
+review = result.output
 
-print(repr(form))
-print("fire_safety is an", type(form.fire_safety).__name__)
+print(repr(review))
+print("stars is an", type(review.stars).__name__)
 print("Tries needed:", result.usage.requests)

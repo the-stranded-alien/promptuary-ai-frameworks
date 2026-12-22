@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 from contextlib import asynccontextmanager
+from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -105,7 +106,7 @@ async def lifespan(_: FastAPI):
         the_office.process.wait()
 
 
-app = FastAPI(title="Dragon Adoption Agency", lifespan=lifespan)
+app = FastAPI(title="Promptuary AI Frameworks", lifespan=lifespan)
 
 
 def allowed_origin(origin: str, host: str) -> bool:
@@ -314,6 +315,7 @@ async def office_switch(action: str) -> dict:
 @app.get("/api/course")
 def course() -> dict:
     return {
+        "versions": {name: version(name) for name in ("pydantic-ai", "langchain", "langgraph", "temporalio")},
         "applicants": [a.model_dump() for a in APPLICANTS.values()],
         "architectures": [
             {

@@ -1,24 +1,30 @@
 <h1>Pydantic AI + LangChain</h1>
-<p class="lead">Two agent frameworks in one project. You rarely need both loops, but the clerk may well want to borrow a tool from the specialist’s bag.</p>
+<p class="lead">Pydantic AI does the checks. One of its tools comes from LangChain. Two frameworks, but only one of them runs the agent.</p>
 <p class="verdict">Verdict: good for reusing tools. Do not wrap one agent loop inside the other to do a single job.</p>
 
 <agency-demo arch="pc" switches="bad_form"></agency-demo>
+
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Greta’s case</b> and find <code>search_registry</code> in the log. That tool comes from LangChain. Everything else is Pydantic AI.</li>
+  <li><b>Switch on “The model fills in the form wrongly”.</b> Pydantic AI still corrects the form, because it is in charge.</li>
+</ol>
 
 <h2>Who does what</h2>
 <layer-stack layers="pydantic_ai langchain"><i for="pydantic_ai">Runs the agent loop and checks the form. In charge.</i><i for="langchain">Supplies one tool, <code>search_registry</code>. No loop of its own.</i></layer-stack>
 
 <h2>How you code it</h2>
 <p>Pydantic AI has an adapter. The tool’s name, description and argument schema come along.</p>
-<try-code name="combo_borrowed_tool" title="Borrow a LangChain tool"></try-code>
+<try-code name="combo_borrowed_tool" heading="Borrow a LangChain tool"></try-code>
 <h3>Three things to know</h3>
 <ul>
   <li><b>LangChain validates the arguments.</b> The adapter passes them on without checking them in Pydantic AI first.</li>
   <li><b>No dependencies.</b> A borrowed tool does not receive <code>ctx.deps</code>. It has to find what it needs some other way.</li>
-  <li><b>It is called synchronously.</b> When I built this chapter, a tool with only an async version failed with <code>StructuredTool does not support sync invocation</code>. See the comment in the demo’s code tab.</li>
+  <li><b>It is called synchronously.</b> In our test, a tool with only an async version failed with <code>StructuredTool does not support sync invocation</code>. See the comment in the demo’s code tab.</li>
 </ul>
 
-<h2>Two agents with different jobs</h2>
-<p>The other sensible design is two complete agents that each own a different task. One investigates, one writes letters. Then something else should connect them, such as a graph or a workflow. You will see this in the three-framework chapters.</p>
+<h2>When two agents make sense</h2>
+<p>The other sensible design is two complete agents that each own a different task. One investigates, one writes letters. Then something else should connect them, such as a graph or a workflow. You will see this with three frameworks.</p>
 
 <h2>Use this pair when</h2>
 <ul><li>You like Pydantic AI, and a LangChain integration already does what you need.</li><li>You are moving from one framework to the other, one tool at a time.</li></ul>

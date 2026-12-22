@@ -1,4 +1,4 @@
-"""Pydantic AI + LangChain + LangGraph: two agents with different jobs, on one map."""
+"""Pydantic AI + LangChain + LangGraph: two agents with different jobs, in one graph."""
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import RetryPolicy

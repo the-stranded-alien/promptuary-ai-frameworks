@@ -5,20 +5,20 @@ from pydantic import BaseModel, Field
 from agency.practice import call, pretend_chat_model
 
 
-class Form(BaseModel):
-    name: str
-    fire_safety: int = Field(ge=0, le=10)
+class Review(BaseModel):
+    title: str
+    stars: int = Field(ge=0, le=5)
 
 
 agent = create_agent(
     pretend_chat_model(
-        call("Form", name="Greta", fire_safety="very"),  # wrong type
-        call("Form", name="Greta", fire_safety=9),
+        call("Review", title="Emma", stars="very"),  # wrong type
+        call("Review", title="Emma", stars=5),
     ),
-    response_format=ToolStrategy(Form),
+    response_format=ToolStrategy(Review),
 )
 
-state = agent.invoke({"messages": [{"role": "user", "content": "Assess Greta"}]})
+state = agent.invoke({"messages": [{"role": "user", "content": "Summarise this review of Emma: loved it!"}]})
 
 print(repr(state["structured_response"]))
 print("What LangChain told the model after the first try:")

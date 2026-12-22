@@ -1,0 +1,47 @@
+<h1>Set up your computer</h1>
+<p class="lead">Install one framework for your own project, or run this whole course on your computer. You need Python 3.11 or newer.</p>
+
+<h2>Install a framework</h2>
+<div class="table"><table>
+  <tr><th>Framework</th><th>Command</th><th>Also needed</th></tr>
+  <tr><td class="p">Pydantic AI</td><td><code>pip install pydantic-ai</code></td><td>A key for your model provider</td></tr>
+  <tr><td class="c">LangChain</td><td><code>pip install langchain langchain-anthropic</code></td><td>One package per provider, and its key</td></tr>
+  <tr><td class="g">LangGraph</td><td><code>pip install langgraph langgraph-checkpoint-sqlite</code></td><td>A checkpointer package, to save on disk</td></tr>
+  <tr><td class="t">Temporal</td><td><code>pip install temporalio</code></td><td>A Temporal server. For development: <code>temporal server start-dev</code></td></tr>
+</table></div>
+<p>Installing <code>langchain</code> installs LangGraph as well, because LangChain’s agents are built on it. Pydantic AI also has a smaller package, <code>pydantic-ai-slim</code>, where you add only the providers you use.</p>
+
+<h2>Use a real model</h2>
+<p>Put the key in an environment variable. Never write it in your code. For Anthropic it is <code>ANTHROPIC_API_KEY</code>, for OpenAI <code>OPENAI_API_KEY</code>.</p>
+<pre data-py>
+# Pydantic AI
+from pydantic_ai import Agent
+agent = Agent("anthropic:claude-sonnet-5-6")
+
+# LangChain
+from langchain.agents import create_agent
+agent = create_agent("anthropic:claude-sonnet-5-6", tools=[])
+</pre>
+<p>Both accept <code>"provider:model"</code>, so changing models is a change to one line. LangGraph and Temporal have no model setting. They run your code, and your code may call a model.</p>
+
+<h2>Run this course</h2>
+<ol>
+  <li>Install <a href="https://docs.astral.sh/uv/">uv</a>, and either Docker or the <a href="https://docs.temporal.io/cli">Temporal CLI</a>.</li>
+  <li>In the project folder, run <code>./start</code>. It installs the packages, starts Temporal and opens the course.</li>
+  <li>Press <b>Run it</b> on any example. Change its file in <code>snippets/</code>, save, and run it again.</li>
+</ol>
+<p>If you read a published copy of this page, start <code>./backend</code> and press <b>Connect</b> at the top of the page. The programs run on your computer, not on ours.</p>
+
+<h2>Pretend models</h2>
+<p>The examples import small helpers from <code>agency/practice.py</code>. They answer from a list, in order:</p>
+<pre data-py>
+agent = Agent(pretend_model(call("find_order", order="A17"), "It was sent on Monday."))
+#                           first turn: ask for a tool        second turn: final answer
+</pre>
+<p>In your own code, replace the pretend model with a model name. The rest stays the same.</p>
+
+<h2>Which versions?</h2>
+<p>These libraries change quickly. Each lesson says which version it was checked with. If something differs for you, compare with <code>pip show pydantic-ai langchain langgraph temporalio</code>, and trust the official docs over any tutorial, including this one.</p>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/overview/install/">Pydantic AI: install</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/install">LangChain: install</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/quickstart">LangGraph: quickstart</a></li><li><a href="https://docs.temporal.io/develop/python/set-up-your-local-python">Temporal: set up Python</a></li></ul>

@@ -1,4 +1,4 @@
-"""Pydantic AI + LangChain + Temporal: two agents called in order. No map needed."""
+"""Pydantic AI + LangChain + Temporal: two agents called in order. No graph needed."""
 
 from temporalio import workflow
 

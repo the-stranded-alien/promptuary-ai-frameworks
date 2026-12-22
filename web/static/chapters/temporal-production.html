@@ -1,0 +1,53 @@
+<h1>Testing, changing code and production</h1>
+<p class="lead">A Workflow can run for months. During that time you will change its code. That is the new skill Temporal asks of you.</p>
+
+<h2>Test it</h2>
+<try-code name="temporal_testing" heading="Thirty days, without a real email"></try-code>
+<ul>
+  <li><b>Activities</b> are functions. Test them directly, or with <code>ActivityEnvironment</code> if they use heartbeats.</li>
+  <li><b>Workflows:</b> use the time-skipping server and pretend Activities, as above.</li>
+  <li><b>Replay:</b> save real histories, and run <code>Replayer</code> on them before each release. It finds changes that would break open Workflows.</li>
+</ul>
+
+<h2>Change code while Workflows are open</h2>
+<p>An open Workflow replays its old history with your <b>new</b> code. If the new code asks for other Activities, or in another order, replay fails with a <code>NondeterminismError</code>.</p>
+<div class="table"><table>
+  <tr><th>Change</th><th>Safe for open Workflows?</th></tr>
+  <tr><td>Anything inside an Activity</td><td>Yes</td></tr>
+  <tr><td>Retry policies and timeouts</td><td>Yes</td></tr>
+  <tr><td>Adding, removing or reordering Activities, timers or child Workflows</td><td><b>No</b></td></tr>
+  <tr><td>Renaming an Activity or Workflow type</td><td><b>No</b></td></tr>
+</table></div>
+<p>There are two ways to make an unsafe change. The first is a <b>patch</b>: old Workflows keep the old path, new ones take the new path.</p>
+<pre data-py>
+if workflow.patched("check-fraud-first"):
+    await workflow.execute_activity(check_fraud, order, start_to_close_timeout=limit)
+await workflow.execute_activity(take_payment, order, start_to_close_timeout=limit)
+</pre>
+<p>When no old Workflows are left, replace it with <code>workflow.deprecate_patch(...)</code>, and remove that later. The second way is <b>Worker Versioning</b>: old Workflows stay on Workers with the old code until they finish.</p>
+
+<h2>Very long Workflows</h2>
+<p>A history cannot grow for ever. Temporal warns you as it gets long, and stops a Workflow at 51,200 events or 50 MB. A loop that never ends should <b>continue as new</b>: same ID, empty history.</p>
+<try-code name="temporal_continue" heading="A subscription that starts afresh"></try-code>
+<p>You do not have to count. <code>workflow.info().is_continue_as_new_suggested()</code> tells you when it is time.</p>
+
+<h2>Temporal and AI</h2>
+<ul>
+  <li><b>A model call is an Activity.</b> It uses the network, it is slow, and its answer differs each time. Recorded, it is replayed for free.</li>
+  <li><b>Whole agent or single steps?</b> One Activity for the whole agent is simple. One for each model and tool call repeats less after a crash. The <a href="#pydantic-temporal">story</a> compares both.</li>
+  <li><b>Turn off other retries.</b> Provider clients retry as well, and the numbers multiply.</li>
+  <li><b>Prompts and answers are stored in the history.</b> Encrypt them with a payload codec if they are private.</li>
+</ul>
+
+<h2>What it costs</h2>
+<p>You run a Temporal server or pay for Temporal Cloud, you run Workers, and your team learns the rules above. For a job that takes two seconds and may simply be started again, that is too much.</p>
+
+<h2>Before production</h2>
+<ul class="ticks"><li>Every Activity has a start-to-close timeout.</li><li>Every action that changes something has an idempotency key.</li><li>Errors that will never fix themselves are not retried.</li><li>Replay tests run before each release.</li><li>Long loops continue as new.</li><li>Private data in the history is encrypted.</li><li>You get an alert when Workflows fail, or when tasks wait in the queue.</li></ul>
+
+<quick-check><p>You add an Activity in the middle of a Workflow while old ones are still open. What do you need?</p>
+<ul><li>Nothing</li><li right>A patch, or Worker Versioning</li><li>A longer timeout</li></ul>
+<div>The old histories do not contain the new Activity, so replaying them with the new code would fail.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/best-practices/testing-suite">Testing</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/versioning">Versioning</a></li><li><a href="https://docs.temporal.io/worker-versioning">Worker Versioning</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/continue-as-new">Continue-as-new</a></li><li><a href="https://docs.temporal.io/workflow-execution/limits">Limits</a></li><li><a href="https://docs.temporal.io/production-deployment/data-encryption">Encryption</a></li></ul>

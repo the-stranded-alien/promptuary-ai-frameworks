@@ -13,7 +13,7 @@ class Reminders:
     async def run(self) -> str:
         for week in range(1, 5):
             await workflow.sleep(timedelta(days=7))  # a durable timer, not a sleeping process
-            workflow.logger.info("Week %s: how is the dragon?", week)
+            workflow.logger.info("Week %s: is the subscription still active?", week)
         return f"Checked in 4 times by {workflow.now():%d %B %Y}"
 
 

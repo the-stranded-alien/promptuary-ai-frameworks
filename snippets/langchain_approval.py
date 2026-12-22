@@ -8,21 +8,21 @@ from agency.practice import call, pretend_chat_model
 
 
 @tool
-def ship_dragon(to: str) -> str:
-    """Ship one dragon."""
-    print(f"  (shipping a dragon to {to})")
-    return "shipped"
+def refund_order(order: str) -> str:
+    """Refund one order."""
+    print(f"  (refunding order {order})")
+    return "refunded"
 
 
 agent = create_agent(
-    pretend_chat_model(call("ship_dragon", to="Milo"), "The dragon is on its way."),
-    tools=[ship_dragon],
-    middleware=[HumanInTheLoopMiddleware(interrupt_on={"ship_dragon": True})],
+    pretend_chat_model(call("refund_order", order="A17"), "Order A17 has been refunded."),
+    tools=[refund_order],
+    middleware=[HumanInTheLoopMiddleware(interrupt_on={"refund_order": True})],
     checkpointer=InMemorySaver(),  # needed, because a paused agent must be saved somewhere
 )
 
-config = {"configurable": {"thread_id": "milo"}}
-paused = agent.invoke({"messages": [{"role": "user", "content": "Send Milo a dragon"}]}, config)
+config = {"configurable": {"thread_id": "chat-1"}}
+paused = agent.invoke({"messages": [{"role": "user", "content": "Refund order A17"}]}, config)
 print("Paused:", paused["__interrupt__"][0].value["action_requests"][0]["name"])
 
 done = agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)

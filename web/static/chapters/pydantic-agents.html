@@ -1,0 +1,48 @@
+<h1>Agents, models and instructions</h1>
+<p class="lead">Pydantic AI runs the agent loop for you and gives back a typed result. If you know FastAPI or Pydantic, its style will feel familiar.</p>
+
+<h2>Your first agent</h2>
+<try-code name="pydantic_hello" heading="The smallest agent"></try-code>
+<p>An <code>Agent</code> is a description: a model, instructions, tools and an output type. It holds no conversation. Create it once, when your program starts, and use it for every request.</p>
+
+<h2>Four ways to run it</h2>
+<div class="table"><table>
+  <tr><th>Call</th><th>Use it when</th></tr>
+  <tr><td><code>await agent.run(...)</code></td><td>You are in async code. The normal choice for a server</td></tr>
+  <tr><td><code>agent.run_sync(...)</code></td><td>You are in a script or a notebook without async</td></tr>
+  <tr><td><code>agent.run_stream(...)</code></td><td>You want to show the answer while it is written</td></tr>
+  <tr><td><code>agent.iter(...)</code></td><td>You want to look at, or steer, each step of the loop</td></tr>
+</table></div>
+<p>Each run returns a result with the same useful parts:</p>
+<ul>
+  <li><code>result.output</code>: the answer, in the type you asked for.</li>
+  <li><code>result.all_messages()</code>: the whole conversation, including earlier history. <code>new_messages()</code> has only this run.</li>
+  <li><code>result.usage</code>: requests, tool calls and tokens.</li>
+</ul>
+
+<h2>Instructions, fixed and dynamic</h2>
+<p>Fixed instructions are the same for every run. A function marked <code>@agent.instructions</code> is called again on each run, so it can include today’s date or the customer’s name.</p>
+<try-code name="pydantic_instructions" heading="Instructions that depend on the customer"></try-code>
+<p><b>Instructions or system prompt?</b> Pydantic AI has both. When you continue an earlier conversation, <code>instructions</code> come from the agent that runs now. A <code>system_prompt</code> stays in the message history. Start with <code>instructions</code>.</p>
+
+<h2>Choosing and tuning a model</h2>
+<ul>
+  <li><b>By name:</b> <code>"anthropic:claude-sonnet-5-6"</code>. The part before the colon is the provider.</li>
+  <li><b>For one run:</b> <code>agent.run(..., model="...")</code> replaces the agent’s own model.</li>
+  <li><b>Settings:</b> <code>model_settings={"temperature": 0, "max_tokens": 300}</code>, on the agent or on a run. Not every model supports every setting.</li>
+  <li><b>A spare:</b> <code>FallbackModel</code> tries a second model when the first one’s provider fails.</li>
+</ul>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Creating an agent for each request.</b> It works, but it is wasteful and harder to test. Pass what changes as <code>deps</code>.</li>
+  <li><b>Calling <code>run_sync()</code> in async code.</b> Use <code>await agent.run()</code> there.</li>
+  <li><b>Putting user text into the instructions.</b> Then a user can rewrite your rules more easily. Send it as the prompt.</li>
+</ul>
+
+<quick-check><p>Where does an agent keep the conversation between two runs?</p>
+<ul><li>In the <code>Agent</code> object</li><li>At the model’s provider</li><li right>Nowhere. You keep the messages and pass them in</li></ul>
+<div>An agent is a reusable description. Lesson 4 shows how to save messages and continue.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/overview/">Overview</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></li><li><a href="https://pydantic.dev/docs/ai/models/overview/">Models and providers</a></li></ul>

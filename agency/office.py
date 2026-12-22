@@ -135,7 +135,7 @@ def build_worker(client: Client, task_queue: str = TASK_QUEUE) -> Worker:
 
 
 async def connect() -> Client:
-    # PydanticAIPlugin also makes Pydantic models travel safely in and out of the logbook.
+    # PydanticAIPlugin also makes Pydantic models travel safely in and out of the Event History.
     return await Client.connect(TEMPORAL, plugins=[PydanticAIPlugin()])
 
 

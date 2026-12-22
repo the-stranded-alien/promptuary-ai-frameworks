@@ -1,0 +1,45 @@
+<h1>Tools and dependencies</h1>
+<p class="lead">Tools let the model use your functions. Dependencies give those functions what they need, without showing it to the model.</p>
+
+<h2>A tool is a function</h2>
+<p>Pydantic AI reads the name, the type hints and the docstring, and turns them into a description for the model. When the model asks for the tool, the arguments are checked first. Your function only runs with valid ones.</p>
+<try-code name="pydantic_tools" heading="A tool that uses a dependency"></try-code>
+<div class="table"><table>
+  <tr><th>Decorator</th><th>First parameter</th><th>Use it when</th></tr>
+  <tr><td><code>@agent.tool</code></td><td><code>ctx: RunContext[...]</code></td><td>The tool needs dependencies, usage or the retry count</td></tr>
+  <tr><td><code>@agent.tool_plain</code></td><td>None</td><td>The tool needs only its arguments</td></tr>
+</table></div>
+<p>The docstring is part of your prompt. Say what the tool does, when to use it, and what the arguments look like. “Order numbers look like A17” saves a failed call.</p>
+
+<h2>Dependencies</h2>
+<p>Database clients, user IDs and API keys belong in <code>deps</code>. Set <code>deps_type</code> on the agent, pass <code>deps=</code> to each run, and read <code>ctx.deps</code> in tools, instructions and validators.</p>
+<p>This is also a safety rule. If the model could choose the customer ID, it could ask for someone else’s orders. Take it from <code>ctx.deps</code>, where the model has no say.</p>
+
+<h2>When a tool fails</h2>
+<p>Ask who can fix the problem. If the <b>model</b> can, raise <code>ModelRetry</code> with a helpful message. The model reads it and tries again. If it cannot, let the exception end the run.</p>
+<try-code name="pydantic_tool_errors" heading="Tell the model what was wrong"></try-code>
+<div class="table"><table>
+  <tr><th>What went wrong</th><th>Who tries again</th><th>Does the model see it?</th></tr>
+  <tr><td>The arguments do not match the types</td><td>Pydantic AI asks the model again</td><td>Yes</td></tr>
+  <tr><td>Your tool raised <code>ModelRetry</code></td><td>Pydantic AI asks the model again</td><td>Yes, with your message</td></tr>
+  <tr><td>Your tool raised any other error</td><td>Nobody. The run ends with that error</td><td>No</td></tr>
+  <tr><td>The connection to the provider dropped</td><td>The provider’s SDK or HTTP client, if set up</td><td>No</td></tr>
+</table></div>
+<p>The default is one retry for each tool. Change it with <code>retries=</code> on the tool or the agent. <code>tool_timeout=</code> on the agent stops tools that hang, and that counts as a retry too.</p>
+
+<h2>Groups of tools</h2>
+<p>A <b>toolset</b> is a set of tools you can share between agents, rename and filter. Tools from an MCP server are a toolset as well.</p>
+<try-code name="pydantic_toolsets" heading="One set of tools, two audiences"></try-code>
+<p>Give an agent only the tools it needs. A short list is safer, cheaper and easier for the model to choose from.</p>
+
+<h2>Ask a person first</h2>
+<p>With <code>requires_approval=True</code>, the run does not call the tool. It ends with a <code>DeferredToolRequests</code> object. You ask someone, then start a new run with the answer.</p>
+<try-code name="pydantic_approval" heading="A tool that needs approval"></try-code>
+<p>Between the two runs, <b>you</b> do the remembering. Pydantic AI gives you messages that are easy to store. Where to store them, and how to notice the answer, is up to you or to another framework.</p>
+
+<quick-check><p>A tool should only show the current customer’s orders. Where does the customer ID come from?</p>
+<ul><li>An argument the model fills in</li><li right><code>ctx.deps</code></li><li>The docstring</li></ul>
+<div>Arguments are chosen by the model, which may be wrong or be tricked. Dependencies come from your code.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools/">Function tools</a></li><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/">Advanced tools</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/">Dependencies</a></li><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/toolsets/">Toolsets</a></li><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Deferred tools and approval</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></li><li><a href="https://pydantic.dev/docs/ai/mcp/overview/">MCP</a></li></ul>

@@ -9,12 +9,12 @@ class State(TypedDict):
     notes: Annotated[list[str], add]  # with a reducer: new values are added to the list
 
 
-def inspect_home(state):
-    return {"notes": ["home: stone"]}
+def check_payment(state):
+    return {"notes": ["payment: received"]}
 
 
-def check_references(state):
-    return {"notes": ["references: glowing"]}
+def check_delivery(state):
+    return {"notes": ["delivery: late"]}
 
 
 def summarise(state):
@@ -22,13 +22,13 @@ def summarise(state):
 
 
 builder = StateGraph(State)
-for node in (inspect_home, check_references, summarise):
+for node in (check_payment, check_delivery, summarise):
     builder.add_node(node)
 
 # Two edges leave START, so both checks run in the same super-step, in parallel.
-builder.add_edge(START, "inspect_home")
-builder.add_edge(START, "check_references")
-builder.add_edge(["inspect_home", "check_references"], "summarise")  # wait for both
+builder.add_edge(START, "check_payment")
+builder.add_edge(START, "check_delivery")
+builder.add_edge(["check_payment", "check_delivery"], "summarise")  # wait for both
 builder.add_edge("summarise", END)
 
 for step in builder.compile().stream({"notes": []}, stream_mode="updates"):

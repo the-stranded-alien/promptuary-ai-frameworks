@@ -1,4 +1,4 @@
-"""Pydantic AI + LangChain: the clerk borrows a tool from LangChain's toolbox.
+"""Pydantic AI + LangChain: a Pydantic AI agent borrows a LangChain tool.
 
 One agent loop (Pydantic AI). LangChain only supplies a tool.
 """

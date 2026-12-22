@@ -9,20 +9,20 @@ from temporalio.worker import Worker
 
 
 @activity.defn
-async def search_registry() -> str:
+async def check_payment() -> str:
     attempt = activity.info().attempt
     print("  attempt", attempt)
     if attempt < 3:
-        raise ConnectionError("The registry is asleep")
-    return "no missing dragons"
+        raise ConnectionError("The payment service is asleep")
+    return "payment received"
 
 
 @workflow.defn
-class Search:
+class Check:
     @workflow.run
     async def run(self) -> str:
         return await workflow.execute_activity(
-            search_registry,
+            check_payment,
             start_to_close_timeout=timedelta(seconds=5),
             retry_policy=RetryPolicy(
                 initial_interval=timedelta(milliseconds=300),
@@ -34,10 +34,10 @@ class Search:
 
 async def main():
     client = await Client.connect("localhost:7233")
-    async with Worker(client, task_queue="retry", workflows=[Search], activities=[search_registry]):
+    async with Worker(client, task_queue="retry", workflows=[Check], activities=[check_payment]):
         print(
             await client.execute_workflow(
-                Search.run, id=f"retry-{uuid.uuid4().hex[:6]}", task_queue="retry"
+                Check.run, id=f"retry-{uuid.uuid4().hex[:6]}", task_queue="retry"
             )
         )
 

@@ -14,11 +14,21 @@ CHAPTERS = sorted((server.STATIC / "chapters").glob("*.html"))
 client = TestClient(server.app)  # no "with": the tests must not open an office
 
 
-def test_there_are_eighteen_chapters():
-    menu = set(re.findall(r'href="#([a-z-]+)"', " ".join(p.read_text() for p in CHAPTERS)))
+def test_every_page_is_in_the_menu_and_every_link_works():
+    menu = re.findall(r'\["([a-z-]+)", "', (server.STATIC / "chapters.js").read_text())
     names = {p.stem for p in CHAPTERS}
-    assert len(names) == 18
-    assert menu <= names, "a chapter links to one that does not exist"
+    assert len(menu) == len(set(menu)), "a page is listed twice"
+    assert set(menu) == names
+    links = set(re.findall(r'href="#([a-z-]+)', " ".join(p.read_text() for p in CHAPTERS)))
+    assert links <= names, "a page links to one that does not exist"
+
+
+def test_the_guides_come_before_the_story_and_do_not_need_it():
+    menu = re.findall(r'\["([a-z-]+)", "', (server.STATIC / "chapters.js").read_text())
+    for name in menu[: menu.index("story")]:
+        if name in ("welcome", "choose", "setup"):
+            continue  # these three point ahead to the story
+        assert not re.search("dragon|Greta|Milo", (server.STATIC / "chapters" / f"{name}.html").read_text()), name
 
 
 @pytest.mark.parametrize("path", CHAPTERS, ids=lambda p: p.stem)

@@ -1,4 +1,4 @@
-"""LangChain + LangGraph + Temporal: the partner agency's specialist, the map and the logbook."""
+"""LangChain + LangGraph + Temporal: a LangChain agent inside a durable graph."""
 
 from typing import Any
 

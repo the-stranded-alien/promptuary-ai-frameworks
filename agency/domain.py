@@ -45,12 +45,12 @@ class Case(BaseModel):
 
 
 class Assessment(BaseModel):
-    """The form a clerk must fill in after investigating."""
+    """The form an agent must fill in after investigating."""
 
     fire_safety: int = Field(ge=0, le=10, description="0 is a haystack, 10 is a volcano lair")
     experience: int = Field(ge=0, le=10, description="How well they can handle a dragon")
     missing_dragons: int = Field(ge=0, description="Dragons they have lost before")
-    confidence: float = Field(ge=0, le=1, description="How sure the clerk is")
+    confidence: float = Field(ge=0, le=1, description="How sure the agent is")
     summary: str
 
 

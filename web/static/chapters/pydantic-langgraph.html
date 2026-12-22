@@ -1,8 +1,14 @@
 <h1>Pydantic AI + LangGraph</h1>
-<p class="lead">The map decides the order. The clerk works at one stop on it and hands back a form the map can trust.</p>
+<p class="lead">Pydantic AI does the checks and returns a correct form. LangGraph uses the form to choose the next step.</p>
 <p class="verdict">Verdict: good when the process really has branches, loops or pauses, and you want typed agents inside.</p>
 
 <agency-demo arch="pg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Milo’s case.</b> Pydantic AI fills in the form, and LangGraph reads it to choose the next step.</li>
+  <li><b>Switch on both faults</b> and open a new case. Both are solved inside the agent.</li>
+</ol>
 
 <h2>Who does what</h2>
 <layer-stack layers="langgraph pydantic_ai"><i for="langgraph">Order, branches, saved state, waiting for the boss.</i><i for="pydantic_ai">One node: investigate, and return a valid <code>Assessment</code>.</i></layer-stack>
@@ -42,7 +48,7 @@ async def investigate(state: State, runtime: Runtime[Case]) -> State:
 
 <quick-check><p>The process dies after two of three tool calls. What does LangGraph repeat?</p>
 <ul><li>Only the third tool call</li><li right>The whole <code>investigate</code> node, including the first two calls</li><li>Nothing, the agent run was saved</li></ul>
-<div>The node is the unit of saving. To repeat less, make smaller nodes, or record each step of the agent, as in the next chapter.</div></quick-check>
+<div>The node is the unit of saving. To repeat less, make smaller nodes, or record each step of the agent, as Temporal does.</div></quick-check>
 
 <h2>Official docs</h2>
 <ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: Graph API</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a></li><li><a href="https://pydantic.dev/docs/ai/comparisons/vs-langchain-langgraph/">Pydantic AI’s own comparison with LangChain and LangGraph</a></li></ul>

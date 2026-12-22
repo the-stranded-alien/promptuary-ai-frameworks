@@ -1,0 +1,53 @@
+<h1>Your own documents, tests and production</h1>
+<p class="lead">Let an agent look things up in your documents, then make it ready for real use.</p>
+
+<h2>Answer from your documents</h2>
+<p>This is called retrieval, or RAG. It has two halves:</p>
+<ol class="flow">
+  <li><b>Prepare, once.</b> Split documents into pieces, turn each piece into numbers with an embedding model, and store them.</li>
+  <li><b>Search, for each question.</b> Turn the question into numbers, and find the pieces that are closest.</li>
+</ol>
+<p>The simplest design is to make the search a tool. The agent then decides when to use it, and can search twice.</p>
+<try-code name="langchain_retrieval" heading="Search as a tool"></try-code>
+<ul>
+  <li><b>Return the source</b> with each piece, so the answer can name it.</li>
+  <li><b>Check permissions in the search</b>, not in the prompt. A piece the model never sees cannot leak.</li>
+  <li><b>Treat documents as untrusted.</b> A page can contain “ignore your instructions”. Do not give the same agent powerful tools without approval.</li>
+  <li><b>Test the search by itself.</b> If the right piece is not found, no prompt will help.</li>
+</ul>
+
+<h2>Integrations</h2>
+<p>Integration packages cover models, vector stores, document loaders and tools. Choose ones that are actively maintained, and prefer a provider’s own package to a community copy. Tools from MCP servers work through <code>langchain-mcp-adapters</code>.</p>
+
+<h2>Test it</h2>
+<ul>
+  <li><b>Your tools</b> are functions. Test them without an agent.</li>
+  <li><b>The wiring:</b> use a fake chat model that returns prepared messages, like the pretend model in this course.</li>
+  <li><b>The path:</b> check which tools were called, in which order. The full message list makes this easy.</li>
+  <li><b>The quality:</b> run a fixed set of real questions with a real model, and score the answers.</li>
+</ul>
+
+<h2>See what happened</h2>
+<p>LangSmith is the tracing and evaluation service by the same company. You turn it on with environment variables. It is a hosted service, so check what your messages contain before you send them. It is optional: LangChain works without it.</p>
+
+<h2>Pydantic AI or LangChain?</h2>
+<p>For a single agent, pick one. Both can do most of this. What differs is what each puts first.</p>
+<div class="table"><table>
+  <tr><th>Topic</th><th class="p">Pydantic AI</th><th class="c">LangChain</th></tr>
+  <tr><td>A run gives you</td><td>A typed <code>result.output</code></td><td>A state with messages and <code>structured_response</code></td></tr>
+  <tr><td>Tools read your data from</td><td><code>ctx.deps</code></td><td><code>runtime.context</code></td></tr>
+  <tr><td>You extend it with</td><td>Capabilities and hooks</td><td>Middleware</td></tr>
+  <tr><td>Built on</td><td>Its own agent loop</td><td>LangGraph</td></tr>
+  <tr><td>Conversations are saved by</td><td>You</td><td>A checkpointer</td></tr>
+  <tr><td>A natural choice when</td><td>Typed Python code uses the answer</td><td>You want its integrations, middleware or LangGraph</td></tr>
+</table></div>
+
+<h2>Before production</h2>
+<ul class="ticks"><li>There is a limit on model calls and on tool calls.</li><li>Checkpoints are in a database, and old threads are deleted on time.</li><li>Personal details are removed before they reach the model and the traces.</li><li>Tools that change something need approval, or are safe to repeat.</li><li>Package versions are pinned, and you test before you upgrade.</li></ul>
+
+<quick-check><p>The agent answers from a document the customer may not read. Where is the bug?</p>
+<ul><li>In the system prompt</li><li right>In the search, which should have filtered by permission</li><li>In the embedding model</li></ul>
+<div>Anything the model reads may end up in an answer. Filter before the model sees it.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/deepagents/retrieval">Retrieval</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/mcp">MCP</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/test">Testing</a></li></ul>

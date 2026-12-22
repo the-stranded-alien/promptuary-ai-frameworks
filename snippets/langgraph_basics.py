@@ -4,36 +4,36 @@ from langgraph.graph import END, START, StateGraph
 
 
 class State(TypedDict):  # 1. what the graph remembers
-    name: str
-    fire_safety: int
-    letter: str
+    order: str
+    total: int
+    reply: str
 
 
-def inspect(state: State):  # 2. nodes do the work, and return only what changed
-    return {"fire_safety": 9 if state["name"] == "Greta" else 2}
+def look_up(state: State):  # 2. nodes do the work, and return only what changed
+    return {"total": 20 if state["order"] == "A17" else 900}
 
 
-def accept(state: State):
-    return {"letter": f"Welcome, {state['name']}!"}
+def refund(state: State):
+    return {"reply": f"{state['order']} is refunded"}
 
 
-def decline(state: State):
-    return {"letter": f"Sorry, {state['name']}."}
+def ask_manager(state: State):
+    return {"reply": f"A manager will look at {state['order']}"}
 
 
 def choose(state: State):  # 3. edges decide what comes next
-    return "accept" if state["fire_safety"] >= 7 else "decline"
+    return "refund" if state["total"] <= 100 else "ask_manager"
 
 
 builder = StateGraph(State)
-builder.add_node(inspect)
-builder.add_node(accept)
-builder.add_node(decline)
-builder.add_edge(START, "inspect")
-builder.add_conditional_edges("inspect", choose, ["accept", "decline"])
-builder.add_edge("accept", END)
-builder.add_edge("decline", END)
+builder.add_node(look_up)
+builder.add_node(refund)
+builder.add_node(ask_manager)
+builder.add_edge(START, "look_up")
+builder.add_conditional_edges("look_up", choose, ["refund", "ask_manager"])
+builder.add_edge("refund", END)
+builder.add_edge("ask_manager", END)
 graph = builder.compile()
 
-print(graph.invoke({"name": "Greta"}))
-print(graph.invoke({"name": "Baron Ash"}))
+print(graph.invoke({"order": "A17"}))
+print(graph.invoke({"order": "B99"}))

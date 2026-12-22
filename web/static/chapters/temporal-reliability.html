@@ -1,0 +1,43 @@
+<h1>Retries, timeouts and undoing work</h1>
+<p class="lead">Things fail in different ways. Temporal has an answer for most of them, and one very important job stays with you.</p>
+
+<h2>Retries</h2>
+<try-code name="temporal_retry" heading="Third time lucky"></try-code>
+<p>Activities are retried <b>by default</b>, with growing pauses and no limit on the number of tries. That is right for a service that is down for an hour. It is wrong for a mistake that will never fix itself.</p>
+<try-code name="temporal_errors" heading="An error that should not be retried"></try-code>
+<p>The Workflow sees an <code>ActivityError</code> only when retrying has ended. Its <code>cause</code> is the original error. Then ordinary <code>try/except</code> decides what to do.</p>
+
+<h2>Timeouts</h2>
+<p>How does the server know that a Worker has died? It cannot see your process. It only notices that no answer came. So every Activity needs a timeout.</p>
+<div class="table"><table>
+  <tr><th>Timeout</th><th>Limits</th><th>How to choose</th></tr>
+  <tr><td>Start-to-close</td><td>One attempt</td><td><b>Always set it.</b> A little longer than the slowest normal attempt</td></tr>
+  <tr><td>Schedule-to-close</td><td>All attempts together, with the pauses</td><td>When the result is useless after some time</td></tr>
+  <tr><td>Heartbeat</td><td>The silence between two signs of life</td><td>For Activities that take minutes or longer</td></tr>
+</table></div>
+<p>You must set at least one of the first two. If start-to-close is one hour, a crash may go unnoticed for up to an hour. Heartbeats solve this for long work, and can also carry a bookmark:</p>
+<try-code name="temporal_heartbeat" heading="Continue at book 6, not at the beginning"></try-code>
+
+<h2>Undo what was done</h2>
+<p>You cannot roll back a payment like a database transaction. You do the opposite: pay it back. For each step, remember how to undo it. If a later step fails, undo in reverse order. This pattern is called a <b>saga</b>.</p>
+<try-code name="temporal_saga" heading="No courier, so give the money back"></try-code>
+<p>“Cancel the courier” ran although the booking failed. That is on purpose. A failed step may still have done its work, so undoing must be safe even when there is nothing to undo.</p>
+
+<h2>The job that stays with you</h2>
+<p>An Activity takes a payment. The payment works. Then the Worker dies, before it can report this. For the server, “done but not reported” looks exactly like “never done”. So it tries again, and the customer pays twice.</p>
+<div class="remember"><p><b>No framework can fix this.</b> An Activity may run more than once. Give every action that changes something an <b>idempotency key</b>, and let the receiving system ignore repeats.</p></div>
+<pre data-py>
+@activity.defn
+async def take_payment(order: str, cents: int) -> str:
+    info = activity.info()
+    key = f"{info.workflow_id}/{info.activity_id}"  # the same on every attempt
+    return await payments.charge(cents, idempotency_key=key)
+</pre>
+<p>Many payment services accept such a key. For your own database, use a unique column and ignore the second insert.</p>
+
+<quick-check><p>Your Activity may run for two hours. How do you notice a dead Worker within ten seconds?</p>
+<ul><li>A start-to-close timeout of ten seconds</li><li right>A heartbeat timeout of ten seconds, and regular heartbeats</li><li>More retries</li></ul>
+<div>A short start-to-close timeout would also stop healthy work.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a></li><li><a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">Detecting Activity failures</a></li><li><a href="https://docs.temporal.io/develop/python/activities/timeouts">Timeouts in Python</a></li><li><a href="https://docs.temporal.io/develop/python/best-practices/error-handling">Error handling</a></li><li><a href="https://docs.temporal.io/activity-definition#idempotency">Idempotency</a></li></ul>

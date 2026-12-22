@@ -6,15 +6,15 @@ from agency.practice import pretend_chat_model
 
 
 @tool
-def inspect_home() -> str:
-    """Look at the home."""
-    return "Stone"
+def find_order() -> str:
+    """Find an order."""
+    return "A17"
 
 
-plain = create_agent(pretend_chat_model("hi"), tools=[inspect_home])
+plain = create_agent(pretend_chat_model("hi"), tools=[find_order])
 strict = create_agent(
     pretend_chat_model("hi"),
-    tools=[inspect_home],
+    tools=[find_order],
     middleware=[ModelCallLimitMiddleware(run_limit=5), PIIMiddleware("email")],
 )
 

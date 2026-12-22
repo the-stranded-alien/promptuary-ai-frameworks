@@ -1,4 +1,4 @@
-"""LangGraph + Temporal: the same map, but every stop is recorded in the logbook.
+"""LangGraph + Temporal: the same graph, but Temporal records every node.
 
 Uses Temporal's official LangGraph plugin. Each node says where it runs.
 """

@@ -1,5 +1,5 @@
-<h1>Your final shift</h1>
-<p class="lead">All sixteen offices, every fault, and an application you write yourself. Pick a combination, make a prediction, then cut the power.</p>
+<h1>Your last day</h1>
+<p class="lead">All sixteen offices, all faults, and an application you write yourself. Choose an office, guess what will happen, then cut the power.</p>
 
 <agency-demo archs="pcgt pgt cgt pct pcg pt ct gt pg cg pc temporal langgraph langchain pydantic_ai plain" custom switches="bad_form flaky_registry crash_after_shipping idempotent_shipping fine_grained" rules="call_limit tool_retry redact_email"></agency-demo>
 <p>Design B only applies to the two trios with LangGraph and Temporal. The middleware rules only apply to the LangChain office on its own.</p>
@@ -25,7 +25,7 @@
 <p>This page updates when you save a file. Some ideas, from small to large:</p>
 <ul>
   <li>Change a rule in <code>agency/domain.py</code>, such as how much experience is enough.</li>
-  <li>Add a tool to the clerk in <code>agency/solo/pydantic_agent.py</code>.</li>
+  <li>Add a tool to the agent in <code>agency/solo/pydantic_agent.py</code>.</li>
   <li>Write a middleware that refuses to work on Fridays.</li>
   <li>Split <code>investigate</code> into three nodes, and compare the repeated work.</li>
   <li>Let the boss’s silence for ten minutes count as a no, with a Temporal timer.</li>
@@ -33,4 +33,4 @@
 </ul>
 <p>Then run <code>.venv/bin/python -m pytest -n 6</code>. The tests check that all sixteen offices still agree, and they really kill the process.</p>
 
-<div class="remember"><p>If you remember four lines: Pydantic AI checks the answer. LangChain guards the loop. LangGraph draws the route. Temporal remembers the journey. And the key on the crate is always yours.</p></div>
+<div class="remember"><p>Four lines to remember: Pydantic AI checks the answer. LangChain guards the loop. LangGraph chooses the next step. Temporal remembers every step. And the key that stops a second dragon is always yours.</p></div>

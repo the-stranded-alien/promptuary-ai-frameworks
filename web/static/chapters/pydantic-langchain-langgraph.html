@@ -1,8 +1,14 @@
 <h1>Pydantic AI + LangChain + LangGraph</h1>
-<p class="lead">Two agents, two different jobs, one map. There is no logbook, so a crash needs a helping hand.</p>
+<p class="lead">Pydantic AI does the checks. LangChain writes the letter. LangGraph passes the case from one to the other.</p>
 <p class="verdict">Verdict: fine for short processes where each agent framework is there for a reason.</p>
 
 <agency-demo arch="pcg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Milo’s case</b> and look at the names in the log. Pydantic AI checks, LangGraph asks the boss, LangChain writes.</li>
+  <li><b>Read what the letter writer receives.</b> It gets the decision, not the conversation of the other agent.</li>
+</ol>
 
 <h2>Who does what</h2>
 <layer-stack layers="langgraph pydantic_ai langchain"><i for="langgraph">Moves the case from one agent to the next.</i><i for="pydantic_ai">Investigates. Its typed form decides the route.</i><i for="langchain">Writes the letter. Middleware removes the email address first.</i></layer-stack>

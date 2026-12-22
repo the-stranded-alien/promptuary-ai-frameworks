@@ -1,0 +1,16 @@
+{
+  "name": "Promptuary AI Frameworks",
+  "short_name": "AI Frameworks",
+  "description": "Learn Pydantic AI, LangChain, LangGraph and Temporal: each one alone, then together.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "theme_color": "#FEAA02",
+  "background_color": "#F4F3FA",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

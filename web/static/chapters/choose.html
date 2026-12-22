@@ -23,22 +23,22 @@
 <h2>Every combination in one line</h2>
 <div class="table"><table>
   <tr><th>Combination</th><th>Best for</th><th>Try it</th></tr>
-  <tr><td>Pydantic AI + LangChain</td><td>Borrowing a tool</td><td><a href="#pydantic-langchain">Chapter 5</a></td></tr>
-  <tr><td>LangChain + LangGraph</td><td>An agent inside a larger process, in one family</td><td><a href="#langchain-langgraph">Chapter 6</a></td></tr>
-  <tr><td>Pydantic AI + LangGraph</td><td>Typed agents in a branching process</td><td><a href="#pydantic-langgraph">Chapter 7</a></td></tr>
-  <tr><td>Pydantic AI + Temporal</td><td>One important agent that must finish</td><td><a href="#pydantic-temporal">Chapter 8</a></td></tr>
-  <tr><td>LangChain + Temporal</td><td>Short LangChain runs in a durable process</td><td><a href="#langchain-temporal">Chapter 9</a></td></tr>
-  <tr><td>LangGraph + Temporal</td><td>A graph that must survive crashes and long waits</td><td><a href="#langgraph-temporal">Chapter 10</a></td></tr>
-  <tr><td>Pydantic AI + LangGraph + Temporal</td><td>Long, branching processes with typed agents</td><td><a href="#pydantic-langgraph-temporal">Chapter 11</a></td></tr>
-  <tr><td>LangChain + LangGraph + Temporal</td><td>The same for LangChain teams</td><td><a href="#langchain-langgraph-temporal">Chapter 12</a></td></tr>
-  <tr><td>Pydantic AI + LangChain + LangGraph</td><td>Two existing agents, short process</td><td><a href="#pydantic-langchain-langgraph">Chapter 13</a></td></tr>
-  <tr><td>Pydantic AI + LangChain + Temporal</td><td>Two agents in a straight line</td><td><a href="#pydantic-langchain-temporal">Chapter 14</a></td></tr>
-  <tr><td>All four</td><td>When every layer has its own reason</td><td><a href="#all-four">Chapter 15</a></td></tr>
+  <tr><td>Pydantic AI + LangChain</td><td>Borrowing a tool</td><td><a href="#pydantic-langchain">Open</a></td></tr>
+  <tr><td>LangChain + LangGraph</td><td>An agent inside a larger process, in one family</td><td><a href="#langchain-langgraph">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph</td><td>Typed agents in a branching process</td><td><a href="#pydantic-langgraph">Open</a></td></tr>
+  <tr><td>Pydantic AI + Temporal</td><td>One important agent that must finish</td><td><a href="#pydantic-temporal">Open</a></td></tr>
+  <tr><td>LangChain + Temporal</td><td>Short LangChain runs in a durable process</td><td><a href="#langchain-temporal">Open</a></td></tr>
+  <tr><td>LangGraph + Temporal</td><td>A graph that must survive crashes and long waits</td><td><a href="#langgraph-temporal">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph + Temporal</td><td>Long, branching processes with typed agents</td><td><a href="#pydantic-langgraph-temporal">Open</a></td></tr>
+  <tr><td>LangChain + LangGraph + Temporal</td><td>The same for LangChain teams</td><td><a href="#langchain-langgraph-temporal">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangChain + LangGraph</td><td>Two existing agents, short process</td><td><a href="#pydantic-langchain-langgraph">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangChain + Temporal</td><td>Two agents in a straight line</td><td><a href="#pydantic-langchain-temporal">Open</a></td></tr>
+  <tr><td>All four</td><td>When every layer has its own reason</td><td><a href="#all-four">Open</a></td></tr>
 </table></div>
 
 <h2>Mistakes that cost the most</h2>
 <ol>
-  <li><b>No idempotency key</b> on payments, emails and dragons.</li>
+  <li><b>No idempotency key</b> on payments, emails and parcels.</li>
   <li><b>Retries inside retries.</b> Three layers with three tries each make 27 calls.</li>
   <li><b>Two owners of the truth</b>, such as a Postgres checkpointer and Temporal for the same graph.</li>
   <li><b>Letting the model decide policy.</b> Let it collect facts, and decide in code you can test.</li>

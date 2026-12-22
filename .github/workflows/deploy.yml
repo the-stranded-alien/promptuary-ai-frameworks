@@ -1,0 +1,50 @@
+name: Check and deploy the page
+
+# Only web/static is published. The Python backend, the offices and the tests never leave this repo:
+# readers who want live offices run ./backend on their own computer.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check every lesson in Chrome
+        env:
+          CHECK_MODULES: ${{ runner.temp }}/check
+        run: |
+          mkdir -p "$CHECK_MODULES" && npm install --prefix "$CHECK_MODULES" --no-audit --no-fund playwright-core@1.66.1 axe-core@4.14.1
+          "$CHECK_MODULES/node_modules/.bin/playwright-core" install --with-deps chrome
+          node tools/check.mjs
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: web/static
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment

@@ -44,13 +44,13 @@ class AgencyDemo extends HTMLElement {
       <b>${esc(a.name)}</b>${esc(a.pitch)}</label>`).join("") + (this.hasAttribute("custom") ? `
       <label><input type="radio" name="${id("who")}" value="custom"><b>Someone new</b>Write your own application.</label>` : "");
     const box = (group, name, [title, hint]) => `
-      <label title="${esc(hint)}"><input type="checkbox" data-${group}="${name}" ${this.on.includes(name) ? "checked" : ""}>${esc(title)}</label>`;
+      <label><input type="checkbox" data-${group}="${name}" ${this.on.includes(name) ? "checked" : ""}><span>${esc(title)}<small>${esc(hint)}</small></span></label>`;
 
     this.innerHTML = `
       <div class="sky">${drawScene(this.who)}</div>
       <div class="say" role="status"><p></p><div class="reply"></div></div>
       <div class="controls">
-        ${this.archs.length > 1 ? `<p style="margin-top:0"><label for="${id("arch")}"><b>Build the office with</b></label>
+        ${this.archs.length > 1 ? `<p class="pick-row"><label for="${id("arch")}"><b>Build the office with</b></label>
           <select id="${id("arch")}" class="pick">${this.archs.map((a) => `<option value="${a.id}">${esc(a.title)}</option>`).join("")}</select></p>` : ""}
         <fieldset class="people"><legend>Who is applying?</legend>${people}</fieldset>
         <div class="custom" hidden>
@@ -59,20 +59,20 @@ class AgencyDemo extends HTMLElement {
           <label>Fire safety, 0 to 10<input id="${id("fire")}" type="number" min="0" max="10" value="7"></label>
           <label>Dragon experience, 0 to 10<input id="${id("exp")}" type="number" min="0" max="10" value="5"></label>
           <label>Dragons lost before<input id="${id("lost")}" type="number" min="0" max="99" value="0"></label>
-          <label style="display:flex;gap:9px;align-items:center"><input id="${id("unclear")}" type="checkbox">Home is hard to judge at first</label>
+          <label class="tick"><input id="${id("unclear")}" type="checkbox">Home is hard to judge at first</label>
         </div>
-        ${this.switches.length ? `<fieldset class="switches"><legend>Set up the day</legend>${this.switches.map((s) => box("switch", s, SWITCHES[s])).join("")}</fieldset>` : ""}
-        ${this.rules.length ? `<fieldset class="switches"><legend>Snap on middleware</legend>${this.rules.map((s) => box("rule", s, [`${RULES[s][0]}: ${RULES[s][1].toLowerCase()}`, RULES[s][1]])).join("")}</fieldset>` : ""}
+        ${this.switches.length ? `<fieldset class="switches"><legend>What goes wrong today?</legend>${this.switches.map((s) => box("switch", s, SWITCHES[s])).join("")}</fieldset>` : ""}
+        ${this.rules.length ? `<fieldset class="switches"><legend>Add rules</legend>${this.rules.map((s) => box("rule", s, RULES[s])).join("")}</fieldset>` : ""}
         <div class="actions"><button class="main start">Open the case</button><button class="power"></button></div>
       </div>
       <p class="toast" role="alert" hidden></p>
       <div class="result"></div>
       <div class="panels">
-        <section><h3>What happened</h3><ol class="log" tabindex="0" aria-label="Log of the case"></ol></section>
-        <section><h3>If the power went out right now</h3><div class="saved"></div>
-          <h3 style="margin-top:22px">Work done</h3><ul class="tally"></ul></section>
+        <section><h2 class="small">What happened</h2><ol class="log" tabindex="0" aria-label="Log of the case"></ol></section>
+        <section><h2 class="small">If the power went out right now</h2><div class="saved"></div>
+          <h2 class="small more">Work done</h2><ul class="tally"></ul></section>
       </div>
-      <div class="tabbed"><div class="tabs" role="tablist"></div><div class="tab" role="tabpanel"></div></div>`;
+      <div class="tabbed"><div class="tabs" role="tablist" aria-label="Details"></div><div class="tab" role="tabpanel" aria-label="Details"></div></div>`;
 
     this.$ = (s) => this.querySelector(s);
     this.querySelectorAll(".people input").forEach((input) => input.addEventListener("change", () => {
@@ -92,6 +92,13 @@ class AgencyDemo extends HTMLElement {
       if (act?.boss) this.attempt(() => api(`cases/${this.caseId}/decision`, { approved: act.boss === "yes" }));
       if ("reopen" in (act || {})) this.attempt(() => api(`cases/${this.caseId}/reopen`, {}));
       if ("on" in (act || {})) this.attempt(() => api("office/on", {}));
+    });
+    this.$(".tabs").addEventListener("keydown", (e) => {
+      const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], all = [...this.$(".tabs").children];
+      if (!by) return;
+      this.tab = all[(all.findIndex((b) => b.dataset.tab === this.tab) + by + all.length) % all.length].dataset.tab;
+      this.paint();
+      this.$(`[data-tab="${this.tab}"]`).focus();
     });
     this.$(".tabs").addEventListener("click", (e) => {
       const button = e.target.closest("button");
@@ -143,7 +150,6 @@ class AgencyDemo extends HTMLElement {
     lightScene(this.$(".sky"), arch, view, live.office);
     const power = this.$(".power");
     power.textContent = on ? "Cut the power" : "Turn the power back on";
-    power.title = on ? "Really kills the office process (SIGKILL)" : "Starts a new office process";
     this.$(".start").disabled = !on || !backend.connected;
     power.disabled = !backend.connected;
     this.$(".start").textContent = view ? "Open a new case" : "Open the case";
@@ -168,7 +174,7 @@ class AgencyDemo extends HTMLElement {
     } else if (status === "working") {
       const last = view.trace.at(-1);
       const slow = view.history?.pending.find((p) => p.state === "STARTED");
-      if (!on) text = arch.kind === "temporal" ? "The power is out. The logbook remembers where we were." : "The power is out.";
+      if (!on) text = arch.kind === "temporal" ? "The power is out. Temporal knows where we were." : "The power is out.";
       else if (last?.kind === "power_on" && slow) text = "Power is back. Temporal is waiting for the lost step to time out, then it will try again.";
       else text = last ? `${last.title}…` : "Opening the case…";
     } else if (status === "lost") {
@@ -210,11 +216,11 @@ class AgencyDemo extends HTMLElement {
       html = `<p>${view && ["working", "waiting"].includes(view.case.status) ? "<b>Everything about this case would be lost.</b> It exists only in the memory of one process." : "Nothing about a running case is saved. It lives in the memory of one process."}</p>`;
     } else if (arch.kind === "graph") {
       const saved = view?.checkpoints[0];
-      html = `<p>${saved ? `<b>${view.checkpoints.length} checkpoints are on disk.</b> ${saved.next.length ? `Next node: <code>${esc(saved.next.join(", "))}</code>.` : "The graph has finished."} Someone must restart it.` : "LangGraph saves a checkpoint after every step."}</p>${saved ? `<pre>${esc(JSON.stringify(saved.state, null, 1))}</pre>` : ""}`;
+      html = `<p>${saved ? `<b>${view.checkpoints.length} checkpoints are on disk.</b> ${saved.next.length ? `Next node: <code>${esc(saved.next.join(", "))}</code>.` : "The graph has finished."} Someone must restart it.` : "LangGraph saves a checkpoint after every step."}</p>${saved ? `<pre tabindex="0" aria-label="Saved state" role="region">${esc(JSON.stringify(saved.state, null, 1))}</pre>` : ""}`;
     } else {
       const events = view?.history?.events || [];
       const done = events.filter((e) => e.type === "ACTIVITY_TASK_COMPLETED");
-      html = `<p>${events.length ? `<b>${events.length} events are in Temporal’s history</b>, including ${done.length} finished ${done.length === 1 ? "Activity" : "Activities"} that will not run again. Any Worker can continue.` : "Temporal records every step in an Event History, outside this process."}</p>${done.length ? `<pre>${esc(done.map((e) => e.name).join("\n"))}</pre>` : ""}`;
+      html = `<p>${events.length ? `<b>${events.length} events are in Temporal’s history</b>, including ${done.length} finished ${done.length === 1 ? "Activity" : "Activities"} that will not run again. Any Worker can continue.` : "Temporal records every step in an Event History, outside this process."}</p>${done.length ? `<pre tabindex="0" aria-label="Finished Activities" role="region">${esc(done.map((e) => e.name).join("\n"))}</pre>` : ""}`;
     }
     put(this.$(".saved"), html);
 
@@ -240,7 +246,7 @@ class AgencyDemo extends HTMLElement {
     if (arch.kind === "graph") tabs.push(["travel", "Checkpoints"]);
     arch.code.forEach((c, i) => tabs.push([`code${i}`, c.path.split("/").at(-1)]));
     if (!tabs.some(([id]) => id === this.tab)) this.tab = tabs[0][0];
-    put(this.$(".tabs"), tabs.map(([id, title]) => `<button role="tab" data-tab="${id}" aria-selected="${id === this.tab}">${esc(title)}</button>`).join(""));
+    put(this.$(".tabs"), tabs.map(([id, title]) => `<button role="tab" data-tab="${id}" aria-selected="${id === this.tab}" tabindex="${id === this.tab ? 0 : -1}">${esc(title)}</button>`).join(""));
 
     let html = "";
     if (this.tab === "history") html = this.historyTab(view?.history);
@@ -248,7 +254,7 @@ class AgencyDemo extends HTMLElement {
     else if (this.tab === "travel") html = this.travelTab(view);
     else {
       const file = arch.code[+this.tab.slice(4)];
-      html = `<p class="where" style="padding:0 0 10px;background:none">This is the file that runs: <code>${esc(file.path)}</code></p><pre class="code" tabindex="0">${python(file.source)}</pre>`;
+      html = `<p class="where">This is the file that runs: <code>${esc(file.path)}</code></p><pre class="code" tabindex="0" role="region" aria-label="Code">${python(file.source)}</pre>`;
     }
     put(this.$(".tab"), html);
   }
@@ -257,7 +263,7 @@ class AgencyDemo extends HTMLElement {
     if (!history) return `<p class="empty">${live.temporal || !backend.connected ? "Open a case and Temporal’s real Event History appears here." : "Temporal is not running. Start it with <code>docker compose up -d</code>."}</p>`;
     const waiting = history.pending.map((p) => `<p class="pending"><b>${esc(p.name)}</b>: ${p.state === "STARTED" ? `attempt ${p.attempt} is running, as far as Temporal knows` : `attempt ${p.attempt} is waiting for a Worker`}${p.failure ? `. Last failure: ${esc(p.failure)}` : ""}</p>`).join("");
     const label = (t) => t.toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
-    return `${waiting}<ol class="events">${history.events.map((e) => `<li class="${e.quiet ? "quiet" : ""}"><span>${e.id}</span><span>${label(e.type)}</span><span><b>${esc(e.name)}</b>${e.attempt > 1 ? ` on attempt ${e.attempt}` : ""}${e.data != null && !e.quiet ? `<details><summary>data</summary><pre class="json">${esc(JSON.stringify(e.data, null, 1))}</pre></details>` : ""}</span></li>`).join("")}</ol>
+    return `${waiting}<ol class="events" tabindex="0" aria-label="Event History">${history.events.map((e) => `<li class="${e.quiet ? "quiet" : ""}"><span>${e.id}</span><span>${label(e.type)}</span><span><b>${esc(e.name)}</b>${e.attempt > 1 ? ` on attempt ${e.attempt}` : ""}${e.data != null && !e.quiet ? `<details><summary>data</summary><pre class="json">${esc(JSON.stringify(e.data, null, 1))}</pre></details>` : ""}</span></li>`).join("")}</ol>
       <p>The same history in Temporal’s own page: <a href="http://${new URL(backend.base || location.href).hostname}:8080/namespaces/default/workflows/${encodeURIComponent(this.caseId)}" target="_blank" rel="noreferrer">open the Temporal UI</a></p>`;
   }
 
@@ -283,12 +289,12 @@ class AgencyDemo extends HTMLElement {
     };
     const node = (name) => {
       const [x, y] = at[name], end = name === "START" || name === "END", w = end ? 60 : wide;
-      const fill = name === now ? "#ff8a4f" : seen.has(name) ? "#ffe08a" : "var(--panel)";
-      const ink = name === now || seen.has(name) ? "#2b2405" : "var(--ink)";
+      const fill = name === now ? "var(--accent)" : seen.has(name) ? "color-mix(in srgb, var(--accent) 30%, var(--surface))" : "var(--surface-2)";
+      const ink = name === now ? "var(--on-accent)" : "var(--text-1)";
       return `<rect x="${x - w / 2}" y="${y - 20}" width="${w}" height="40" rx="${end ? 20 : 8}" fill="${fill}" stroke="var(--langgraph)" stroke-width="2.5"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="600" fill="${ink}">${name}</text>`;
     };
     const agents = this.arch.id === "cg" ? "<p>The <code>investigate</code> node is itself a compiled LangGraph graph, returned by <code>create_agent</code>.</p>" : "";
-    return `<div class="table"><svg viewBox="0 0 940 190" style="min-width:680px" role="img" aria-label="The graph. ${now ? `Now at ${now}.` : ""}"><defs><marker id="a${this.n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="var(--soft)"/></marker></defs><g fill="none" stroke="var(--soft)" stroke-width="2">${lines.map(edge).join("")}</g>${Object.keys(at).map(node).join("")}</svg></div><p>Orange is where the case is now, yellow is where it has been. Dashed lines are conditional edges: a function picks one.</p>${agents}`;
+    return `<div class="table" tabindex="0" role="region" aria-label="Graph"><svg viewBox="0 0 940 190" style="min-width:680px" role="img" aria-label="The graph. ${now ? `Now at ${now}.` : ""}"><defs><marker id="a${this.n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z" fill="var(--text-3)"/></marker></defs><g fill="none" stroke="var(--text-3)" stroke-width="2">${lines.map(edge).join("")}</g>${Object.keys(at).map(node).join("")}</svg></div><p>The strong colour is where the case is now. The pale colour is where it has been. Dashed lines are conditional edges: a function picks one.</p>${agents}`;
   }
 
   travelTab(view) {

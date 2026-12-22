@@ -148,7 +148,7 @@ class ScriptedChatModel(BaseChatModel):
 async def _write_letter(messages) -> str:
     """Write a letter using only what is in the prompt, so redaction upstream shows in the result."""
     prompt = str(messages[-1].content)
-    store.trace(current_case_id(), "langchain", "model", "The specialist is writing the letter",
+    store.trace(current_case_id(), "langchain", "model", "The agent is writing the letter",
                 stage="letter", key="letter:1", prompt=prompt)
     await asyncio.sleep(SECONDS_PER_CALL)
     name = re.search(r"Applicant: (.+)", prompt)[1]

@@ -1,4 +1,4 @@
-"""LangGraph alone: the process becomes a map. No AI model is involved at all."""
+"""LangGraph alone: the process becomes a graph. No AI model is involved at all."""
 
 from typing import Any, Literal, TypedDict
 
@@ -11,7 +11,7 @@ from agency.domain import Assessment, Case, Outcome, Route, decide
 
 
 class State(TypedDict, total=False):
-    """What the map knows about one case. Saved after every step."""
+    """What the graph knows about one case. Saved after every step."""
 
     look: int
     form: dict[str, Any]

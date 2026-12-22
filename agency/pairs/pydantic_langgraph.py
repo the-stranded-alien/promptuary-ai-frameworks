@@ -1,4 +1,4 @@
-"""Pydantic AI + LangGraph: the map decides the order, the clerk works at one stop."""
+"""Pydantic AI + LangGraph: the graph decides the order, the agent works in one node."""
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime

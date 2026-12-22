@@ -6,9 +6,9 @@ from agency.practice import call, pretend_chat_model
 
 
 @tool
-def ship_dragon(to: str) -> str:
-    """Ship one dragon."""
-    return f"Dragon sent to {to}"
+def send_parcel(to: str) -> str:
+    """Send a parcel."""
+    return f"Parcel sent to {to}"
 
 
 class Diary(AgentMiddleware):
@@ -22,18 +22,18 @@ class Diary(AgentMiddleware):
 
 
 @wrap_tool_call
-def no_barons(request, handler):
+def safe_address(request, handler):
     """Wraps every tool call. You can change it, block it, or let it through."""
-    if "Baron" in request.tool_call["args"]["to"]:
-        request.tool_call["args"]["to"] = "nobody"
+    if "test" in request.tool_call["args"]["to"]:
+        request.tool_call["args"]["to"] = "the returns desk"
     return handler(request)
 
 
 agent = create_agent(
-    pretend_chat_model(call("ship_dragon", to="Baron Ash"), "All done."),
-    tools=[ship_dragon],
-    middleware=[Diary(), no_barons],
+    pretend_chat_model(call("send_parcel", to="test address"), "All done."),
+    tools=[send_parcel],
+    middleware=[Diary(), safe_address],
 )
 
-state = agent.invoke({"messages": [{"role": "user", "content": "Ship one to Baron Ash"}]})
+state = agent.invoke({"messages": [{"role": "user", "content": "Send it to test address"}]})
 print("tool said:", state["messages"][2].text)

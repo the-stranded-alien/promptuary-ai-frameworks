@@ -1,4 +1,4 @@
-"""All four: clerk (Pydantic AI), specialist (LangChain), map (LangGraph), logbook (Temporal)."""
+"""All four: Pydantic AI investigates, LangChain writes the letter, LangGraph picks the steps, Temporal records them."""
 
 from temporalio import workflow
 

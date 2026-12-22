@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "dragon-adoption-agency"
 version = "1.0.0"
-description = "An interactive course on Pydantic AI, LangChain, LangGraph and Temporal, alone and together"
+description = "Promptuary AI Frameworks: a course on Pydantic AI, LangChain, LangGraph and Temporal, alone and together"
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.10,<3",

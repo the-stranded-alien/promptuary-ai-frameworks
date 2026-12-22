@@ -1,4 +1,4 @@
-"""Pydantic AI + Temporal: every thought and every tool call is written in the logbook."""
+"""Pydantic AI + Temporal: every model request and tool call is recorded."""
 
 from datetime import timedelta
 

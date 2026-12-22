@@ -1,0 +1,40 @@
+<h1>Messages, long waits and parallel work</h1>
+<p class="lead">A Workflow can wait for a person for weeks, answer questions while it runs, and start hundreds of others.</p>
+
+<h2>Talk to a running Workflow</h2>
+<try-code name="temporal_messages" heading="Signal, Query and Update"></try-code>
+<div class="table"><table>
+  <tr><th>Topic</th><th>Signal</th><th>Query</th><th>Update</th></tr>
+  <tr><td>Purpose</td><td>Tell it something</td><td>Ask it something</td><td>Change something and get an answer</td></tr>
+  <tr><td>May change state?</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+  <tr><td>Gives a reply?</td><td>No</td><td>Yes</td><td>Yes, and can refuse</td></tr>
+  <tr><td>Needs a running Worker?</td><td>No, the server keeps it</td><td>Yes</td><td>Yes</td></tr>
+</table></div>
+<p>For an approval, a Signal is usually enough. It is safe even while all your Workers are down.</p>
+<p>The waiting itself is one line: <code>await workflow.wait_condition(lambda: self.answer is not None)</code>. Add <code>timeout=</code> to give up after some days.</p>
+
+<h2>Wait for a very long time</h2>
+<try-code name="temporal_long_wait" heading="Four weeks in a moment"></try-code>
+<p>The timer lives on the server. No process stays awake, and restarting your Workers does not matter. This example uses Temporal’s test server, which skips the waiting. The first run downloads it.</p>
+
+<h2>Do many things at once</h2>
+<p>In a Workflow you can use <code>asyncio.gather</code>, as in other Python code. Each branch can be an Activity or a <b>child Workflow</b>.</p>
+<try-code name="temporal_parallel" heading="One child Workflow for each order"></try-code>
+<div class="table"><table>
+  <tr><th>Choose an Activity</th><th>Choose a child Workflow</th></tr>
+  <tr><td>For a single piece of work. This is the normal choice</td><td>When the part has several steps, its own ID, or a very long history</td></tr>
+</table></div>
+
+<h2>Run on a schedule</h2>
+<try-code name="temporal_schedule" heading="Every weekday at seven"></try-code>
+<p>Unlike cron, a Schedule can be paused, can fill in runs that were missed, and knows what to do if the last run is still busy.</p>
+
+<h2>Workflow IDs</h2>
+<p>You choose the ID, so give it a meaning: <code>refund-A17</code>. Only one open Workflow can have a given ID. If a customer presses the button twice, the second start does not create a second refund.</p>
+
+<quick-check><p>The manager answers while your Workers are being updated. What happens to a Signal?</p>
+<ul><li>It is lost</li><li>The manager gets an error</li><li right>The server keeps it, and a Worker handles it later</li></ul>
+<div>A Signal becomes an event in the history. A Query would fail, because your code has to answer it.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/workflows/message-passing">Message passing</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/timers">Timers</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/child-workflows">Child Workflows</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/schedules">Schedules</a></li></ul>

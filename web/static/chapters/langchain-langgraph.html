@@ -1,17 +1,24 @@
 <h1>LangChain + LangGraph</h1>
-<p class="lead">These two belong to the same family. A LangChain agent is a LangGraph graph, so it fits into a bigger one as a single node.</p>
+<p class="lead">LangChain does the checks and writes the letter. LangGraph runs the steps and waits for the boss.</p>
 <p class="verdict">Verdict: a natural fit. Start with <code>create_agent</code>, and add your own graph when there is a process around the agent.</p>
 
 <agency-demo arch="cg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Milo’s case</b> and watch the graph. The agent runs twice, because the first look is not certain.</li>
+  <li><b>Cut the power while the boss is thinking.</b> Turn it on and answer. The case was saved.</li>
+  <li><b>Read the letter step in the log.</b> The email address was hidden before the AI saw it.</li>
+</ol>
 
 <h2>Who does what</h2>
 <layer-stack layers="langgraph langchain"><i for="langgraph">Holds the case, chooses the next step, loops for a second look, waits for the boss.</i><i for="langchain">Runs the investigation, and writes the letter with the email address redacted.</i></layer-stack>
 
 <h2>How you code it</h2>
-<try-code name="combo_agent_as_node" title="An agent as a node"></try-code>
+<try-code name="combo_agent_as_node" heading="An agent as a node"></try-code>
 <p>There are two ways to connect them:</p>
 <div class="table"><table>
-  <tr><th></th><th>Add the agent directly</th><th>Call it from a node function</th></tr>
+  <tr><th>Difference</th><th>Add the agent directly</th><th>Call it from a node function</th></tr>
   <tr><td>Code</td><td><code>add_node("investigate", agent)</code></td><td><code>await agent.ainvoke(...)</code> inside your function</td></tr>
   <tr><td>Works when</td><td>Both states share the same keys, such as <code>messages</code></td><td>The states are different, and you want to translate</td></tr>
   <tr><td>In the demo</td><td><code>investigate</code></td><td><code>write_letter</code></td></tr>

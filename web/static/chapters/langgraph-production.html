@@ -1,0 +1,52 @@
+<h1>Streaming, retries, functions and production</h1>
+<p class="lead">Show progress, survive short failures, and decide whether you need a graph at all.</p>
+
+<h2>Show progress</h2>
+<try-code name="langgraph_stream" heading="Three kinds of news from one run"></try-code>
+<div class="table"><table>
+  <tr><th>Mode</th><th>You receive</th></tr>
+  <tr><td><code>values</code></td><td>The whole state after each step</td></tr>
+  <tr><td><code>updates</code></td><td>Only what each node changed</td></tr>
+  <tr><td><code>messages</code></td><td>Text from language models, piece by piece</td></tr>
+  <tr><td><code>custom</code></td><td>Whatever your node sends</td></tr>
+</table></div>
+
+<h2>Retry a node</h2>
+<try-code name="langgraph_retry" heading="Third time lucky"></try-code>
+<p>What repeats is the <b>whole node</b>. If it makes three calls and the last one fails, all three are made again.</p>
+<p>By default, LangGraph retries connection problems and server errors, but not errors that look like a bug, such as <code>ValueError</code> or <code>TypeError</code>. Use <code>retry_on=</code> to choose your own.</p>
+<p>Nodes can also have a <code>timeout</code>, a <code>cache_policy</code> and an <code>error_handler</code>.</p>
+
+<h2>The same power without a graph</h2>
+<p>The <b>Functional API</b> gives you checkpoints and <code>interrupt()</code> in ordinary Python. You write <code>if</code> and <code>while</code>. Calls marked <code>@task</code> are saved.</p>
+<try-code name="langgraph_functional" heading="An if statement that can wait"></try-code>
+<p>On resume the function runs again from the top, and finished tasks return their saved result. “Looking up” is printed only once. So anything that calls the outside world, or uses time or chance, must be in a task. Temporal is built on the same idea.</p>
+<div class="table"><table>
+  <tr><th>Topic</th><th>Graph API</th><th>Functional API</th></tr>
+  <tr><td>You write</td><td>Nodes and edges</td><td>Ordinary Python</td></tr>
+  <tr><td>State</td><td>Shared, with reducers</td><td>Local variables</td></tr>
+  <tr><td>Picture of the process</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Time travel</td><td>To every super-step</td><td>Coarser: fewer checkpoints</td></tr>
+  <tr><td>Good for</td><td>Many branches, parallel work</td><td>Mostly straight lines, existing code</td></tr>
+</table></div>
+
+<h2>Test it</h2>
+<ul>
+  <li><b>A node</b> is a function. Call it with a dictionary, and check what it returns.</li>
+  <li><b>A decision</b> is a function too. Test every branch.</li>
+  <li><b>The whole graph:</b> compile it with a new <code>InMemorySaver</code> for each test.</li>
+  <li><b>From the middle:</b> <code>graph.update_state(config, values, as_node="read")</code> pretends that <code>read</code> has just finished.</li>
+</ul>
+
+<h2>Running it for real</h2>
+<p>A compiled graph is a Python object. You can call it from any web server, with Postgres for checkpoints. You then need your own way to find runs that stopped, and to continue them. The hosted <a href="https://docs.langchain.com/langsmith/deploy-overview">Agent Server</a> provides infrastructure for this, and so does Temporal, in the <a href="#temporal-basics">next guide</a>.</p>
+
+<h2>Before production</h2>
+<ul class="ticks"><li>Checkpoints are in Postgres, and old threads are removed.</li><li>State holds plain data and IDs, not large files or secrets.</li><li>Every loop has an exit.</li><li>Every action that changes something has a stable key.</li><li>Something notices runs that stopped halfway.</li><li>You have a plan for old threads when you rename a node or a state key.</li></ul>
+
+<quick-check><p>When is the Functional API the better choice?</p>
+<ul><li>When many parallel branches have to be merged</li><li right>When existing Python code only needs saving and a pause</li><li>When you want a picture of the process</li></ul>
+<div>Wrap the calls in tasks, and keep your <code>if</code> statements.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/test">Testing</a></li></ul>

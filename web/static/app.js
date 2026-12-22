@@ -2,46 +2,31 @@ import { api, backend, esc, live, python } from "./util.js";
 import { findBackend, openBackendDialog } from "./backend.js";
 import { defineDemo } from "./demo.js";
 import { defineChooser } from "./chooser.js";
+import { CHECKED, GROUPS, PAGES } from "./chapters.js";
+import { icon } from "./icons.js";
+import { readLessons, saveLessons } from "./saved.js";
+import { setUpShell, slug, toast } from "./shell.js";
 
-const CHAPTERS = [
-  ["welcome", "The first day"],
-  "One at a time",
-  ["pydantic-ai", "Pydantic AI, the clerk"],
-  ["langchain", "LangChain, the specialist"],
-  ["langgraph", "LangGraph, the map"],
-  ["temporal", "Temporal, the logbook"],
-  "Two together",
-  ["pydantic-langchain", "Pydantic AI + LangChain"],
-  ["langchain-langgraph", "LangChain + LangGraph"],
-  ["pydantic-langgraph", "Pydantic AI + LangGraph"],
-  ["pydantic-temporal", "Pydantic AI + Temporal"],
-  ["langchain-temporal", "LangChain + Temporal"],
-  ["langgraph-temporal", "LangGraph + Temporal"],
-  "Three together",
-  ["pydantic-langgraph-temporal", "Pydantic AI + LangGraph + Temporal"],
-  ["langchain-langgraph-temporal", "LangChain + LangGraph + Temporal"],
-  ["pydantic-langchain-langgraph", "Pydantic AI + LangChain + LangGraph"],
-  ["pydantic-langchain-temporal", "Pydantic AI + LangChain + Temporal"],
-  "All four, and choosing",
-  ["all-four", "The whole agency"],
-  ["choose", "Which ones do I need?"],
-  ["final-shift", "Your final shift"],
-];
-const PAGES = CHAPTERS.filter(Array.isArray);
 const page = document.getElementById("page"), menu = document.getElementById("menu"), menuButton = document.getElementById("menu-button");
-const read = new Set(JSON.parse(localStorage.getItem("chapters-read") || "[]"));
 
 // --- small teaching components ---
+
+const COPY = `<button class="pr-icon-btn copy" aria-label="Copy the code" data-tooltip="Copy the code">${icon("Copy")}</button>`;
+addEventListener("click", async (e) => {
+  const button = e.target.closest(".copy");
+  if (!button) return;
+  try { await navigator.clipboard.writeText(button.closest("try-code, .codebox").querySelector(".code").textContent); toast("Copied."); } catch { toast("The browser didn’t allow copying. Select the code and copy it yourself."); }
+});
 
 class TryCode extends HTMLElement {
   async connectedCallback() {
     const name = this.getAttribute("name"), recorded = live.snippets[name];
     const file = backend.connected ? await api(`snippets/${name}`).catch(() => recorded) : recorded;
-    this.innerHTML = `<header><b>${esc(this.getAttribute("title"))}</b><button class="main"></button></header>
-      <pre class="code" tabindex="0">${python(file.source.trim())}</pre>
-      <p class="recorded" hidden>Recorded output</p><pre class="out" role="status" hidden></pre>
+    this.innerHTML = `<header><b>${esc(this.getAttribute("heading"))}</b>${COPY}<button class="run main"></button></header>
+      <pre class="code" tabindex="0" role="region" aria-label="Code: ${esc(this.getAttribute("heading"))}">${python(file.source.trim())}</pre>
+      <p class="recorded" hidden>Output</p><pre class="out" role="status" hidden></pre>
       <p class="where"></p>`;
-    const button = this.querySelector("button"), out = this.querySelector(".out"), label = this.querySelector(".recorded");
+    const button = this.querySelector(".run"), out = this.querySelector(".out"), label = this.querySelector(".recorded");
     let ran = false;
     this.refresh = () => {
       button.textContent = !backend.connected ? "Connect to run it" : ran ? "Run it again" : "Run it";
@@ -61,7 +46,7 @@ class TryCode extends HTMLElement {
         out.textContent = result.output || "(no output)";
         out.classList.toggle("bad", !result.ok);
       } catch (error) { out.textContent = error.message; out.classList.add("bad"); }
-      ran = true; label.hidden = true; out.hidden = false; button.disabled = false;
+      ran = true; label.hidden = out.hidden = false; button.disabled = false;
       this.refresh();
     };
   }
@@ -111,39 +96,98 @@ class FromDocs extends HTMLElement {
 
 // --- pages ---
 
-function drawMenu(current) {
-  let n = 0;
-  menu.innerHTML = CHAPTERS.map((c) => (Array.isArray(c)
-    ? `<a href="#${c[0]}" class="${read.has(c[0]) ? "read" : ""}" ${c[0] === current ? 'aria-current="page"' : ""}><span>${n++}</span><span>${c[1]}</span></a>`
-    : `<h2>${c}</h2>`)).join("");
+let current;
+const place = () => { const [id, section] = location.hash.slice(1).split("/"); return { id: PAGES.some((p) => p.id === id) ? id : "welcome", section }; };
+
+function drawMenu() {
+  const read = readLessons();
+  let part;
+  menu.innerHTML = `<div class="menu-list">${GROUPS.map((g) => {
+    const done = g.items.filter((p) => read.has(p.id)).length, here = g.items.some((p) => p.id === current);
+    const head = g.part && g.part !== part ? `<p class="menu-part">${g.part}</p>` : "";
+    part = g.part;
+    return `${head}<details ${here || menu.querySelector(`details[data-group="${g.title}"]`)?.open ? "open" : ""} data-group="${g.title}"><summary>${icon("Down", 16)}<b>${g.title}</b><small aria-label="${done} of ${g.items.length} done">${done}/${g.items.length}</small></summary>${g.items.map((p) => `
+      <a href="#${p.id}" ${p.id === current ? 'aria-current="page"' : ""}><span>${p.name}</span>${read.has(p.id) ? `<span class="done">${icon("Check", 16)}<span class="sr">done</span></span>` : ""}</a>`).join("")}</details>`;
+  }).join("")}</div>
+  <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
 }
 
-async function show() {
-  const id = PAGES.some(([p]) => p === location.hash.slice(1)) ? location.hash.slice(1) : "welcome";
-  const i = PAGES.findIndex(([p]) => p === id);
-  menu.classList.remove("open"); menuButton.setAttribute("aria-expanded", "false");
-  drawMenu(id);
-  const response = await fetch(`chapters/${id}.html`, { cache: "no-cache" });
-  const html = response.ok ? await response.text() : `<h1>${PAGES[i][1]}</h1><p class="lead">This chapter is being written right now. The page will update by itself when it is ready.</p>`;
-  if (id !== (location.hash.slice(1) || "welcome") && location.hash) return;
-  page.innerHTML = html + `<nav class="next" aria-label="Next chapter">${i ? `<a class="button" href="#${PAGES[i - 1][0]}">Back: ${PAGES[i - 1][1]}</a>` : "<span></span>"}${PAGES[i + 1] ? `<a class="button main" href="#${PAGES[i + 1][0]}">Next: ${PAGES[i + 1][1]}</a>` : ""}</nav>`;
-  page.querySelectorAll("pre[data-py]").forEach((pre) => { pre.className = "code"; pre.tabIndex = 0; pre.innerHTML = python(pre.textContent.trim()); });
-  page.querySelectorAll('.links a, main a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
-  document.title = `${PAGES[i][1]} · Dragon Adoption Agency`;
-  const place = JSON.parse(sessionStorage.getItem("place") || "null");
+/** "Lesson 2 of 4", how long it takes, and which version it was checked with. */
+function facts(info) {
+  const minutes = Math.max(2, Math.round(page.textContent.split(/\s+/).length / 200)), { group } = info;
+  const version = group.guide && live.course.versions?.[group.guide];
+  const date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return `<p class="facts"><span>${group.title}${group.items.length > 1 ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span><span>${minutes} min</span>${version ? `<span>Checked with version ${version} on ${date}</span>` : ""}</p>`;
+}
+
+function contents(id) {
+  const heads = [...page.querySelectorAll("h2")].filter((h) => !h.closest("agency-demo, .chooser"));
+  heads.forEach((h) => (h.id = slug(h.textContent)));
+  if (heads.length < 3) return;
+  const nav = document.createElement("nav");
+  nav.className = "contents"; nav.ariaLabel = "On this page";
+  nav.innerHTML = `<b>On this page</b>${heads.map((h) => `<a href="#${id}/${h.id}">${esc(h.textContent)}</a>`).join("")}`;
+  page.prepend(nav);
+}
+
+const jump = (section) => { const target = section && page.querySelector(`[id="${CSS.escape(section)}"]`); target?.scrollIntoView(); return !!target; };
+
+async function show({ again = false } = {}) {
+  const { id, section } = place(), i = PAGES.findIndex((p) => p.id === id), first = !current;
+  closeMenu();
+  if (id === current && !again) { if (!jump(section)) scrollTo(0, 0); return; }
+  const response = await fetch(`chapters/${id}.html`, { cache: "no-cache" }).catch(() => ({ ok: false }));
+  const html = response.ok ? await response.text() : `<h1>${PAGES[i].name}</h1><p class="lead">This page couldn’t be loaded. Check your connection, then reload.</p>`;
+  if (id !== place().id) return; // you have already gone somewhere else
+  current = id;
+  drawMenu();
+  const link = (p, side) => (p ? `<a class="next-link ${side}" href="#${p.id}"><small>${side === "back" ? "Back" : "Next"}</small>${p.name}</a>` : "<span></span>");
+  page.className = PAGES[i].group.part ? "story" : "guide";
+  page.innerHTML = html + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
+  if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
+  contents(id);
+  page.querySelectorAll("pre[data-py]").forEach((pre, n) => {
+    const box = document.createElement("div");
+    box.className = "codebox";
+    pre.replaceWith(box);
+    pre.className = "code"; pre.tabIndex = 0; pre.setAttribute("role", "region"); pre.ariaLabel = `Code ${n + 1}`; pre.innerHTML = python(pre.textContent.trim());
+    box.innerHTML = COPY; box.prepend(pre);
+  });
+  [...page.querySelectorAll(".table")].forEach((box, n) => { if (!box.closest("agency-demo")) { box.tabIndex = 0; box.setAttribute("role", "region"); box.ariaLabel = `Table ${n + 1}`; } });
+  page.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
+  document.title = id === "welcome" ? "AI Frameworks" : `${PAGES[i].name} · AI Frameworks`;
+  const before = JSON.parse(sessionStorage.getItem("place") || "null");
   sessionStorage.removeItem("place");
-  scrollTo(0, place?.id === id ? place.y : 0);
-  page.querySelector(".next .main")?.addEventListener("click", () => { read.add(id); localStorage.setItem("chapters-read", JSON.stringify([...read])); });
-  page.dataset.chapter = id;
+  if (before?.id === id) scrollTo(0, before.y);
+  else if (!jump(section)) scrollTo(0, 0);
+  if (!first) page.focus({ preventScroll: true });
+  page.querySelector(".next .on")?.addEventListener("click", () => saveLessons(readLessons().add(id)));
+  if (!PAGES[i + 1]) saveLessons(readLessons().add(id));
 }
 
-menuButton.onclick = () => menuButton.setAttribute("aria-expanded", menu.classList.toggle("open"));
-addEventListener("hashchange", show);
+function closeMenu(back) {
+  if (!document.body.classList.contains("menu-open")) return;
+  document.body.classList.remove("menu-open");
+  menuButton.setAttribute("aria-expanded", "false");
+  if (back) menuButton.focus();
+}
+menuButton.onclick = () => {
+  if (document.body.classList.contains("menu-open")) return closeMenu();
+  document.body.classList.add("menu-open");
+  menuButton.setAttribute("aria-expanded", "true");
+  menu.querySelector("[aria-current]")?.focus();
+};
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeMenu(true); });
+addEventListener("click", (e) => { if (e.target === document.querySelector(".frame")) closeMenu(); });
+addEventListener("hashchange", () => { if (location.hash !== "#page") show(); });
+document.querySelector(".skip").onclick = (e) => { e.preventDefault(); page.focus(); };
+addEventListener("progress", drawMenu);
+setUpShell({ step(by) { const next = PAGES[PAGES.findIndex((p) => p.id === current) + by]; if (next) location.hash = next.id; } });
 
 // --- content first, then a backend if there is one ---
 
 const content = (name) => fetch(`data/${name}.json`, { cache: "no-cache" }).then((r) => r.json());
-const keepPlace = () => sessionStorage.setItem("place", JSON.stringify({ id: page.dataset.chapter, y: scrollY }));
+const keepPlace = () => sessionStorage.setItem("place", JSON.stringify({ id: current, y: scrollY }));
 const [shipped, snippets] = await Promise.all([content("course"), content("snippets")]);
 live.course = shipped;
 live.snippets = snippets;
@@ -163,7 +207,7 @@ findBackend({
     if (JSON.stringify(course.architectures) === JSON.stringify(live.course.architectures)) return;
     live.course = course;
     keepPlace();
-    await show();
+    await show({ again: true });
   },
   onNewVersion() { keepPlace(); location.reload(); }, // you saved a file
 });

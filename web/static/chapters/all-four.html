@@ -1,5 +1,5 @@
-<h1>The whole agency</h1>
-<p class="lead">Every light in the building is on. The clerk investigates, the specialist writes, the map leads the way, and the logbook remembers.</p>
+<h1>All four together</h1>
+<p class="lead">All four frameworks work on one case. Each has one job, and each problem from the first day now has an answer.</p>
 <p class="verdict">Verdict: it works, and each part has a clear job. Most projects should stop at two or three.</p>
 
 <agency-demo arch="pcgt" applicant="milo" switches="bad_form flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
@@ -8,7 +8,7 @@
 <ol>
   <li>Switch on the <b>bad form</b>, the <b>registry timeout</b> and the <b>power cut after shipping</b>.</li>
   <li>Open Milo’s case. While it is investigating, cut the power yourself, and turn it on again.</li>
-  <li>When the boss is asked, cut the power, answer in the dark, and turn it on.</li>
+  <li>When the boss is asked, cut the power, answer while it is dark, and turn it on.</li>
   <li>The office dies again right after shipping. Turn it on one last time.</li>
 </ol>
 <p>Milo gets one dragon and one letter. Read the log from the top and name the framework that solved each problem.</p>
@@ -54,11 +54,11 @@ worker.py      # connects everything and registers the plugins
   <li>A Temporal server, Workers, and rules about deterministic code to teach to the team.</li>
   <li>Four places to look when something is odd.</li>
 </ul>
-<p>Pay it when each layer solves a problem you really have. If you cannot say which bad day a framework is for, leave it out.</p>
+<p>Pay it when each layer solves a problem you really have. If you cannot say which problem a framework solves for you, leave it out.</p>
 
-<quick-check><p>You remove LangGraph from this building. What do you lose?</p>
+<quick-check><p>You remove LangGraph from this office. What do you lose?</p>
 <ul><li>Crash recovery</li><li>Validated forms</li><li right>The explicit graph. Routing moves into Workflow code</li></ul>
-<div>Recovery is Temporal’s job and validation is Pydantic AI’s. That version is the previous chapter.</div></quick-check>
+<div>Recovery is Temporal’s job and validation is Pydantic AI’s. That version is the chapter with Pydantic AI, LangChain and Temporal.</div></quick-check>
 
 <h2>Official docs</h2>
 <ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">LangChain: middleware</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: Graph API</a></li></ul>

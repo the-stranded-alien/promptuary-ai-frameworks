@@ -1,8 +1,14 @@
 <h1>LangChain + LangGraph + Temporal</h1>
-<p class="lead">The same building with the partner agency’s specialist at the desk. If your team already uses LangChain, this is the durable version of what you have.</p>
+<p class="lead">The same office with LangChain as the agent. If your team already uses LangChain, this is the version that survives a power cut.</p>
 <p class="verdict">Verdict: a good choice for LangChain teams. Use design A unless repeating the agent is expensive.</p>
 
 <agency-demo arch="cgt" applicant="milo" switches="fine_grained bad_form crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Try it</h2>
+<ol>
+  <li><b>Open Milo’s case with design B off</b>, and cut the power after two checks. The agent starts again.</li>
+  <li><b>Switch design B on</b> and do the same. Only the unfinished step is repeated.</li>
+</ol>
 
 <h2>Who does what</h2>
 <layer-stack layers="temporal langgraph langchain"></layer-stack>
@@ -31,11 +37,11 @@ plugin = LangGraphPlugin(graphs={"adoption": outer, "specialist": inner})
 answer = await graph("specialist").compile().ainvoke({"messages": [...]}, context=case)
 </pre>
 <p>Switch design B on in the demo and look for <code>specialist.model</code> and <code>specialist.tools</code> in the Event History.</p>
-<div class="remember"><p><b>This is experimental.</b> It passes the course’s crash tests, but it reaches into parts of LangChain and LangGraph that I could not find documented. An upgrade may break it.</p></div>
+<div class="remember"><p><b>This is experimental.</b> It passes the course’s crash tests, but it reaches into parts of LangChain and LangGraph that we could not find in the documentation. An upgrade may break it.</p></div>
 
 <h2>Compared with the Pydantic AI version</h2>
 <div class="table"><table>
-  <tr><th></th><th class="p">With Pydantic AI</th><th class="c">With LangChain</th></tr>
+  <tr><th>Feature</th><th class="p">With Pydantic AI</th><th class="c">With LangChain</th></tr>
   <tr><td>One entry per agent run</td><td>Yes</td><td>Yes</td></tr>
   <tr><td>One entry per step</td><td>Documented capability, for agents in a Workflow</td><td>Experimental, as above</td></tr>
   <tr><td>Rules around the loop</td><td>Capabilities</td><td>Large set of middleware</td></tr>

@@ -1,5 +1,5 @@
 <h1>Pydantic AI + LangGraph + Temporal</h1>
-<p class="lead">Clerk, map and logbook. Each has one job. The interesting decision is where the clerk’s desk stands.</p>
+<p class="lead">Pydantic AI does the checks, LangGraph chooses the steps, and Temporal remembers. The question is how much Temporal should write down.</p>
 <p class="verdict">Verdict: the main pattern for a long process with real branches and typed agents. Too much for a simple one.</p>
 
 <agency-demo arch="pgt" applicant="milo" switches="fine_grained bad_form crash_after_shipping idempotent_shipping"></agency-demo>
@@ -29,7 +29,7 @@ g.add_node("investigate", investigate, metadata={"execute_in": "workflow"})
   <li>Compare the two in the <b>Event History</b> tab.</li>
 </ol>
 <div class="table"><table>
-  <tr><th></th><th>Design A</th><th>Design B</th></tr>
+  <tr><th>Difference</th><th>Design A</th><th>Design B</th></tr>
   <tr><td>Repeated after a crash</td><td>The whole agent run</td><td>One request or tool call</td></tr>
   <tr><td>What the history shows</td><td>One entry per node</td><td>Every step of the agent</td></tr>
   <tr><td>Rules for the node’s own code</td><td>None: it is an Activity</td><td>Must be deterministic</td></tr>
@@ -48,7 +48,7 @@ worker = Worker(
     plugins=[LangGraphPlugin(graphs={"adoption": build_graph()})],
 )
 </pre>
-<p>I found no official page describing design B. The course’s tests run both designs through normal cases and through a killed process, with the package versions this project uses. Run <code>pytest</code> again when you upgrade.</p>
+<p>We found no official page that describes design B. The course’s tests run both designs through normal cases and through a killed process, with the package versions this project uses. Run <code>pytest</code> again when you upgrade.</p>
 
 <h2>One owner for each job</h2>
 <p>With three frameworks, most trouble comes from two of them doing the same thing.</p>

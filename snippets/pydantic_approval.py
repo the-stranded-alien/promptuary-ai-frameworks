@@ -3,18 +3,18 @@ from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
 from agency.practice import call, pretend_model
 
 agent = Agent(
-    pretend_model(call("ship_dragon", to="Milo"), "The dragon is on its way to Milo."),
+    pretend_model(call("refund_order", order="A17"), "Order A17 has been refunded."),
     output_type=[str, DeferredToolRequests],  # the run may end with a question for you
 )
 
 
 @agent.tool_plain(requires_approval=True)
-def ship_dragon(to: str) -> str:
-    print(f"  (shipping a dragon to {to})")
-    return "shipped"
+def refund_order(order: str) -> str:
+    print(f"  (refunding order {order})")
+    return "refunded"
 
 
-first = agent.run_sync("Send Milo a dragon")
+first = agent.run_sync("Refund order A17")
 request = first.output.approvals[0]
 print("Needs approval:", request.tool_name, request.args)
 

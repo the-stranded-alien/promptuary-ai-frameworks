@@ -1,0 +1,45 @@
+<h1>Typed output</h1>
+<p class="lead">This is the main reason to choose Pydantic AI. You name a type, and you get a valid object of that type or an exception. Nothing in between reaches your code.</p>
+
+<h2>Ask for a type</h2>
+<try-code name="pydantic_output" heading="Two mistakes, then a correct review"></try-code>
+<p>There were two layers of checking:</p>
+<ol>
+  <li><b>The type.</b> <code>stars</code> must be a whole number from 0 to 5. Pydantic checks this.</li>
+  <li><b>Your own rule.</b> The <code>output_validator</code> checks what a type cannot express. It can be async, and it can read <code>ctx.deps</code>, for example to look something up in a database.</li>
+</ol>
+<p>Each mistake goes back to the model as a message, and the model tries again. After the last retry the run ends with an exception. By default there is only one retry, so set <code>retries=</code> if your rules are strict.</p>
+<p>Field descriptions are sent to the model too. <code>Field(description="0 is awful, 5 is wonderful")</code> often helps more than another sentence in the instructions.</p>
+
+<h2>More than one possible answer</h2>
+<p>Often “I cannot do this yet” is a valid answer. Say so in the type. Otherwise the model has to invent the missing values.</p>
+<try-code name="pydantic_choices" heading="Refund, or ask a question"></try-code>
+
+<h2>What output_type accepts</h2>
+<div class="table"><table>
+  <tr><th>You pass</th><th>You get</th></tr>
+  <tr><td>Nothing</td><td>Text</td></tr>
+  <tr><td>A Pydantic model, dataclass or <code>TypedDict</code></td><td>An object of that type</td></tr>
+  <tr><td><code>bool</code>, <code>int</code>, <code>list[str]</code> and similar</td><td>That value</td></tr>
+  <tr><td>A list of types</td><td>One of them</td></tr>
+  <tr><td>A function</td><td>What the function returns. The model fills in its arguments, and the run ends there</td></tr>
+</table></div>
+
+<h2>How the shape is requested</h2>
+<div class="table"><table>
+  <tr><th>Mode</th><th>How it works</th><th>Choose it when</th></tr>
+  <tr><td><code>ToolOutput</code></td><td>The type is offered as a tool to call</td><td>You have no reason to change it. This is the usual default</td></tr>
+  <tr><td><code>NativeOutput</code></td><td>The provider’s own structured output</td><td>Your model supports it well</td></tr>
+  <tr><td><code>PromptedOutput</code></td><td>The schema is written into the instructions</td><td>The model supports neither of the others</td></tr>
+</table></div>
+
+<h2>Show the answer as it arrives</h2>
+<try-code name="pydantic_stream" heading="Stream text"></try-code>
+<p>With a typed output you can stream partial objects using <code>result.stream_output()</code>. Treat a partial object as a preview. It is only checked completely at the end.</p>
+
+<quick-check><p>A valid object can still be wrong. Which mistake can types not catch?</p>
+<ul><li>A number that arrives as a word</li><li>A missing field</li><li right>Five stars for a review that was clearly unhappy</li></ul>
+<div>Types check shape, not truth. For truth you need evaluations with a real model, which the next lesson introduces.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Streaming and iterating</a></li></ul>
