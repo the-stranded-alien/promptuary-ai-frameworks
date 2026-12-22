@@ -13,6 +13,19 @@
 <h2>Who does what</h2>
 <layer-stack layers="langgraph pydantic_ai langchain"><i for="langgraph">Moves the case from one agent to the next.</i><i for="pydantic_ai">Investigates. Its typed form decides the route.</i><i for="langchain">Writes the letter. Middleware removes the email address first.</i></layer-stack>
 
+<h3>Milo’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> starts the case.</li>
+  <li><span class="tag p">Pydantic AI</span> investigates, and returns a checked form.</li>
+  <li><span class="tag g">LangGraph</span> stores the facts, and asks for a second look.</li>
+  <li><span class="tag p">Pydantic AI</span> looks again.</li>
+  <li><span class="tag g">LangGraph</span> saves the case, and waits for the boss.</li>
+  <li><span class="tag you">You</span> are the boss, and answer.</li>
+  <li><span class="tag g">LangGraph</span> ships the dragon, and passes on the decision. Not the conversation.</li>
+  <li><span class="tag c">LangChain</span> writes the letter from these facts.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a>, <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a></p>
+
 <h2>How you code it</h2>
 <p>Look at the first code tab. It has almost no new code: one node comes from the Pydantic AI chapter and one from the LangChain chapter. That is the benefit of plain state between them.</p>
 <pre data-py>

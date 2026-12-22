@@ -9,8 +9,18 @@
   <tr><td><b>Worker</b></td><td>Your program. It asks the server for work and runs your Workflows and Activities</td></tr>
   <tr><td><b>Temporal server</b></td><td>Keeps the history of each Workflow and hands out work. It <b>never</b> runs your code</td></tr>
 </table></div>
+<step-diagram name="who-runs" heading="From a click to a finished step"></step-diagram>
 <try-code name="temporal_hello" heading="All four parts"></try-code>
+<p>Find the four parts in the code:</p>
+<ol class="flow">
+  <li><b><code>@activity.defn</code></b> marks <code>find_total</code> as an Activity: ordinary code that may fail.</li>
+  <li><b><code>@workflow.defn</code></b> marks the class <code>Refund</code> as a Workflow. The method with <code>@workflow.run</code> is the plan.</li>
+  <li><b><code>Worker(...)</code></b> says: this program can do these Workflows and these Activities, from the queue <code>hello</code>.</li>
+  <li><b><code>client.start_workflow(...)</code></b> asks the server to begin. It does not run anything itself.</li>
+</ol>
+<p>The numbered lines in the output are the diary: eleven events for one tiny job.</p>
 <p>Your web server is a <b>client</b>: it asks Temporal to start a Workflow and can return at once. The Worker picks up the job through a <b>task queue</b>, which is just a name both sides use.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/workflows">Workflows</a>, <a href="https://docs.temporal.io/activities">Activities</a>, <a href="https://docs.temporal.io/workers">Workers</a>, <a href="https://docs.temporal.io/task-queue">Task queues</a>, <a href="https://learn.temporal.io/getting_started/python/hello_world_in_python/">First steps in Python</a></p>
 
 <h2>How it remembers</h2>
 <p>Temporal does not save your program’s memory. It saves a list of <b>events</b>: this Activity was started, this one returned 20. That list is the <b>Event History</b>.</p>
@@ -22,6 +32,8 @@
   <li>Soon the code reaches the point where it stopped, and continues.</li>
 </ol>
 <p>This is called <b>replay</b>. All your local variables come back, because the same code ran with the same results.</p>
+<step-diagram name="replay" heading="Replay, line by line"></step-diagram>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a>, <a href="https://docs.temporal.io/workflow-execution">Workflow Execution</a></p>
 
 <h2>The one strict rule</h2>
 <p>Replay only works if the code makes the same decisions again. So Workflow code must be <b>deterministic</b>.</p>
@@ -35,10 +47,20 @@
 <try-code name="temporal_replay" heading="What happens if you break the rule"></try-code>
 <p>Python Workflows run in a sandbox that catches many of these mistakes early. This example turns it off to show the failure.</p>
 <p>Activities have no such rule. They are ordinary Python.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/best-practices/python-sdk-sandbox">The Python sandbox</a>, <a href="https://docs.temporal.io/develop/python/workflows/basics">Workflow basics in Python</a></p>
 
 <h2>What to put in an Activity</h2>
 <p>An Activity is the unit that is retried. Make it big enough to be useful, and small enough that repeating it is cheap. “Read the order” and “take the payment” are two Activities. If they were one, a failed payment would read the order again.</p>
 <p>Arguments and results are stored in the history. Pass IDs, not large files.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/activities/basics">Activity basics in Python</a>, <a href="https://docs.temporal.io/activity-definition">What is an Activity?</a></p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>A model call in Workflow code.</b> It uses the network, and its answer differs each time. Put it into an Activity.</li>
+  <li><b>Two names for one queue.</b> If the client says <code>refund</code> and the Worker <code>refunds</code>, the Workflow waits for ever, without an error.</li>
+  <li><b>Forgetting to register.</b> Every Workflow and Activity must be in the lists of the Worker.</li>
+  <li><b>One huge Activity.</b> Then every retry repeats everything.</li>
+</ul>
 
 <quick-check><p>A Worker dies after an Activity has finished. What does the next Worker do?</p>
 <ul><li>Runs the Activity again</li><li right>Runs the Workflow code again, and uses the recorded result</li><li>Loads a copy of the old memory</li></ul>

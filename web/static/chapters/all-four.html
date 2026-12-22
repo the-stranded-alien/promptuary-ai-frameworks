@@ -26,16 +26,20 @@
 </table></div>
 
 <h2>One case, step by step</h2>
-<ol>
-  <li>The website starts a <b>Temporal</b> Workflow named after the case ID.</li>
-  <li>The Workflow compiles the <b>LangGraph</b> graph and starts it.</li>
-  <li>The <code>investigate</code> node runs in the Workflow and calls the <b>Pydantic AI</b> agent. Each model request and tool call goes out as an Activity.</li>
-  <li>The typed form becomes plain graph state, and an edge picks the next node.</li>
-  <li><code>interrupt()</code> pauses the graph. The Workflow waits for a Signal, and no process has to stay awake.</li>
-  <li>Your answer arrives as a Signal, and the Workflow resumes the graph with it.</li>
-  <li><code>ship</code> runs as an Activity, with the case ID as its key.</li>
-  <li><code>write_letter</code> runs the <b>LangChain</b> agent in one Activity.</li>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts a Workflow named after the case ID.</li>
+  <li><span class="tag g">LangGraph</span> is started by the Workflow, and chooses the box <code>investigate</code>.</li>
+  <li><span class="tag p">Pydantic AI</span> runs its loop, and asks for the model and for tools.</li>
+  <li><span class="tag t">Temporal</span> runs each of these requests as an Activity, and records it.</li>
+  <li><span class="tag p">Pydantic AI</span> returns a checked form.</li>
+  <li><span class="tag g">LangGraph</span> stores it as plain data, and an arrow leads to the boss. <code>interrupt()</code> pauses the graph.</li>
+  <li><span class="tag t">Temporal</span> waits for a Signal. No process has to stay awake.</li>
+  <li><span class="tag you">You</span> are the boss, and answer.</li>
+  <li><span class="tag g">LangGraph</span> is resumed with your answer, and chooses <code>ship</code>.</li>
+  <li><span class="tag t">Temporal</span> runs <code>ship</code> as an Activity, with the case ID as its key.</li>
+  <li><span class="tag c">LangChain</span> writes the letter in one Activity, without the email address.</li>
 </ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a>, <a href="https://docs.temporal.io/develop/python/integrations/langgraph">LangGraph integration</a>, <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: middleware</a></p>
 
 <h2>How the code is organised</h2>
 <pre data-py>

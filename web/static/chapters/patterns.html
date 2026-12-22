@@ -1,0 +1,53 @@
+<h1>Six shapes of AI work</h1>
+<p class="lead">Almost every AI feature is built from six simple shapes. Learn to see them, and you will know what to build before you choose a framework. Press Play in each drawing, or walk through it at your own speed.</p>
+<p>In all six, <b>your code</b> decides the order of the steps, even when a model chooses the path or the parts. Only inside a full <a href="#agent-basics">agent</a> does the model decide. The more you leave to the model, the more flexible the feature is, and the harder it is to predict, test and pay for.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a>, <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: multi-agent applications</a>, <a href="https://docs.temporal.io/design-patterns">Temporal: design patterns</a></p>
+
+<h2>1. A chain</h2>
+<step-diagram name="pattern-chain" heading="One step after another"></step-diagram>
+<p><b>Use it</b> when you can write down the steps in advance. <b>Example:</b> read a review, take out the facts, translate them.</p>
+<p><b>Build it with</b> an ordinary function that calls two small agents. If the chain takes long or must not be lost, make it a <a href="#temporal-basics">Temporal Workflow</a>.</p>
+
+<h2>2. A route</h2>
+<step-diagram name="pattern-route" heading="First sort, then handle"></step-diagram>
+<p><b>Use it</b> when your messages are of different kinds. One prompt for everything gets long, and every improvement for one kind damages another.</p>
+<p><b>Build it with</b> a typed answer, such as <code>Literal["refund", "question", "complaint"]</code>, and then an <code>if</code>. In LangGraph it is a <a href="#langgraph-state">conditional edge</a>.</p>
+
+<h2>3. Side by side</h2>
+<step-diagram name="pattern-parallel" heading="Three checks at once"></step-diagram>
+<p><b>Use it</b> when the parts do not need each other’s results. You save time, not money.</p>
+<live-chart name="parallel" heading="How much time do you save?"></live-chart>
+<p><b>Build it with</b> <code>asyncio.gather</code>, with <a href="#langgraph-control">parallel nodes</a> in LangGraph, or with <a href="#temporal-messages">parallel Activities</a> in Temporal.</p>
+
+<h2>4. A planner and workers</h2>
+<step-diagram name="pattern-boss" heading="The parts are not known in advance"></step-diagram>
+<p><b>Use it</b> when each task needs a different number of parts. This is the difference from shape 3: there, you know the parts. Here, a model decides them.</p>
+<p><b>Build it with</b> <a href="#langgraph-control"><code>Send</code></a> in LangGraph, <a href="#temporal-messages">child Workflows</a> in Temporal, or <a href="#pydantic-production">agents that call agents</a>.</p>
+
+<h2>5. A writer and a critic</h2>
+<step-diagram name="pattern-critic" heading="Write, judge, improve"></step-diagram>
+<p><b>Use it</b> when a second look clearly improves the result, and you can list what “good” means. If a rule in code can judge, use code: it is free, and it never gets tired.</p>
+<p><b>Build it with</b> a <a href="#langgraph-control">loop</a> in LangGraph. If the judge is code, an <a href="#pydantic-output"><code>output_validator</code></a> in Pydantic AI is enough.</p>
+
+<h2>6. A person decides</h2>
+<step-diagram name="pattern-person" heading="Prepare, ask, act"></step-diagram>
+<p><b>Use it</b> before anything that costs money, cannot be undone, or that you would not let a new colleague do alone on the first day.</p>
+<p><b>Build it with</b> <a href="#langgraph-persistence"><code>interrupt()</code></a>, a <a href="#temporal-messages">Temporal Signal</a>, or tools that need approval in <a href="#pydantic-tools">Pydantic AI</a> and <a href="#langchain-memory">LangChain</a>.</p>
+
+<h2>Choose a shape</h2>
+<div class="table"><table>
+  <tr><th>Ask yourself</th><th>If yes</th></tr>
+  <tr><td>Can ordinary code do it?</td><td>Then no model at all</td></tr>
+  <tr><td>Is one model call enough?</td><td>One call, with a typed answer</td></tr>
+  <tr><td>Are the steps always the same?</td><td>A chain. Side by side, if they do not depend on each other</td></tr>
+  <tr><td>Are there clear kinds of input?</td><td>A route</td></tr>
+  <tr><td>Does the number of parts change each time?</td><td>A planner and workers</td></tr>
+  <tr><td>Can you say what “good” means?</td><td>A writer and a critic</td></tr>
+  <tr><td>Is it impossible to know the next step in advance?</td><td>An agent, with limits</td></tr>
+  <tr><td>Would a mistake hurt someone?</td><td>Add a person to any of these</td></tr>
+</table></div>
+<p>Shapes can be combined. A route can lead to a chain, and one step of the chain can be an agent. The refund example in this course is a chain with one agent, one route and one person.</p>
+
+<quick-check><p>Emails arrive in four kinds, and each kind has fixed rules. What do you build first?</p>
+<ul><li>An agent with forty tools</li><li right>A route: one small call that sorts, then four simple paths</li><li>A writer and a critic</li></ul>
+<div>You know the paths, so your code can own them. The model only has to answer one easy question.</div></quick-check>

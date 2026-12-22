@@ -13,6 +13,17 @@
 <h2>Who does what</h2>
 <layer-stack layers="temporal langchain"><i for="temporal">Runs the business steps. Sees each agent run as a single Activity.</i><i for="langchain">Runs its whole loop inside that Activity. Knows nothing about Temporal.</i></layer-stack>
 
+<h3>Greta’s case, with a power cut, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow, and then the Activity for the whole visit.</li>
+  <li><span class="tag c">LangChain</span> runs its loop: two checks are done.</li>
+  <li><span class="tag you">You</span> cut the power, and turn it on again.</li>
+  <li><span class="tag t">Temporal</span> waits for the timeout, then starts the same Activity again.</li>
+  <li><span class="tag c">LangChain</span> begins from the first check. Its earlier work was never written down.</li>
+  <li><span class="tag t">Temporal</span> records the finished form, ships the dragon, and writes the letter.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/activities/basics">Activities in Python</a>, <a href="https://docs.temporal.io/develop/python/activities/timeouts">Timeouts</a></p>
+
 <h2>How you code it</h2>
 <pre data-py>
 @activity.defn

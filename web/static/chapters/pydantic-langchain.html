@@ -13,6 +13,16 @@
 <h2>Who does what</h2>
 <layer-stack layers="pydantic_ai langchain"><i for="pydantic_ai">Runs the agent loop and checks the form. In charge.</i><i for="langchain">Supplies one tool, <code>search_registry</code>. No loop of its own.</i></layer-stack>
 
+<h3>Greta’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag p">Pydantic AI</span> starts the investigation and asks the model what to do first.</li>
+  <li><span class="tag p">Pydantic AI</span> runs its own tools: the home, the references.</li>
+  <li><span class="tag c">LangChain</span> supplies <code>search_registry</code>, checks its arguments and runs it.</li>
+  <li><span class="tag p">Pydantic AI</span> gives the result to the model, and asks for the form.</li>
+  <li><span class="tag p">Pydantic AI</span> checks the form. Only a correct one leaves the agent.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/tools-toolsets/third-party-tools/">Third-party tools</a></p>
+
 <h2>How you code it</h2>
 <p>Pydantic AI has an adapter. The tool’s name, description and argument schema come along.</p>
 <try-code name="combo_borrowed_tool" heading="Borrow a LangChain tool"></try-code>

@@ -3,6 +3,7 @@
 
 <h2>Loops, and nodes that choose the way</h2>
 <p>A node can return a <code>Command</code>. It changes the state <b>and</b> says where to go, in one step. An edge that leads back makes a loop.</p>
+<step-diagram name="write-check" heading="A loop with a way out"></step-diagram>
 <try-code name="langgraph_loop" heading="Write, check, write again"></try-code>
 <p>Give every loop its own exit, such as <code>tries &lt; 3</code>. <code>recursion_limit</code> is only a safety net. It counts super-steps, and reaching it raises <code>GraphRecursionError</code>.</p>
 <div class="table"><table>
@@ -12,11 +13,14 @@
   <tr><td><code>Command(goto=..., update=...)</code></td><td>The node that does the work also knows where to go</td></tr>
 </table></div>
 <p>Do not give one node both a <code>Command</code> and a normal edge. The <code>goto</code> does not cancel the edge, so both would run.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Command, and controlling the flow</a>, <a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Loops, with examples</a></p>
 
 <h2>A task for each item</h2>
 <p>You may not know in advance how many parallel tasks there will be. Return a list of <code>Send</code> objects. Each starts one copy of a node with its own input.</p>
+<step-diagram name="send" heading="One node, many copies"></step-diagram>
 <try-code name="langgraph_send" heading="Check every order at once"></try-code>
 <p>The results come back through a reducer, and the next node runs once, after all of them. To avoid overloading a service, set <code>max_concurrency</code> in the config.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Send</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workers and orchestrators</a></p>
 
 <h2>A graph inside a graph</h2>
 <try-code name="langgraph_subgraph" heading="Refunds as a graph of their own"></try-code>
@@ -26,9 +30,18 @@
   <tr><td>Are different</td><td>Call it in a node function, and translate both ways</td></tr>
 </table></div>
 <p>Subgraphs are useful when a part is used twice, or when another team owns it. If you only want shorter files, ordinary functions are simpler.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a></p>
 
 <h2>A graph as a picture</h2>
 <p><code>graph.get_graph().draw_mermaid()</code> returns the graph as Mermaid text, which many tools can draw. For nodes that return a <code>Command</code>, the <code>Literal</code> in the return type tells LangGraph which arrows to draw.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Drawing a graph</a></p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>A loop without an exit.</b> “Until it is good” is not an exit. “Until it is good, or three times” is.</li>
+  <li><b>Letting the model choose from everything.</b> Offer only the nodes that make sense at this point.</li>
+  <li><b>Too many tiny nodes.</b> If two things always happen together and are cheap to repeat, they are one node.</li>
+</ul>
 
 <quick-check><p>You must check 1 to 500 orders, each in its own task. What do you use?</p>
 <ul><li>500 nodes</li><li>A loop with a counter</li><li right>A list of <code>Send</code> objects</li></ul>

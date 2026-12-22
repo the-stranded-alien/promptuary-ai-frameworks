@@ -14,6 +14,19 @@
 <h2>Who does what</h2>
 <layer-stack layers="langgraph langchain"><i for="langgraph">Holds the case, chooses the next step, loops for a second look, waits for the boss.</i><i for="langchain">Runs the investigation, and writes the letter with the email address redacted.</i></layer-stack>
 
+<h3>Milo’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> starts the case and chooses the box <code>investigate</code>.</li>
+  <li><span class="tag c">LangChain</span> runs its loop: model, tools, model. It returns a typed form.</li>
+  <li><span class="tag g">LangGraph</span> reads the form. Not certain enough, so the arrow leads back.</li>
+  <li><span class="tag c">LangChain</span> looks a second time.</li>
+  <li><span class="tag g">LangGraph</span> sends the case to the boss, saves it, and stops.</li>
+  <li><span class="tag you">You</span> are the boss, and say yes.</li>
+  <li><span class="tag g">LangGraph</span> continues, and ships the dragon.</li>
+  <li><span class="tag c">LangChain</span> writes the letter. The email address is removed before the model sees it.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></p>
+
 <h2>How you code it</h2>
 <try-code name="combo_agent_as_node" heading="An agent as a node"></try-code>
 <p>There are two ways to connect them:</p>

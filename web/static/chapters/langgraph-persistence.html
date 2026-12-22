@@ -3,6 +3,7 @@
 
 <h2>Checkpoints and threads</h2>
 <p>A <b>checkpoint</b> is a snapshot of the state, and of which node comes next. A <b>thread</b> is a series of checkpoints with one name: one conversation, one order, one case.</p>
+<step-diagram name="graph-resume" heading="Saved, but not continued"></step-diagram>
 <try-code name="langgraph_resume" heading="Fail, fix, continue"></try-code>
 <p>The payment was not taken twice, because <code>take_payment</code> had finished and was saved.</p>
 <div class="table"><table>
@@ -19,19 +20,26 @@
   <tr><td><code>SqliteSaver</code></td><td>One computer</td></tr>
   <tr><td><code>PostgresSaver</code></td><td>Production</td></tr>
 </table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a></p>
 
 <h2>Pause for a person</h2>
+<step-diagram name="interrupt-twice" heading="Why the node starts again"></step-diagram>
 <try-code name="langgraph_interrupt" heading="interrupt() and resume"></try-code>
 <p>Look at the output: <b>“starts from the top” appears twice.</b> When you resume, LangGraph does not jump back to the paused line. It runs the whole node again, and this time <code>interrupt()</code> returns the answer.</p>
 <div class="remember"><p><b>Three rules for a node with <code>interrupt()</code>.</b> Do nothing before it that must not happen twice. Do not put it inside a bare <code>try/except</code>, because the pause is an exception. With several interrupts in one node, keep their order the same.</p></div>
 
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></p>
+
 <h2>Go back in time</h2>
+<step-diagram name="time-travel" heading="Another ending"></step-diagram>
 <try-code name="langgraph_time_travel" heading="Change the past"></try-code>
 <p>The old ending is still there. You have made a branch, not erased history. This is useful to find out why something happened, and to try another answer.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">Time travel</a></p>
 
 <h2>Remember across threads</h2>
 <p>A checkpointer knows one thread. For facts about a <b>person</b>, use a <b>store</b>. It keeps small documents under a namespace, and every thread can read them.</p>
 <try-code name="langgraph_store" heading="Two visits, one customer"></try-code>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/stores">Stores</a>, <a href="https://docs.langchain.com/oss/python/langgraph/add-memory">Memory</a></p>
 
 <h2>What a checkpointer does not do</h2>
 <ul>

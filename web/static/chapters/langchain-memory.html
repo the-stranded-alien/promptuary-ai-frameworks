@@ -3,6 +3,7 @@
 
 <h2>Remember a conversation</h2>
 <p>Give the agent a <b>checkpointer</b>, and a <code>thread_id</code> for each conversation. The state is saved after each step. Next time you send only the new message.</p>
+<step-diagram name="threads" heading="Two customers, one agent"></step-diagram>
 <try-code name="langchain_memory" heading="Two conversations"></try-code>
 <p><code>InMemorySaver</code> forgets everything when the program ends. Use a database for real users, such as <code>langgraph-checkpoint-postgres</code>.</p>
 <div class="table"><table>
@@ -10,6 +11,8 @@
   <tr><td>Short-term</td><td>One conversation</td><td>State, saved by a checkpointer</td></tr>
   <tr><td>Long-term</td><td>All conversations with one person</td><td>A store: <code>runtime.store</code></td></tr>
 </table></div>
+<p><b>What belongs in long-term memory?</b> Small facts that stay true: “prefers paperbacks”, “lives in Oslo”. Not whole conversations. And people should be able to see and delete what you keep about them.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/short-term-memory">Short-term memory</a>, <a href="https://docs.langchain.com/oss/python/langchain/long-term-memory">Long-term memory</a>, <a href="https://docs.langchain.com/oss/python/concepts/memory">Memory, the idea</a></p>
 
 <h2>Show progress</h2>
 <try-code name="langchain_stream" heading="One line for each step"></try-code>
@@ -19,15 +22,35 @@
   <tr><td><code>"messages"</code></td><td>The model’s text, piece by piece</td></tr>
   <tr><td><code>"custom"</code></td><td>Whatever your tools send, such as “page 3 of 10”</td></tr>
 </table></div>
+<p>A person who sees nothing for ten seconds thinks that the page is broken. A line such as “Looking in the help pages…” changes this, although nothing got faster.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/streaming">Streaming</a></p>
 
 <h2>Wait for a person</h2>
 <p><code>HumanInTheLoopMiddleware</code> pauses before the tools you name. The paused agent is saved, so the answer can come much later, even from another process.</p>
 <try-code name="langchain_approval" heading="Pause for approval, then resume"></try-code>
 <p>A person can approve, edit the arguments, or reject with a reason. You resume with the same <code>thread_id</code> and <code>Command(resume=...)</code>.</p>
+<p>Follow the order of events in the example:</p>
+<ol class="flow">
+  <li><b>The model asks</b> for a tool that is on your list.</li>
+  <li><b>The middleware stops the graph.</b> The tool has not run. <code>invoke</code> returns, with the question in <code>__interrupt__</code>.</li>
+  <li><b>The state is saved</b> under the thread’s name. Your program may end.</li>
+  <li><b>You show the question</b> to a person: which tool, which arguments.</li>
+  <li><b>You resume</b> with the decision. Only now does the tool run.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">Human in the loop</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts, the mechanism</a></p>
 
 <h2>Why this works: an agent is a graph</h2>
 <try-code name="langchain_is_a_graph" heading="What does create_agent return?"></try-code>
 <p>The loop is a graph with two nodes, <code>model</code> and <code>tools</code>. Middleware hooks become extra nodes. So everything in the <a href="#langgraph-state">LangGraph guide</a> about threads, checkpoints and streaming is also true for LangChain agents.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a>, <a href="https://docs.langchain.com/oss/python/concepts/products">How LangChain and LangGraph fit together</a></p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>One <code>thread_id</code> for everybody.</b> Then customers read each other’s conversations. Use a new one for each conversation, and check that it belongs to the person who asks.</li>
+  <li><b><code>InMemorySaver</code> on a real server.</b> Everything is gone after the next restart.</li>
+  <li><b>Sending the old messages again</b> although a checkpointer is there. They are then in the state twice.</li>
+  <li><b>Never shortening.</b> A thread can grow until it no longer fits. <code>SummarizationMiddleware</code> helps.</li>
+</ul>
 
 <quick-check><p>A customer returns the next day. What do you need to continue the conversation?</p>
 <ul><li>All earlier messages, sent again by you</li><li right>The same <code>thread_id</code>, and a checkpointer that saved to a database</li><li>The same Python process</li></ul>

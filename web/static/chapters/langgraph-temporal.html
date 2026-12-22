@@ -13,6 +13,21 @@
 <h2>Who does what</h2>
 <layer-stack layers="temporal langgraph"><i for="temporal">Runs each node as an Activity, records the result, retries, delivers the boss’s answer.</i><i for="langgraph">Decides which node comes next. Runs inside the Workflow.</i></layer-stack>
 
+<h3>Milo’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow, which starts the graph.</li>
+  <li><span class="tag g">LangGraph</span> says: the next box is <code>investigate</code>.</li>
+  <li><span class="tag t">Temporal</span> runs that box as an Activity, and records the result.</li>
+  <li><span class="tag g">LangGraph</span> reads it, and asks for a second look.</li>
+  <li><span class="tag t">Temporal</span> runs the box again. This is a new Activity.</li>
+  <li><span class="tag g">LangGraph</span> calls <code>interrupt()</code>: the boss must decide.</li>
+  <li><span class="tag t">Temporal</span> waits for a Signal.</li>
+  <li><span class="tag you">You</span> are the boss, and answer. The power may even be out.</li>
+  <li><span class="tag t">Temporal</span> hands your answer to the graph.</li>
+  <li><span class="tag g">LangGraph</span> goes on to shipping.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/integrations/langgraph">LangGraph integration</a>, <a href="https://docs.temporal.io/develop/python/workflows/message-passing">Message passing</a></p>
+
 <h2>How you code it</h2>
 <p>Temporal has an official plugin, <code>temporalio-langgraph</code>. The graph stays a graph. Each node says where it runs:</p>
 <pre data-py>

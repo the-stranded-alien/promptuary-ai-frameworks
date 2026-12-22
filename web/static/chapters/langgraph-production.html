@@ -10,12 +10,15 @@
   <tr><td><code>messages</code></td><td>Text from language models, piece by piece</td></tr>
   <tr><td><code>custom</code></td><td>Whatever your node sends</td></tr>
 </table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a></p>
 
 <h2>Retry a node</h2>
 <try-code name="langgraph_retry" heading="Third time lucky"></try-code>
+<step-diagram name="node-retry" heading="What a retry really repeats"></step-diagram>
 <p>What repeats is the <b>whole node</b>. If it makes three calls and the last one fails, all three are made again.</p>
 <p>By default, LangGraph retries connection problems and server errors, but not errors that look like a bug, such as <code>ValueError</code> or <code>TypeError</code>. Use <code>retry_on=</code> to choose your own.</p>
 <p>Nodes can also have a <code>timeout</code>, a <code>cache_policy</code> and an <code>error_handler</code>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a></p>
 
 <h2>The same power without a graph</h2>
 <p>The <b>Functional API</b> gives you checkpoints and <code>interrupt()</code> in ordinary Python. You write <code>if</code> and <code>while</code>. Calls marked <code>@task</code> are saved.</p>
@@ -29,6 +32,7 @@
   <tr><td>Time travel</td><td>To every super-step</td><td>Coarser: fewer checkpoints</td></tr>
   <tr><td>Good for</td><td>Many branches, parallel work</td><td>Mostly straight lines, existing code</td></tr>
 </table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API</a></p>
 
 <h2>Test it</h2>
 <ul>
@@ -37,6 +41,7 @@
   <li><b>The whole graph:</b> compile it with a new <code>InMemorySaver</code> for each test.</li>
   <li><b>From the middle:</b> <code>graph.update_state(config, values, as_node="read")</code> pretends that <code>read</code> has just finished.</li>
 </ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/test">Testing</a>, <a href="https://docs.langchain.com/oss/python/langgraph/application-structure">Project structure</a></p>
 
 <h2>Running it for real</h2>
 <p>A compiled graph is a Python object. You can call it from any web server, with Postgres for checkpoints. You then need your own way to find runs that stopped, and to continue them. The hosted <a href="https://docs.langchain.com/langsmith/deploy-overview">Agent Server</a> provides infrastructure for this, and so does Temporal, in the <a href="#temporal-basics">next guide</a>.</p>

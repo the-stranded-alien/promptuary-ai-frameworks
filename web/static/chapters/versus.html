@@ -82,11 +82,16 @@ await workflow.wait_condition(lambda: self.approved is not None)
   <li><span class="tag g">LangGraph</span> The last checkpoint is safe in the database. <b>And then nothing happens.</b> The job waits until some program calls <code>invoke(None, config)</code> for this thread. You have to write that program: it must find the jobs that stopped, and make sure that two servers do not continue the same one.</li>
   <li><span class="tag t">Temporal</span> The server notices that the step’s time is over, and gives it to another Worker. Nobody has to do anything.</li>
 </ol>
+<step-diagram name="crash-graph" heading="LangGraph alone: safe, but silent"></step-diagram>
+<step-diagram name="crash-temporal" heading="Temporal: the server notices"></step-diagram>
+
 <h3>What is repeated</h3>
 <ol class="trace">
   <li><span class="tag g">LangGraph</span> The whole node, from its first line. If the node called a model three times, all three calls are paid again.</li>
   <li><span class="tag t">Temporal</span> The one Activity that was not finished.</li>
 </ol>
+<live-chart name="crash" heading="What the crash costs"></live-chart>
+
 <h3>Side by side</h3>
 <div class="table"><table>
   <tr><th>Question</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>

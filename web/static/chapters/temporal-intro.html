@@ -25,6 +25,8 @@ def refund(order):
 <p>When your program comes back, it runs the function again from the top. But at each step it looks in the diary first. If the answer is there, it takes it from there. Within a moment it reaches the first empty line, and goes on with real work. This trick is called <b>replay</b>.</p>
 <p class="docs">Official docs: <a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a>, <a href="https://docs.temporal.io/temporal">what is Temporal?</a>, <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a></p>
 
+<step-diagram name="diary" heading="A crash in the middle of a refund"></step-diagram>
+
 <h2>Your function in Temporal</h2>
 <pre data-py>
 from datetime import timedelta

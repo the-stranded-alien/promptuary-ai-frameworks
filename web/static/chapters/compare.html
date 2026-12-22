@@ -1,22 +1,30 @@
 <h1>The same task, four ways</h1>
 <p class="lead">A customer writes: “Please refund order B99, it cost 900 euros.” Read the message. Refund up to 100 euros at once. Ask a manager about anything more.</p>
-<p>Watch what each version does well, and where it stops.</p>
+<p>Watch what each version does well, and where it stops. In all four, look for the same three things: <b>how the message is read</b>, <b>where 100 euros is checked</b>, and <b>what happens while the manager thinks</b>.</p>
 
 <h2>Pydantic AI</h2>
 <try-code name="compare_pydantic" heading="A checked answer, then an if"></try-code>
 <p><b>Strong:</b> the message becomes a checked <code>Refund</code> in a few lines. <b>Missing:</b> the program ends at “needs a manager”.</p>
+<p>Where are the three things? The model reads the message, and the class <code>Refund</code> makes sure of the result. The check is a plain <code>if</code>. Waiting does not exist: the program prints a line and stops.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Pydantic AI: output</a></p>
 
 <h2>LangChain</h2>
 <try-code name="compare_langchain" heading="The same, with two ready-made rules"></try-code>
 <p><b>Strong:</b> hiding email addresses and limiting calls took one line. <b>Missing:</b> the same thing, the wait for a manager.</p>
+<p>The answer is in <code>state["structured_response"]</code>. The rules stand in the list <code>middleware</code>, apart from your business code. LangChain could pause for a manager as well, with <code>HumanInTheLoopMiddleware</code> and a checkpointer.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: middleware</a>, <a href="https://docs.langchain.com/oss/python/langchain/structured-output">structured output</a></p>
 
 <h2>LangGraph</h2>
 <try-code name="compare_langgraph" heading="A process that can pause"></try-code>
 <p><b>Strong:</b> the pause is part of the process, and is saved. <b>Missing:</b> reading the message, which is an agent’s job. And if the program dies, someone must continue the thread.</p>
+<p>The check has become an <b>arrow</b>. The wait is one line, <code>interrupt(…)</code>. Between the two <code>invoke</code> calls, the program could have been closed.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph: interrupts</a>, <a href="https://docs.langchain.com/oss/python/langgraph/persistence">persistence</a></p>
 
 <h2>Temporal</h2>
 <try-code name="compare_temporal" heading="A process that cannot be forgotten"></try-code>
 <p><b>Strong:</b> it waits for days, survives crashes, and continues by itself. <b>Missing:</b> reading the message. And you need a server and a Worker.</p>
+<p>The check is an <code>if</code> again, and the wait is <code>wait_condition</code>. It reads like the plain version, but every <code>await</code> is a line in the diary.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/basics">Temporal: Workflows in Python</a>, <a href="https://docs.temporal.io/develop/python/workflows/message-passing">messages</a></p>
 
 <h2>Side by side</h2>
 <div class="table"><table>
@@ -32,6 +40,10 @@
   <tr><td>First thing to learn</td><td>Types and <code>deps</code></td><td>Middleware</td><td>State and reducers</td><td>Replay and determinism</td></tr>
 </table></div>
 
+<h2>The same crash</h2>
+<p>The table says “someone resumes the thread” and “continues by itself”. Here is what a crash costs when an agent has made many calls:</p>
+<live-chart name="crash" heading="Model calls you pay for after a crash"></live-chart>
+
 <h2>The same idea, four names</h2>
 <div class="table"><table>
   <tr><th>Idea</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
@@ -43,5 +55,5 @@
 </table></div>
 
 <h2>What this tells you</h2>
-<p>Nobody wins, because they do different jobs. The complete solution to this small task uses two of them: an agent to read the message, and something around it that can wait. The story shows how that looks.</p>
-<p><a class="button main" href="#story">Start the story</a></p>
+<p>Nobody wins, because they do different jobs. The complete solution to this small task uses two of them: an agent to read the message, and something around it that can wait. <a href="#together-two">Two together</a> explains who does what, and <a href="#project">Build it yourself</a> writes the complete program.</p>
+<div class="actions"><a class="button main" href="#versus">Next: four comparisons</a><a class="button" href="#project">Build it yourself</a></div>

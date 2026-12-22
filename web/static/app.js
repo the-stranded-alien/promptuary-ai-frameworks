@@ -2,6 +2,9 @@ import { api, backend, esc, live, python } from "./util.js";
 import { findBackend, openBackendDialog } from "./backend.js";
 import { defineDemo } from "./demo.js";
 import { defineChooser } from "./chooser.js";
+import { StepDiagram, drawLanes } from "./diagram.js";
+import { LiveChart } from "./charts.js";
+import { TeamBuilder } from "./team.js";
 import { CHECKED, GROUPS, PAGES } from "./chapters.js";
 import { icon } from "./icons.js";
 import { readLessons, saveLessons } from "./saved.js";
@@ -97,6 +100,7 @@ class FromDocs extends HTMLElement {
 // --- pages ---
 
 let current;
+const OWN = { "pydantic-ai": "pydantic_ai", langchain: "langchain", langgraph: "langgraph", temporalio: "temporal" }; // package → colour
 const place = () => { const [id, section] = location.hash.slice(1).split("/"); return { id: PAGES.some((p) => p.id === id) ? id : "welcome", section }; };
 
 function drawMenu() {
@@ -107,7 +111,7 @@ function drawMenu() {
     const done = g.items.filter((p) => read.has(p.id)).length, here = g.items.some((p) => p.id === current);
     const head = g.part && g.part !== part ? `<p class="menu-part">${g.part}</p>` : "";
     part = g.part;
-    return `${head}<details ${here || menu.querySelector(`details[data-group="${g.title}"]`)?.open ? "open" : ""} data-group="${g.title}"><summary>${icon("Down", 16)}<b>${g.title}</b><small aria-label="${done} of ${g.items.length} done">${done}/${g.items.length}</small></summary>${g.items.map((p) => `
+    return `${head}<details ${here || menu.querySelector(`details[data-group="${g.title}"]`)?.open ? "open" : ""} data-group="${g.title}"><summary>${icon("Down", 16)}<b ${OWN[g.guide] ? `style="--fw:var(--${OWN[g.guide]})"` : ""}>${g.title}</b><small aria-label="${done} of ${g.items.length} done">${done}/${g.items.length}</small></summary>${g.items.map((p) => `
       <a href="#${p.id}" ${p.id === current ? 'aria-current="page"' : ""}><span>${p.name}</span>${read.has(p.id) ? `<span class="done">${icon("Check", 16)}<span class="sr">done</span></span>` : ""}</a>`).join("")}</details>`;
   }).join("")}</div>
   <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><p><a href="https://github.com/the-stranded-alien/promptuary-ai-frameworks" target="_blank" rel="noopener">Code on GitHub</a></p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
@@ -168,8 +172,11 @@ async function show({ again = false } = {}) {
   drawMenu();
   const link = (p, side) => (p ? `<a class="next-link ${side}" href="#${p.id}"><small>${side === "back" ? "Back" : "Next"}</small>${p.name}</a>` : "<span></span>");
   page.className = PAGES[i].group.part ? "story" : "guide";
+  const own = OWN[PAGES[i].group.guide];
+  if (own) { page.dataset.fw = own; page.style.setProperty("--fw", `var(--${own})`); } else delete page.dataset.fw;
   page.innerHTML = html + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
   if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
+  drawLanes(page);
   contents(id);
   offerNext();
   page.querySelectorAll("pre[data-py], pre[data-sh], pre[data-text]").forEach((pre, n) => {
@@ -222,6 +229,9 @@ customElements.define("try-code", TryCode);
 customElements.define("quick-check", QuickCheck);
 customElements.define("layer-stack", LayerStack);
 customElements.define("from-docs", FromDocs);
+customElements.define("step-diagram", StepDiagram);
+customElements.define("live-chart", LiveChart);
+customElements.define("team-builder", TeamBuilder);
 defineDemo();
 defineChooser();
 await show();

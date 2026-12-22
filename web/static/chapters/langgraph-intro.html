@@ -51,6 +51,9 @@ graph.invoke({"order": "A17"})
 <p>Between the boxes, the job is only a dictionary and the name of the next box. That is easy to save. So the job can stop there for a day, and continue from the saved dictionary. Everything special about LangGraph follows from this.</p>
 <p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/quickstart">quickstart</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">thinking in LangGraph</a></p>
 
+<p>Here is the complete refund job. Watch the state while a small and a large order go through it.</p>
+<step-diagram name="refund-graph" heading="Two orders, one graph"></step-diagram>
+
 <h2>Where is the AI?</h2>
 <p>Inside a box, if you want it. One node may call a language model, another may run a whole agent, and the next may only add two numbers. LangGraph does not care. This mix is its purpose: <b>fixed steps where you know the way, and AI where you do not.</b></p>
 

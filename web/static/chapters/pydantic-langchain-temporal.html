@@ -13,6 +13,17 @@
 <h2>Who does what</h2>
 <layer-stack layers="temporal pydantic_ai langchain"><i for="temporal">The Workflow is the process: order, branches, waiting, recovery.</i><i for="pydantic_ai">Investigates. Recorded step by step.</i><i for="langchain">Writes the letter. Recorded as one Activity.</i></layer-stack>
 
+<h3>Greta’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow. The process is this one function.</li>
+  <li><span class="tag p">Pydantic AI</span> investigates. Each request and each check is recorded.</li>
+  <li><span class="tag t">Temporal</span> decides with an <code>if</code>: yes. The boss is not needed.</li>
+  <li><span class="tag t">Temporal</span> ships the dragon.</li>
+  <li><span class="tag c">LangChain</span> writes the letter, in one Activity.</li>
+  <li><span class="tag t">Temporal</span> records the letter, and finishes.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/basics">Workflow basics in Python</a>, <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></p>
+
 <h2>How you code it</h2>
 <p>The Workflow reads like a description of the job:</p>
 <pre data-py>

@@ -13,6 +13,18 @@
 <h2>Who does what</h2>
 <layer-stack layers="langgraph pydantic_ai"><i for="langgraph">Order, branches, saved state, waiting for the boss.</i><i for="pydantic_ai">One node: investigate, and return a valid <code>Assessment</code>.</i></layer-stack>
 
+<h3>Milo’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> starts the case and chooses the box <code>investigate</code>.</li>
+  <li><span class="tag p">Pydantic AI</span> investigates with its tools, and returns a checked <code>Assessment</code>.</li>
+  <li><span class="tag g">LangGraph</span> stores the form as plain data, and follows an arrow: look again.</li>
+  <li><span class="tag p">Pydantic AI</span> investigates a second time, and knows the first form.</li>
+  <li><span class="tag g">LangGraph</span> goes to the boss, saves the case, and stops.</li>
+  <li><span class="tag you">You</span> are the boss, and say yes.</li>
+  <li><span class="tag g">LangGraph</span> continues with shipping and the letter.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></p>
+
 <h2>How you code it</h2>
 <p>There is no plugin. A node is a Python function, so it just runs the agent:</p>
 <pre data-py>

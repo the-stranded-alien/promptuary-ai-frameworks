@@ -10,15 +10,26 @@
   <tr><td><code>langgraph</code></td><td>The engine that runs agents and graphs. It has its own guide here</td></tr>
 </table></div>
 <p>Older tutorials use chains such as <code>LLMChain</code>, or <code>AgentExecutor</code>. Since version 1, <code>create_agent</code> is the way to build an agent. If a tutorial does not mention it, check its date.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/install">Installation</a>, <a href="https://docs.langchain.com/oss/python/langchain/overview">Overview</a>, <a href="https://docs.langchain.com/oss/python/integrations/providers/overview">Integrations</a></p>
 
 <h2>Call a model</h2>
 <p>For a single question you do not need an agent. A chat model takes messages and returns an <code>AIMessage</code>.</p>
 <try-code name="langchain_model" heading="A model call, without an agent"></try-code>
 <p>Every chat model has the same methods: <code>invoke</code>, <code>stream</code> and <code>batch</code>, and async versions such as <code>ainvoke</code>. <code>with_structured_output(MyType)</code> gives a typed answer from a single call.</p>
+<div class="table"><table>
+  <tr><th>Message</th><th>Who speaks</th><th>What it is for</th></tr>
+  <tr><td><code>SystemMessage</code></td><td>You, the developer</td><td>The rules</td></tr>
+  <tr><td><code>HumanMessage</code></td><td>The user</td><td>The question</td></tr>
+  <tr><td><code>AIMessage</code></td><td>The model</td><td>Text, or a request for a tool in <code>tool_calls</code></td></tr>
+  <tr><td><code>ToolMessage</code></td><td>Your tool</td><td>The result, with the ID of the request it belongs to</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/models">Models</a>, <a href="https://docs.langchain.com/oss/python/langchain/messages">Messages</a></p>
 
 <h2>Your first agent</h2>
 <try-code name="langchain_hello" heading="An agent with one tool"></try-code>
+<step-diagram name="langchain-state" heading="The state grows, message by message"></step-diagram>
 <p>You give the agent a <b>state</b> with messages, and get the state back. The last message is the answer. The others show how the agent got there.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/agents">Agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/quickstart">Quickstart</a></p>
 
 <h2>Tools</h2>
 <p><code>@tool</code> turns a function into a tool. The name, type hints and docstring become its description, as in Pydantic AI. You can also pass a plain function to <code>create_agent</code>.</p>
@@ -30,11 +41,21 @@
   <tr><td><code>runtime.state</code></td><td>Messages and your own fields</td><td>Yes, when a tool returns <code>Command(update=...)</code></td></tr>
   <tr><td><code>runtime.store</code></td><td>Facts kept across conversations</td><td>Yes</td></tr>
 </table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/tools">Tools</a>, <a href="https://docs.langchain.com/oss/python/langchain/runtime">Runtime</a></p>
 
 <h2>Typed answers</h2>
 <p>Pass a Pydantic model as <code>response_format</code> and read <code>state["structured_response"]</code>.</p>
 <try-code name="langchain_output" heading="Structured output, with one mistake"></try-code>
 <p><code>ToolStrategy</code> offers the type as a tool, and works with any model that can call tools. <code>ProviderStrategy</code> uses the provider’s own feature. If you pass the type by itself, LangChain picks one for you.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/structured-output">Structured output</a></p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>Expecting text back.</b> <code>agent.invoke()</code> returns the state. The text is in <code>state["messages"][-1].text</code>.</li>
+  <li><b>Sending a plain string.</b> The input is a state too: <code>{"messages": [...]}</code>.</li>
+  <li><b>Forgetting the provider’s package.</b> For Claude, install <code>langchain-anthropic</code> as well.</li>
+  <li><b>Letting the model fill in the customer’s ID.</b> Take it from <code>runtime.context</code>.</li>
+</ul>
 
 <quick-check><p>Where is the agent’s final answer?</p>
 <ul><li>In <code>result.output</code></li><li right>In the last message of the returned state</li><li>In the tool’s return value</li></ul>

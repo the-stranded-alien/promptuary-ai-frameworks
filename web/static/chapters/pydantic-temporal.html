@@ -10,6 +10,20 @@
 <h2>Who does what</h2>
 <layer-stack layers="temporal pydantic_ai"><i for="temporal">Runs the business steps, records everything, retries, waits for the boss.</i><i for="pydantic_ai">Runs its loop <b>inside</b> the Workflow, and sends each request and tool call out as an Activity.</i></layer-stack>
 
+<h3>Greta’s case, with a power cut, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow.</li>
+  <li><span class="tag p">Pydantic AI</span> decides, inside the Workflow, to ask the model.</li>
+  <li><span class="tag t">Temporal</span> does that in an Activity, and writes the answer down.</li>
+  <li><span class="tag p">Pydantic AI</span> wants to check the home.</li>
+  <li><span class="tag t">Temporal</span> does that in an Activity as well.</li>
+  <li><span class="tag you">You</span> cut the power, and turn it on again.</li>
+  <li><span class="tag t">Temporal</span> replays: the first two answers come from the history.</li>
+  <li><span class="tag p">Pydantic AI</span> goes on with the next check, as if nothing had happened, and returns the form.</li>
+  <li><span class="tag t">Temporal</span> ships the dragon and writes the letter.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a>, <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a></p>
+
 <h2>How you code it</h2>
 <p>Three additions to a normal agent:</p>
 <pre data-py>

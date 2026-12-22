@@ -9,9 +9,10 @@ The rules in `../CLAUDE.md` and `../brand/BRAND.md` apply. This file adds what i
 ```bash
 ./start                                  # page + backend, live reload, http://localhost:8501
 ./build-ui                               # runs every example and records web/static/data (needs Temporal)
-.venv/bin/python -m pytest -n 6          # needs Temporal on 7233
+.venv/bin/python -m pytest -n 6 --dist worksteal          # needs Temporal on 7233
 node tools/check.mjs                     # every lesson in real Chrome: axe, widths, search, Settings
 node tools/build-icons.mjs               # after changing the icon list
+node tools/build-vendor.mjs              # after changing the ECharts parts or versions
 ```
 
 Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/server.py`. A test fails if the recorded data is old. CI does not run the Python tests, so run them before pushing.
@@ -22,6 +23,9 @@ Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/serve
 - `chapters.js` lists the lessons. `chapters/*.html` holds them. A new lesson needs both, and a test checks it.
 - `shell.js` is the family shell (theme, Settings, Help, search, toast). `saved.js` is the only file that touches localStorage.
 - `icons.js` and `promptuary.css` are made or copied. Don't edit them by hand: change `tools/build-icons.mjs` or `../brand/tokens/promptuary.css`.
+- `<step-diagram name="x" heading="…">` plays a drawing from `scenes.js` (drawn by `diagram.js`). `<live-chart name="x" heading="…">` shows a chart with sliders from `charts.js`. `<team-builder start="pydantic_ai temporal">` is in `team.js`. A test checks that every scene and chart exists and is used. Every arrow a step uses (`go`) needs a line in the scene.
+- An `<ol class="trace">` whose items all start with `<span class="tag t">` (t, g, p, c or you) is drawn as lanes, one for each framework.
+- `web/static/vendor/` holds ECharts and anime.js, bundled by `tools/build-vendor.mjs` from `../facet/node_modules`. Charts load only when one is near the screen.
 - `<try-code name="x" heading="…">` shows `snippets/x.py` and its recorded output. `<agency-demo>` is a live office and needs the backend.
 
 ## Look

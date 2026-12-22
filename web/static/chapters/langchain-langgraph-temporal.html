@@ -13,6 +13,20 @@
 <h2>Who does what</h2>
 <layer-stack layers="temporal langgraph langchain"></layer-stack>
 
+<h3>Milo’s case, design A, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow and, inside it, the graph.</li>
+  <li><span class="tag g">LangGraph</span> chooses the box <code>investigate</code>.</li>
+  <li><span class="tag t">Temporal</span> starts one Activity for this box.</li>
+  <li><span class="tag c">LangChain</span> runs its whole loop in there, with its middleware.</li>
+  <li><span class="tag t">Temporal</span> records the finished form.</li>
+  <li><span class="tag g">LangGraph</span> goes to the boss, and pauses.</li>
+  <li><span class="tag you">You</span> are the boss, and answer.</li>
+  <li><span class="tag t">Temporal</span> receives the Signal, and hands it to the graph.</li>
+  <li><span class="tag g">LangGraph</span> goes on to shipping and the letter.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/integrations/langgraph">LangGraph integration</a>, <a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">Middleware</a></p>
+
 <h2>How you code it: design A</h2>
 <p>With LangGraph alone, you could pass the agent straight to <code>add_node</code>. Temporal’s plugin refuses that with <code>Node agent must be a RunnableCallable</code>. Put it in an ordinary function:</p>
 <pre data-py>

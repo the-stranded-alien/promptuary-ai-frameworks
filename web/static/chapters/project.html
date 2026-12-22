@@ -1,0 +1,79 @@
+<h1>Build it yourself: a refund desk</h1>
+<p class="lead">You have read about all the parts. Now put two frameworks together and build something complete: it reads a message, checks it, waits for a manager, pays once, and survives a restart. About a hundred lines, in five steps.</p>
+<p>You need to have read <a href="#pydantic-output">Typed output</a> and <a href="#temporal-basics">Workflows, Activities, Workers</a>. To follow on your computer, <a href="#setup">set it up</a> first.</p>
+
+<h2>Step 1: write down what it must do</h2>
+<p>Do this before any code. Each sentence will become one part of the program.</p>
+<div class="table"><table>
+  <tr><th>It must…</th><th>So we need…</th><th>Owner</th></tr>
+  <tr><td>understand a message in any words</td><td>a model, and a form for the answer</td><td class="p">Pydantic AI</td></tr>
+  <tr><td>never show another customer’s order</td><td>the customer’s ID from the login, not from the model</td><td class="p">Pydantic AI: <code>deps</code></td></tr>
+  <tr><td>refund up to 100 euros alone</td><td>an <code>if</code></td><td>Your code</td></tr>
+  <tr><td>ask a manager about more, for days if needed</td><td>something that can wait</td><td class="t">Temporal: a Signal</td></tr>
+  <tr><td>continue after a restart</td><td>a diary</td><td class="t">Temporal: replay</td></tr>
+  <tr><td>never pay twice</td><td>a key</td><td>Your code</td></tr>
+</table></div>
+<p>There is no LangGraph in this table. The process is nearly a straight line, so it does not need a drawing. Leaving a framework out is a decision too.</p>
+
+<h2>Step 2: the agent alone</h2>
+<p>Start with the smallest part that can be tested. No server, no waiting.</p>
+<try-code name="project_agent" heading="Read the message, find the order"></try-code>
+<p>What to notice:</p>
+<ul>
+  <li><b>The model made a mistake.</b> It asked for order B9. The tool answered with <a href="https://pydantic.dev/docs/ai/core-concepts/retries/"><code>ModelRetry</code></a>, and the model tried again. That is why there were three requests.</li>
+  <li><b>The tool checks the owner.</b> The customer comes from <a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/"><code>ctx.deps</code></a>, so no message can open somebody else’s order.</li>
+  <li><b>The form has no amount.</b> The model could get it wrong. We take the amount from our own data.</li>
+  <li><b>The policy is a function.</b> <code>needs_manager</code> is two lines, and you can test it without a model.</li>
+  <li><b>There is a limit</b> of six requests, whatever happens. See <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">usage limits</a>.</li>
+</ul>
+
+<h2>Step 3: put it into a Workflow</h2>
+<p>Now everything around it. Read the <code>run</code> method first. It is the table from step 1, in Python.</p>
+<try-code name="project_refund" heading="The complete refund desk"></try-code>
+<p>Follow the output, line by line:</p>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow on Worker 1.</li>
+  <li><span class="tag p">Pydantic AI</span> reads the message. <code>looking up B99</code> is its tool at work.</li>
+  <li><span class="tag t">Temporal</span> records the model’s answers and the tool’s result, then the total: 900 euros.</li>
+  <li><span class="tag t">Temporal</span> waits. The Query <code>status</code> says so.</li>
+  <li><span class="tag you">You</span> stop Worker 1. No program of yours is running now.</li>
+  <li><span class="tag you">You</span> are the manager, and say yes. The server keeps the Signal.</li>
+  <li><span class="tag t">Temporal</span> gives the job to Worker 2, which replays the history. “Looking up” is <b>not</b> printed again.</li>
+  <li><span class="tag t">Temporal</span> runs <code>pay_back</code>, once.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI with Temporal</a>, <a href="https://docs.temporal.io/develop/python/workflows/message-passing">Signals and Queries</a>, <a href="https://docs.temporal.io/develop/python/workers/run-worker-process">running a Worker</a></p>
+
+<h2>Step 4: look at it from outside</h2>
+<p>Open the <a href="#temporal-ui">Temporal Web UI</a> and find the Workflow called <code>refund-desk-…</code>. You should see:</p>
+<ul>
+  <li>an Activity for each request to the model, and one for the tool,</li>
+  <li>the Signal <code>decide</code>, at a time when no Worker was running,</li>
+  <li><code>pay_back</code> after it, with 900 euros in its input.</li>
+</ul>
+
+<h2>Step 5: break it</h2>
+<p>You only trust a program after you have tried to destroy it. Change the file, save, and run it again.</p>
+<div class="table"><table>
+  <tr><th>Try this</th><th>What should happen</th></tr>
+  <tr><td>Let the manager say <code>False</code></td><td>No payment, and a clear result</td></tr>
+  <tr><td>Raise an error in <code>pay_back</code> <b>after</b> the money moved, the first time only</td><td>Temporal tries again, and the key stops a second payment</td></tr>
+  <tr><td>Remove the key, and do that again</td><td>The customer is paid twice. Now you have seen why it is there</td></tr>
+</table></div>
+
+<h2>From here to real use</h2>
+<ul class="ticks">
+  <li>Replace the pretend model with <a href="https://pydantic.dev/docs/ai/models/overview/">a real one</a>, and collect twenty real messages as <a href="https://pydantic.dev/docs/ai/evals/evals/">evaluation cases</a>.</li>
+  <li>Replace <code>ORDERS</code> with your database, and <code>PAID</code> with a payment service that accepts an <a href="https://docs.temporal.io/activity-definition#idempotency">idempotency key</a>.</li>
+  <li>Use the order as the Workflow ID, <code>refund-B99</code>. Then a second click cannot start a second refund.</li>
+  <li>Give the manager a page with two buttons. Each sends the Signal.</li>
+  <li>Add a <a href="https://docs.temporal.io/develop/python/workflows/timers">time limit</a> for the manager’s answer.</li>
+  <li>Test with the <a href="https://docs.temporal.io/develop/python/best-practices/testing-suite">time-skipping server</a>, so three days pass in a moment.</li>
+  <li>Hide personal details in the history with <a href="https://docs.temporal.io/production-deployment/data-encryption">encryption</a>.</li>
+</ul>
+
+<quick-check><p>Why does the form not contain the amount of the refund?</p>
+<ul><li>Models cannot write numbers</li><li right>Your own data knows it for certain, so there is no reason to trust a model with it</li><li>Temporal does not accept numbers</li></ul>
+<div>Let the model do what only a model can: understand the message. Take everything else from a place that cannot be wrong or be tricked.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.temporal.io/ai/cookbook/human-in-the-loop-python">Temporal cookbook: a person in the loop</a></li><li><a href="https://docs.temporal.io/design-patterns/approval">Temporal: the approval pattern</a></li></ul>

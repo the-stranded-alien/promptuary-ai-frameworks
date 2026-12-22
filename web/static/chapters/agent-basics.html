@@ -9,6 +9,9 @@
   <li><b>The result is added</b> to the messages, and everything is sent again.</li>
   <li><b>It ends</b> when the model gives a final answer, or when your limit stops it.</li>
 </ol>
+<step-diagram name="agent-loop" heading="The loop, one step at a time"></step-diagram>
+<p>And here is the same thing as a program. The model is a pretend one, so that you can read what it “decides”.</p>
+
 <try-code name="basics_loop" heading="An agent without a framework"></try-code>
 <p>Three facts follow from this, and they explain most of what frameworks do:</p>
 <ul>
@@ -16,6 +19,9 @@
   <li><b>The model’s answer is untrusted input.</b> A tool name can be wrong, and a number can arrive as a word. Check it like a form from the internet.</li>
   <li><b>Each turn costs time and money.</b> The conversation grows, so later turns cost more than early ones.</li>
 </ul>
+<p>The third fact surprises people when the first bill comes. Move the sliders:</p>
+<live-chart name="tokens" heading="Why long conversations get expensive"></live-chart>
+<p>This is the plain sum. Many providers charge less for text they have just seen, which is called prompt caching. The shape of the curve stays the same.</p>
 
 <h2>Words you will meet</h2>
 <div class="table"><table>
@@ -52,6 +58,8 @@
   <li><b>An agent</b>, if the model has to choose the steps while it works.</li>
 </ol>
 <p>Keep decisions you can write as a rule in code. Let the model collect and judge facts, and let an <code>if</code> decide about money.</p>
+<p>Between “one call” and “an agent” there are several useful shapes. <a href="#patterns">Six shapes of AI work</a> shows them.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a></p>
 
 <quick-check><p>Who runs a tool when the model asks for it?</p>
 <ul><li>The model’s provider, always</li><li right>Your code, which then sends the result back</li><li>The model itself</li></ul>

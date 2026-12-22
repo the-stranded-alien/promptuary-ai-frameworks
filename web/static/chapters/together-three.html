@@ -9,6 +9,7 @@
   <li><b>The inner layer thinks.</b> It talks to the model. That is Pydantic AI, LangChain, or both in different steps.</li>
 </ol>
 <p>Calls go inwards: Temporal starts the graph, the graph starts the agent. Results come outwards: a form, a decision, a letter. If you keep this direction, you can replace one layer without touching the others.</p>
+<team-builder start="pydantic_ai langgraph temporal"></team-builder>
 <p>The examples use the refund job from <a href="#together-two">the last page</a>.</p>
 
 <h2>Pydantic AI + LangGraph + Temporal</h2>
@@ -89,6 +90,8 @@ await workflow.execute_activity(write_email, args=[form.order, approved], ...)  
   <tr><td>Agent + LangGraph + Temporal, one Activity per box</td><td class="t">Temporal</td><td>The box with the agent: all calls</td></tr>
   <tr><td>Pydantic AI + Temporal, with or without LangGraph, recorded call by call</td><td class="t">Temporal</td><td>Only the third call</td></tr>
 </table></div>
+
+<live-chart name="crash" heading="Move the crash"></live-chart>
 
 <h2>Grow one step at a time</h2>
 <p>Nobody should start with three. A good order is:</p>

@@ -7,6 +7,10 @@
   <li><b>Prepare, once.</b> Split documents into pieces, turn each piece into numbers with an embedding model, and store them.</li>
   <li><b>Search, for each question.</b> Turn the question into numbers, and find the pieces that are closest.</li>
 </ol>
+<step-diagram name="rag" heading="From help pages to an answer"></step-diagram>
+<p>What does “closest” mean? Imagine a map on which texts with a similar meaning lie near each other. A question is a point on this map, too.</p>
+<live-chart name="meaning" heading="A map of meaning"></live-chart>
+
 <p>The simplest design is to make the search a tool. The agent then decides when to use it, and can search twice.</p>
 <try-code name="langchain_retrieval" heading="Search as a tool"></try-code>
 <ul>
@@ -15,9 +19,11 @@
   <li><b>Treat documents as untrusted.</b> A page can contain “ignore your instructions”. Do not give the same agent powerful tools without approval.</li>
   <li><b>Test the search by itself.</b> If the right piece is not found, no prompt will help.</li>
 </ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/deepagents/retrieval">Retrieval</a>, <a href="https://docs.langchain.com/oss/python/integrations/providers/overview">Integrations for vector stores</a></p>
 
 <h2>Integrations</h2>
 <p>Integration packages cover models, vector stores, document loaders and tools. Choose ones that are actively maintained, and prefer a provider’s own package to a community copy. Tools from MCP servers work through <code>langchain-mcp-adapters</code>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/integrations/providers/overview">All providers</a>, <a href="https://docs.langchain.com/oss/python/langchain/mcp">MCP in LangChain</a></p>
 
 <h2>Test it</h2>
 <ul>
@@ -26,9 +32,11 @@
   <li><b>The path:</b> check which tools were called, in which order. The full message list makes this easy.</li>
   <li><b>The quality:</b> run a fixed set of real questions with a real model, and score the answers.</li>
 </ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/test">Testing</a></p>
 
 <h2>See what happened</h2>
 <p>LangSmith is the tracing and evaluation service by the same company. You turn it on with environment variables. It is a hosted service, so check what your messages contain before you send them. It is optional: LangChain works without it.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/langsmith/observability">LangSmith observability</a>, <a href="https://docs.langchain.com/oss/python/langchain/observability">Observability in LangChain</a></p>
 
 <h2>Pydantic AI or LangChain?</h2>
 <p>For a single agent, pick one. Both can do most of this. What differs is what each puts first.</p>
@@ -41,6 +49,7 @@
   <tr><td>Conversations are saved by</td><td>You</td><td>A checkpointer</td></tr>
   <tr><td>A natural choice when</td><td>Typed Python code uses the answer</td><td>You want its integrations, middleware or LangGraph</td></tr>
 </table></div>
+<p>The longer answer, with code for both, is in <a href="#versus">Four comparisons explained</a>.</p>
 
 <h2>Before production</h2>
 <ul class="ticks"><li>There is a limit on model calls and on tool calls.</li><li>Checkpoints are in a database, and old threads are deleted on time.</li><li>Personal details are removed before they reach the model and the traces.</li><li>Tools that change something need approval, or are safe to repeat.</li><li>Package versions are pinned, and you test before you upgrade.</li></ul>

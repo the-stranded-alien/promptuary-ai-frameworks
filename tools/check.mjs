@@ -43,6 +43,8 @@ async function open(hash = '', { width = 1280, height = 820, storage = {}, schem
 const go = async (page, id) => { await page.evaluate((h) => { location.hash = h }, id); await page.waitForFunction((x) => document.querySelector('#menu [aria-current]')?.hash === `#${x}`, id); await page.waitForFunction(() => document.querySelector('main .next')) }
 async function axe(page, where) {
   if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(AXE)
+  // Reduced motion leaves a 0.01 ms transition, so a new colour is there one frame later.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   const found = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes[0].target} ${v.nodes[0].any[0]?.message ?? ''}`.slice(0, 260))))
   for (const v of found) problems.add(`axe, ${where}: ${v}`)
 }
@@ -91,7 +93,7 @@ const readings = [[320, 'serif'], [390, 'atkinson'], [1280, 'grotesk'], [900, 'l
 const behaviour = (async () => {
   const page = await open('', { storage: { 'chapters-read': '["welcome","temporal"]' } }) // saved by the version before this one
   want((await page.locator('#menu a .done').count()) === 2, 'old progress is not kept')
-  await go(page, 'agent-basics'); await page.click('.next .on'); await page.waitForFunction(() => document.querySelector('#menu [aria-current]').hash === '#setup')
+  await go(page, 'agent-basics'); await page.click('.next .on'); await page.waitForFunction(() => document.querySelector('#menu [aria-current]').hash === '#patterns')
   want((await page.locator('#menu a .done').count()) === 3, 'Next does not mark a lesson as done')
   await page.keyboard.press('['); await page.waitForFunction(() => document.querySelector('#menu [aria-current]').hash === '#agent-basics')
   await page.locator('.copy').first().click(); await page.getByText('Copied.').waitFor(); want((await page.evaluate(() => navigator.clipboard.readText())).includes('count_copies'), 'copy')
@@ -117,11 +119,53 @@ const behaviour = (async () => {
   await phone.keyboard.press('Escape'); want(!(await phone.locator('#menu').isVisible()), 'drawer does not close')
 })()
 
+// Walk through every drawing, move every slider, and try every team.
+const teaching = [[390, 'dark'], [1280, 'light']].map(async ([width, scheme]) => {
+  const page = await open('', { width, scheme })
+  for (const { id } of PAGES) {
+    await go(page, id)
+    const wrong = await page.evaluate(async () => {
+      const found = [], pause = () => new Promise((r) => setTimeout(r))
+      for (const d of document.querySelectorAll('step-diagram')) {
+        const name = d.getAttribute('name'), steps = d.scene.steps.length, next = d.querySelector('.forth'), seen = new Set()
+        for (let i = 0; i < steps; i++) {
+          const said = d.querySelector('[role=status]').textContent, packet = d.querySelector('.packet'), step = d.scene.steps[i]
+          seen.add(said)
+          if (!d.querySelector('.box.on')) found.push(`${name} ${i + 1}: no box is lit`)
+          if (step.go && !d.querySelector('path.line.on')) found.push(`${name} ${i + 1}: no line for ${step.go}`)
+          for (const b of d.querySelectorAll('.box')) if ([...b.children].some((c) => c.offsetTop < 0 || c.offsetTop + c.offsetHeight > b.clientHeight || c.scrollWidth > b.clientWidth)) found.push(`${name}: the text of ${b.dataset.box} does not fit`)
+          if (!packet.hidden) { const p = packet.getBoundingClientRect(), s = d.querySelector('.stage').getBoundingClientRect(); if (p.left < s.left - 1 || p.right > s.right + 1) found.push(`${name} ${i + 1}: the label leaves the drawing`) }
+          next.click(); await pause()
+        }
+        if (seen.size !== steps) found.push(`${name}: ${seen.size} texts for ${steps} steps`)
+        if (![...d.querySelectorAll('.box b')].every((b, i) => b.textContent === Object.values(d.scene.boxes)[i][2])) found.push(`${name}: a box lost its name`)
+        if (d.at !== 0) found.push(`${name}: does not start again`)
+      }
+      for (const c of document.querySelectorAll('live-chart')) {
+        c.scrollIntoView(); for (let i = 0; i < 150 && !c.querySelector('svg'); i++) await new Promise((r) => setTimeout(r, 20))
+        if (!c.querySelector('svg')) found.push(`chart ${c.getAttribute('name')} is not drawn`)
+        for (const input of c.querySelectorAll('input')) {
+          const before = c.querySelector('.says').textContent
+          for (const v of input.type === 'radio' ? [input.value] : [input.min, input.max]) { if (input.type === 'radio') input.checked = true; else input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); if (/NaN|undefined|Infinity/.test(c.textContent)) found.push(`chart ${c.getAttribute('name')}: ${c.querySelector('.says').textContent}`) }
+          if (input.type !== 'radio' && c.querySelector('.says').textContent === before) found.push(`chart ${c.getAttribute('name')}: ${input.name} changes nothing`)
+        }
+      }
+      for (const t of document.querySelectorAll('team-builder')) for (let i = 0; i < 16; i++) { t.picked = new Set(['pydantic_ai', 'langchain', 'langgraph', 'temporal'].filter((_, n) => i & (1 << n))); t.draw(); const a = t.querySelector('.team-out a'); if (/undefined/.test(t.textContent) || !!a !== i > 0) found.push(`team ${i}`) }
+      for (const l of document.querySelectorAll('ol.trace')) if (!l.classList.contains('lanes')) found.push('a trace without lanes')
+      return found
+    })
+    for (const w of wrong) problems.add(`${id} at ${width}px: ${w}`)
+    await axe(page, `${id}, after playing, ${scheme}`)
+  }
+  await go(page, 'agent-basics'); await page.locator('step-diagram .play').first().click()
+  await page.waitForFunction(() => document.querySelector('step-diagram').at > 0, null, { timeout: 15000 }).catch(() => problems.add('Play does not play'))
+})
+
 const pictures = shots ? [['welcome', 1280], ['pydantic-tools', 1280], ['compare', 1280], ['story', 1280], ['temporal', 1280], ['welcome', 390], ['pydantic-tools', 390], ['story', 390]].flatMap(([id, width]) => ['light', 'dark'].map(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) })) : []
 
-const results = await Promise.allSettled([...everyLesson, ...widths, ...readings, behaviour, ...pictures])
+const results = await Promise.allSettled([...everyLesson, ...widths, ...readings, ...teaching, behaviour, ...pictures])
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
-console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : `✔ ${PAGES.length} lessons, 4 looks, 6 widths, search, Settings, backup and progress`)
+console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : `✔ ${PAGES.length} lessons, 4 looks, 6 widths, drawings, charts, search, Settings, backup and progress`)
 if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page
 process.exit(problems.size ? 1 : 0)

@@ -1,0 +1,100 @@
+<h1>All the words</h1>
+<p class="lead">Every special word in this course, in one or two plain sentences. Each one links to the lesson that explains it properly.</p>
+<p>Looking for one word? Use the search at the top of this page.</p>
+
+<h2>AI and agents</h2>
+<dl class="words">
+  <div><dt><a href="#agent-basics">Agent</a></dt><dd>A language model in a loop, with tools it may ask for.</dd></div>
+  <div><dt><a href="#setup">API key</a></dt><dd>A secret text that tells a provider who is asking, so that it can send a bill.</dd></div>
+  <div><dt><a href="#agent-basics">Context window</a></dt><dd>The most tokens a model can read at once.</dd></div>
+  <div><dt><a href="#langchain-production">Embedding</a></dt><dd>A list of numbers that stands for the meaning of a text. Similar texts get similar numbers.</dd></div>
+  <div><dt><a href="#pydantic-production">Evaluation</a></dt><dd>Running a fixed set of examples through a real model and counting the good answers.</dd></div>
+  <div><dt><a href="#patterns">Human in the loop</a></dt><dd>A person has to agree before something happens.</dd></div>
+  <div><dt><a href="#pydantic-agents">Instructions, system prompt</a></dt><dd>Your rules for the model, given before the user speaks.</dd></div>
+  <div><dt><a href="#plain-words">Language model</a></dt><dd>A program that reads text and writes text.</dd></div>
+  <div><dt><a href="#pydantic-tools">MCP</a></dt><dd>Model Context Protocol: a common plug, so that a tool written once can be used by many agents.</dd></div>
+  <div><dt><a href="#agent-basics">Message</a></dt><dd>One entry in a conversation, from the user, the model or a tool.</dd></div>
+  <div><dt><a href="#langchain-production">Prompt injection</a></dt><dd>Text that tries to give the model new orders, hidden in a message or a document.</dd></div>
+  <div><dt><a href="#setup">Provider</a></dt><dd>The company that runs the model you call.</dd></div>
+  <div><dt><a href="#langchain-production">RAG, retrieval</a></dt><dd>Finding fitting pieces of your documents, and giving them to the model to read.</dd></div>
+  <div><dt><a href="#pydantic-output">Structured output</a></dt><dd>An answer with a fixed shape, such as an object with three fields.</dd></div>
+  <div><dt><a href="#agent-basics">Token</a></dt><dd>A piece of a word. Models count and charge in tokens.</dd></div>
+  <div><dt><a href="#agent-basics">Tool, tool call</a></dt><dd>A function the model may ask for, and the request itself.</dd></div>
+  <div><dt><a href="#pydantic-production">Trace</a></dt><dd>A record of every step of one run, with times. For finding out what happened.</dd></div>
+</dl>
+
+<h2>Pydantic AI</h2>
+<dl class="words">
+  <div><dt><a href="#pydantic-production">Capability</a></dt><dd>A package of behaviour for an agent: tools, instructions and hooks together.</dd></div>
+  <div><dt><a href="#pydantic-tools">Deferred tool</a></dt><dd>A tool that is not run now. The run ends with a request, and you answer later.</dd></div>
+  <div><dt><a href="#pydantic-tools">deps, RunContext</a></dt><dd>Things your tools need and the model never sees.</dd></div>
+  <div><dt><a href="#pydantic-tools">ModelRetry</a></dt><dd>The error that means: tell the model what was wrong, and let it try again.</dd></div>
+  <div><dt><a href="#pydantic-output">Output validator</a></dt><dd>Your own check of the answer, after the type was checked.</dd></div>
+  <div><dt><a href="#pydantic-tools">Toolset</a></dt><dd>A group of tools that several agents can share.</dd></div>
+  <div><dt><a href="#pydantic-production">Usage limits</a></dt><dd>The most requests, tokens or tool calls one run may use.</dd></div>
+</dl>
+
+<h2>LangChain</h2>
+<dl class="words">
+  <div><dt><a href="#langchain-agents">Chat model</a></dt><dd>A model behind one common set of methods, whoever makes it.</dd></div>
+  <div><dt><a href="#langchain-agents">create_agent</a></dt><dd>The function that builds a LangChain agent.</dd></div>
+  <div><dt><a href="#langchain-middleware">Middleware</a></dt><dd>A rule that runs around each step of the agent.</dd></div>
+  <div><dt><a href="#langchain-production">Retriever, vector store</a></dt><dd>Finds, and keeps, text by its meaning.</dd></div>
+  <div><dt><a href="#langchain-agents">ToolRuntime</a></dt><dd>How a tool gets the context, the state and the store.</dd></div>
+</dl>
+
+<h2>LangGraph</h2>
+<dl class="words">
+  <div><dt><a href="#langgraph-persistence">Checkpoint, checkpointer</a></dt><dd>A photo of the state after a step, and the part that saves it.</dd></div>
+  <div><dt><a href="#langgraph-control">Command</a></dt><dd>A return value that changes the state and chooses the next node.</dd></div>
+  <div><dt><a href="#langgraph-state">Edge, conditional edge</a></dt><dd>An arrow, and an arrow that asks a question first.</dd></div>
+  <div><dt><a href="#langgraph-persistence">interrupt()</a></dt><dd>Stops the graph until someone answers.</dd></div>
+  <div><dt><a href="#langgraph-state">Node</a></dt><dd>A box in the graph: a function that does some work.</dd></div>
+  <div><dt><a href="#langgraph-state">Reducer</a></dt><dd>The rule for joining values that are written at the same time.</dd></div>
+  <div><dt><a href="#langgraph-control">Send</a></dt><dd>Starts one more copy of a node, with its own input.</dd></div>
+  <div><dt><a href="#langgraph-state">State</a></dt><dd>The shared notes of one job.</dd></div>
+  <div><dt><a href="#langgraph-persistence">Store</a></dt><dd>Facts that every thread can read.</dd></div>
+  <div><dt><a href="#langgraph-control">Subgraph</a></dt><dd>A graph used as a node in another graph.</dd></div>
+  <div><dt><a href="#langgraph-state">Super-step</a></dt><dd>One round, in which all nodes that are ready run together.</dd></div>
+  <div><dt><a href="#langgraph-persistence">Thread</a></dt><dd>All checkpoints of one job, under one name.</dd></div>
+</dl>
+
+<h2>Temporal</h2>
+<dl class="words">
+  <div><dt><a href="#temporal-basics">Activity</a></dt><dd>A piece of real work. It may fail, and is tried again.</dd></div>
+  <div><dt><a href="#temporal-messages">Child Workflow</a></dt><dd>A Workflow started by another one.</dd></div>
+  <div><dt><a href="#temporal-basics">Client</a></dt><dd>The program that starts Workflows and sends them messages.</dd></div>
+  <div><dt><a href="#temporal-production">Continue-as-new</a></dt><dd>Ending a run and starting the next one with an empty history.</dd></div>
+  <div><dt><a href="#temporal-basics">Deterministic</a></dt><dd>Makes the same decisions every time it runs with the same history.</dd></div>
+  <div><dt><a href="#temporal-intro">Durable execution</a></dt><dd>Code that carries on after its program has died.</dd></div>
+  <div><dt><a href="#temporal-ui">Event History</a></dt><dd>The diary of one Workflow.</dd></div>
+  <div><dt><a href="#temporal-reliability">Heartbeat</a></dt><dd>A sign of life from a long Activity.</dd></div>
+  <div><dt><a href="#temporal-ui">Namespace</a></dt><dd>A separate area on the same server.</dd></div>
+  <div><dt><a href="#temporal-basics">Replay</a></dt><dd>Running the Workflow code again with the recorded results.</dd></div>
+  <div><dt><a href="#temporal-messages">Schedule</a></dt><dd>Starts Workflows at fixed times.</dd></div>
+  <div><dt><a href="#temporal-messages">Signal, Query, Update</a></dt><dd>Tell a Workflow something, ask it something, or change it and get an answer.</dd></div>
+  <div><dt><a href="#temporal-basics">Task queue</a></dt><dd>The tray where work waits for a Worker.</dd></div>
+  <div><dt><a href="#temporal-basics">Worker</a></dt><dd>Your program, which does the work.</dd></div>
+  <div><dt><a href="#temporal-basics">Workflow</a></dt><dd>The plan, written as ordinary code.</dd></div>
+</dl>
+
+<h2>Everywhere</h2>
+<dl class="words">
+  <div><dt><a href="#temporal-reliability">Backoff</a></dt><dd>Waiting a little longer before each new try.</dd></div>
+  <div><dt><a href="#temporal-reliability">Compensation, saga</a></dt><dd>Undoing earlier steps, in reverse order, when a later one fails.</dd></div>
+  <div><dt><a href="#plain-words">Framework</a></dt><dd>Code that others wrote, into which you put yours.</dd></div>
+  <div><dt><a href="#temporal-reliability">Idempotent, idempotency key</a></dt><dd>Safe to do twice. The key lets the receiver recognise the second time.</dd></div>
+  <div><dt><a href="#temporal-reliability">Timeout</a></dt><dd>The longest time you are willing to wait.</dd></div>
+  <div><dt><a href="#pydantic-intro">Type hint</a></dt><dd>A note in Python that says what a value is, such as <code>euros: float</code>.</dd></div>
+</dl>
+
+<h2>The same idea, different names</h2>
+<p>The frameworks often mean the same thing and call it something else. This causes more confusion than any difficult idea.</p>
+<div class="table"><table>
+  <tr><th>Idea</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>One job or conversation</td><td>Message history</td><td>Thread</td><td>Thread</td><td>Workflow Execution</td></tr>
+  <tr><td>One piece of work</td><td>Tool call</td><td>Tool call</td><td>Node, task</td><td>Activity</td></tr>
+  <tr><td>What your code needs</td><td><code>deps</code></td><td><code>context</code></td><td><code>context</code></td><td>Set up in the Worker</td></tr>
+  <tr><td>Ask a person</td><td>Deferred tool</td><td>Human-in-the-loop middleware</td><td><code>interrupt()</code></td><td>Signal, Update</td></tr>
+  <tr><td>Saved progress</td><td>Messages you store</td><td>Checkpoint</td><td>Checkpoint</td><td>Event History</td></tr>
+</table></div>

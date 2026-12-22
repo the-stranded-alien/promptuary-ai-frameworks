@@ -4,8 +4,17 @@
 <h2>Retries</h2>
 <try-code name="temporal_retry" heading="Third time lucky"></try-code>
 <p>Activities are retried <b>by default</b>, with growing pauses and no limit on the number of tries. That is right for a service that is down for an hour. It is wrong for a mistake that will never fix itself.</p>
+<p>How long are these growing pauses? These are the rules of the default policy. Try what happens when a service is down for ten minutes:</p>
+<live-chart name="backoff" heading="Waiting a little longer each time"></live-chart>
 <try-code name="temporal_errors" heading="An error that should not be retried"></try-code>
 <p>The Workflow sees an <code>ActivityError</code> only when retrying has ended. Its <code>cause</code> is the original error. Then ordinary <code>try/except</code> decides what to do.</p>
+<div class="table"><table>
+  <tr><th>What went wrong</th><th>Will waiting help?</th><th>So</th></tr>
+  <tr><td>Connection lost, service down, “too many requests”</td><td>Yes</td><td>Retry. This is the default</td></tr>
+  <tr><td>The card was refused, the order does not exist</td><td>No</td><td><code>ApplicationError(…, non_retryable=True)</code>, and decide in the Workflow</td></tr>
+  <tr><td>A bug in your code</td><td>Not by itself</td><td>Leave the retry on. Repair the code, start the Worker again, and the next attempt works</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a>, <a href="https://docs.temporal.io/demos/activity-retry-simulator">Try the retry simulator</a>, <a href="https://docs.temporal.io/develop/python/best-practices/error-handling">Error handling in Python</a></p>
 
 <h2>Timeouts</h2>
 <p>How does the server know that a Worker has died? It cannot see your process. It only notices that no answer came. So every Activity needs a timeout.</p>
@@ -17,14 +26,18 @@
 </table></div>
 <p>You must set at least one of the first two. If start-to-close is one hour, a crash may go unnoticed for up to an hour. Heartbeats solve this for long work, and can also carry a bookmark:</p>
 <try-code name="temporal_heartbeat" heading="Continue at book 6, not at the beginning"></try-code>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">Detecting failures</a>, <a href="https://docs.temporal.io/develop/python/activities/timeouts">Timeouts in Python</a></p>
 
 <h2>Undo what was done</h2>
 <p>You cannot roll back a payment like a database transaction. You do the opposite: pay it back. For each step, remember how to undo it. If a later step fails, undo in reverse order. This pattern is called a <b>saga</b>.</p>
+<step-diagram name="saga" heading="Three steps forward, three steps back"></step-diagram>
 <try-code name="temporal_saga" heading="No courier, so give the money back"></try-code>
 <p>“Cancel the courier” ran although the booking failed. That is on purpose. A failed step may still have done its work, so undoing must be safe even when there is nothing to undo.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/design-patterns/saga-pattern">The saga pattern</a></p>
 
 <h2>The job that stays with you</h2>
 <p>An Activity takes a payment. The payment works. Then the Worker dies, before it can report this. For the server, “done but not reported” looks exactly like “never done”. So it tries again, and the customer pays twice.</p>
+<step-diagram name="double-pay" heading="Paid, but not reported"></step-diagram>
 <div class="remember"><p><b>No framework can fix this.</b> An Activity may run more than once. Give every action that changes something an <b>idempotency key</b>, and let the receiving system ignore repeats.</p></div>
 <pre data-py>
 @activity.defn
@@ -34,6 +47,7 @@ async def take_payment(order: str, cents: int) -> str:
     return await payments.charge(cents, idempotency_key=key)
 </pre>
 <p>Many payment services accept such a key. For your own database, use a unique column and ignore the second insert.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/activity-definition#idempotency">Idempotency</a></p>
 
 <quick-check><p>Your Activity may run for two hours. How do you notice a dead Worker within ten seconds?</p>
 <ul><li>A start-to-close timeout of ten seconds</li><li right>A heartbeat timeout of ten seconds, and regular heartbeats</li><li>More retries</li></ul>

@@ -36,10 +36,12 @@
   <tr><td>All four</td><td>When every layer has its own reason</td><td><a href="#all-four">Open</a></td></tr>
 </table></div>
 
+<p>Still unsure between two? <a href="#versus">Four comparisons explained</a> goes through the pairs that people mix up. To see who does what in a team, use the <a href="#together-two">team builder</a>.</p>
+
 <h2>Mistakes that cost the most</h2>
 <ol>
   <li><b>No idempotency key</b> on payments, emails and parcels.</li>
-  <li><b>Retries inside retries.</b> Three layers with three tries each make 27 calls.</li>
+  <li><b>Retries inside retries.</b> Three layers with three tries each make 27 calls. <a href="#langchain-middleware">Try the chart</a>.</li>
   <li><b>Two owners of the truth</b>, such as a Postgres checkpointer and Temporal for the same graph.</li>
   <li><b>Letting the model decide policy.</b> Let it collect facts, and decide in code you can test.</li>
   <li><b>Network calls in Workflow code.</b> They break replay.</li>

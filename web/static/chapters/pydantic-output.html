@@ -3,6 +3,8 @@
 
 <h2>Ask for a type</h2>
 <try-code name="pydantic_output" heading="Two mistakes, then a correct review"></try-code>
+<step-diagram name="two-checks" heading="Three attempts at one review"></step-diagram>
+
 <p>There were two layers of checking:</p>
 <ol>
   <li><b>The type.</b> <code>stars</code> must be a whole number from 0 to 5. Pydantic checks this.</li>
@@ -10,10 +12,13 @@
 </ol>
 <p>Each mistake goes back to the model as a message, and the model tries again. After the last retry the run ends with an exception. By default there is only one retry, so set <code>retries=</code> if your rules are strict.</p>
 <p>Field descriptions are sent to the model too. <code>Field(description="0 is awful, 5 is wonderful")</code> often helps more than another sentence in the instructions.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a>, <a href="https://pydantic.dev/docs/validation/latest/get-started/">Pydantic: models and validators</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></p>
 
 <h2>More than one possible answer</h2>
 <p>Often “I cannot do this yet” is a valid answer. Say so in the type. Otherwise the model has to invent the missing values.</p>
 <try-code name="pydantic_choices" heading="Refund, or ask a question"></try-code>
+
+<p>The code after the run now has to deal with both cases, and your editor reminds you if you forget one. This is much better than a refund with an empty order number.</p>
 
 <h2>What output_type accepts</h2>
 <div class="table"><table>
@@ -32,10 +37,20 @@
   <tr><td><code>NativeOutput</code></td><td>The provider’s own structured output</td><td>Your model supports it well</td></tr>
   <tr><td><code>PromptedOutput</code></td><td>The schema is written into the instructions</td><td>The model supports neither of the others</td></tr>
 </table></div>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output modes</a></p>
 
 <h2>Show the answer as it arrives</h2>
 <try-code name="pydantic_stream" heading="Stream text"></try-code>
 <p>With a typed output you can stream partial objects using <code>result.stream_output()</code>. Treat a partial object as a preview. It is only checked completely at the end.</p>
+
+<h2>Design a good form</h2>
+<ul>
+  <li><b>Few fields.</b> Ask only for what your code uses. Each extra field is one more thing to get wrong.</li>
+  <li><b>Closed choices.</b> <code>Literal["refund", "question"]</code> is safer than <code>str</code>, because your <code>if</code> then knows every case.</li>
+  <li><b>Room for “I don’t know”.</b> <code>order: str | None</code>, or a second output type. Otherwise the model must invent something.</li>
+  <li><b>No amounts you already know.</b> Look them up in your data instead.</li>
+  <li><b>A reason field,</b> if a person will read the result. It makes bad decisions easier to find.</li>
+</ul>
 
 <quick-check><p>A valid object can still be wrong. Which mistake can types not catch?</p>
 <ul><li>A number that arrives as a word</li><li>A missing field</li><li right>Five stars for a review that was clearly unhappy</li></ul>

@@ -9,6 +9,7 @@
 <h2>What is an agent?</h2>
 <p>An <b>agent</b> is a language model that is allowed to ask for things. You write a few functions, such as “find this order”, and tell the model they exist. Those functions are called <b>tools</b>. The model can now answer “please run <code>find_order</code> for order A17”. Your program runs it and sends back the result. The model reads it and carries on.</p>
 <p>Imagine a clever assistant who sits in a closed room. They have read a lot, but they cannot leave. You pass notes under the door. The assistant writes “I need the file for order A17”, you fetch it, and pass it in. The notes go back and forth until the assistant writes “finished, here is the answer”.</p>
+<step-diagram name="closed-room" heading="The assistant in the closed room"></step-diagram>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a></p>
 
 <h2>What is a framework?</h2>
@@ -61,6 +62,10 @@
   <tr><td>“It takes days, and computers fail”</td><td>Keep a diary</td><td class="t">Temporal</td></tr>
 </table></div>
 <p>Two of them stand <b>inside</b> the room with the assistant: Pydantic AI and LangChain. Usually you choose one. The other two stand <b>around</b> the room and organise the whole job: LangGraph and Temporal. You add those when the job around the assistant becomes difficult. Many good products use one framework, or none.</p>
+
+<h2>Try it: build a team</h2>
+<p>Switch frameworks on and off. Watch which jobs find an owner, and what happens if the computer dies. You do not have to understand every word yet.</p>
+<team-builder start="pydantic_ai"></team-builder>
 
 <quick-check><p>Your agent works well, but when the server restarts, half-finished orders disappear. Which one is made for exactly that?</p>
 <ul><li>Pydantic AI</li><li>LangChain</li><li right>Temporal</li></ul>

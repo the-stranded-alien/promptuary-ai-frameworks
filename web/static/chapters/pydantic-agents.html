@@ -4,6 +4,18 @@
 <h2>Your first agent</h2>
 <try-code name="pydantic_hello" heading="The smallest agent"></try-code>
 <p>An <code>Agent</code> is a description: a model, instructions, tools and an output type. It holds no conversation. Create it once, when your program starts, and use it for every request.</p>
+<p>Line by line:</p>
+<ol class="flow">
+  <li><b><code>pretend_model(...)</code></b> stands in for a real model. In your code, write a name such as <code>"anthropic:claude-sonnet-5-6"</code>.</li>
+  <li><b><code>instructions=</code></b> is what the model reads before the customer’s question, on every run.</li>
+  <li><b><code>run_sync(...)</code></b> sends the question and waits for the end of the whole run.</li>
+  <li><b><code>result.output</code></b> is the answer. <b><code>result.usage.requests</code></b> says how often the model was called. One, because no tool was needed.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a>, <a href="https://pydantic.dev/docs/ai/api/pydantic-ai/agent/">Agent, all arguments</a>, <a href="https://pydantic.dev/docs/ai/overview/install/">Installation</a></p>
+
+<h2>What happens during a run</h2>
+<p>One call to <code>run()</code> can contain several requests to the model. Follow one with a tool:</p>
+<step-diagram name="pydantic-run" heading="Inside agent.run()"></step-diagram>
 
 <h2>Four ways to run it</h2>
 <div class="table"><table>
@@ -19,11 +31,19 @@
   <li><code>result.all_messages()</code>: the whole conversation, including earlier history. <code>new_messages()</code> has only this run.</li>
   <li><code>result.usage</code>: requests, tool calls and tokens.</li>
 </ul>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Running agents</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Messages</a></p>
 
 <h2>Instructions, fixed and dynamic</h2>
 <p>Fixed instructions are the same for every run. A function marked <code>@agent.instructions</code> is called again on each run, so it can include today’s date or the customer’s name.</p>
 <try-code name="pydantic_instructions" heading="Instructions that depend on the customer"></try-code>
 <p><b>Instructions or system prompt?</b> Pydantic AI has both. When you continue an earlier conversation, <code>instructions</code> come from the agent that runs now. A <code>system_prompt</code> stays in the message history. Start with <code>instructions</code>.</p>
+<div class="table"><table>
+  <tr><th>Weak instruction</th><th>Better</th><th>Why</th></tr>
+  <tr><td>Be helpful</td><td>Answer in at most three sentences. If you are not sure, say so</td><td>The model can tell whether it obeyed</td></tr>
+  <tr><td>Do not make mistakes</td><td>Use <code>find_order</code> before you say anything about an order</td><td>It says what to do, not what to avoid</td></tr>
+  <tr><td>Never refund more than 100 euros</td><td>Leave it out, and check the amount in code</td><td>An instruction is a wish. An <code>if</code> is a rule</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Instructions and system prompts</a></p>
 
 <h2>Choosing and tuning a model</h2>
 <ul>
@@ -32,6 +52,8 @@
   <li><b>Settings:</b> <code>model_settings={"temperature": 0, "max_tokens": 300}</code>, on the agent or on a run. Not every model supports every setting.</li>
   <li><b>A spare:</b> <code>FallbackModel</code> tries a second model when the first one’s provider fails.</li>
 </ul>
+<p><b>Which model should you begin with?</b> A strong one, to find out whether your idea works at all. Then collect test cases, and try smaller and cheaper models until the results get worse.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/models/overview/">Models and providers</a>, <a href="https://pydantic.dev/docs/ai/capabilities/model-fallback/">Model fallback</a></p>
 
 <h2>Common mistakes</h2>
 <ul>

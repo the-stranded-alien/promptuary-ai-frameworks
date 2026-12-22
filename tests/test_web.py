@@ -42,6 +42,17 @@ def test_chapter_uses_things_that_exist(path):
         assert quiz.count("<li right>") == 1
 
 
+def test_every_drawing_and_chart_exists_and_is_used():
+    html = " ".join(p.read_text() for p in CHAPTERS)
+    for tag, file, pattern in (
+        ("step-diagram", "scenes.js", r'^  "?([a-z-]+)"?: \{$'),
+        ("live-chart", "charts.js", r"^  ([a-z]+): \{$"),
+    ):
+        used = set(re.findall(rf'<{tag} name="([^"]+)" heading="[^"]+">', html))
+        assert html.count(f"<{tag} ") == len(re.findall(rf'<{tag} name="[^"]+" heading="[^"]+">', html))
+        assert used == set(re.findall(pattern, (server.STATIC / file).read_text(), re.MULTILINE))
+
+
 def test_every_snippet_is_shown_somewhere():
     html = " ".join(p.read_text() for p in CHAPTERS)
     unused = [p.stem for p in server.SNIPPETS.glob("*.py") if f'name="{p.stem}"' not in html]

@@ -2,7 +2,7 @@
 
 A course on **Pydantic AI**, **LangChain**, **LangGraph** and **Temporal**. Part of the Learn section of [Promptuary](https://promptuary.in). Address: <https://ai-frameworks.promptuary.in>.
 
-1. **The guides.** Four lessons on each framework, a page on how agents work, and the same task written four ways. Short examples you can run.
+1. **The guides.** Five or six lessons on each framework, how agents work, six common shapes, the same task written four ways, who does what when two or three work together, and a complete project. With drawings you can step through, charts with sliders, and short examples you can run.
 2. **The story.** The Dragon Adoption Agency: one small office, built with each framework, then with two, three and all four. You open cases, play the boss, break things and cut the power. The office is a real process, and it is really stopped.
 
 ## Start
@@ -50,9 +50,10 @@ The list and its order are in `web/static/chapters.js`. Each lesson is one HTML 
 
 | Part | Lessons |
 |---|---|
-| Foundations | Start here, how an agent works, set up |
-| Pydantic AI, LangChain, LangGraph, Temporal | four lessons each |
-| Compare and choose | the same task four ways, which ones do I need |
+| Foundations | Start here, the four in plain words, how an agent works, six shapes of AI work, set up, official docs, all the words |
+| Pydantic AI, LangChain, LangGraph | an introduction and four lessons each |
+| Temporal | an introduction, four lessons and a tour of its web page |
+| Compare and choose | the same task four ways, four comparisons explained, two together, three together, which ones do I need, build it yourself |
 | The story | the office without a framework, then one, two, three and all four together |
 
 ## Where things are
@@ -65,10 +66,13 @@ agency/            the Python you are learning from
   pairs/ trios/    combinations
   all_four.py
   office.py        the process you keep killing (it is also the Temporal Worker)
-snippets/          57 small examples, runnable from the page
+snippets/          59 small examples, runnable from the page
 web/static/        the page: publish this folder
+  scenes.js        the drawings, played by diagram.js
+  charts.js        the charts with sliders
+  vendor/          ECharts and anime.js, bundled
 web/server.py      the backend
-tools/             icons, and the browser check
+tools/             icons, vendor bundles, and the browser check
 tests/
 ```
 
@@ -83,12 +87,12 @@ PYTHONPATH=. .venv/bin/python snippets/langgraph_interrupt.py
 Temporal must be running.
 
 ```bash
-.venv/bin/python -m pytest -n 6
+.venv/bin/python -m pytest -n 6 --dist worksteal
 ```
 
 The tests run every office with every applicant, kill the process halfway through, check that nobody gets two dragons, and run every example.
 
-The page is checked in real Chrome, without a backend: every lesson in light, dark and high contrast, at six widths, plus search, Settings and backup.
+The page is checked in real Chrome, without a backend: every lesson in light, dark and high contrast, at six widths, every step of every drawing, every slider, plus search, Settings and backup.
 
 ```bash
 node tools/check.mjs

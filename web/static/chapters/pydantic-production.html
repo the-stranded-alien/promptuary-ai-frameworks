@@ -2,12 +2,15 @@
 <p class="lead">What you need between a demo and something other people depend on.</p>
 
 <h2>Continue a conversation</h2>
+<step-diagram name="save-messages" heading="What “memory” really is"></step-diagram>
 <try-code name="pydantic_memory" heading="Save the messages, use them later"></try-code>
 <p>Long conversations cost more and can overflow the context window. Decide what to keep: the last few messages, a summary, or only the facts you need.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Messages and chat history</a>, <a href="https://pydantic.dev/docs/ai/capabilities/compaction/">Compaction</a></p>
 
 <h2>Set limits</h2>
 <try-code name="pydantic_limits" heading="Stop a run that goes round and round"></try-code>
 <p>There is a default of 50 requests per run. Choose a lower one for most agents. You can also limit tool calls and tokens.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Usage limits</a>, <a href="https://pydantic.dev/docs/ai/api/pydantic-ai/usage/">UsageLimits, all fields</a></p>
 
 <h2>Test without a model</h2>
 <p>Use two kinds of tests for two kinds of questions. <b>Does my code work?</b> Use <code>TestModel</code> or <code>FunctionModel</code>. They are fast and free, so run them on every change.</p>
@@ -15,17 +18,21 @@
 <p><b>Does the agent answer well?</b> Only a real model can tell you. Collect examples with expected answers, and measure how many pass. This is called an evaluation.</p>
 <try-code name="pydantic_evaluation" heading="Three cases, one of them fails"></try-code>
 <p>Here the “model” looks for a single word, so it misses the polite customer. With a real model, run the same cases before and after each change to a prompt or model.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/testing/">Testing</a>, <a href="https://pydantic.dev/docs/ai/evals/evals/">Pydantic Evals</a></p>
 
 <h2>More than one agent</h2>
 <p>An agent can call another agent from a tool. Pass <code>usage=ctx.usage</code>, so that one limit covers both.</p>
 <try-code name="pydantic_delegation" heading="One agent asks another"></try-code>
 <p>From simple to complex: one agent, an agent that calls others as tools, your own Python that runs agents one after another, and finally a graph. Move on only when the simpler way hurts.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a>, <a href="https://pydantic.dev/docs/ai/graph/graph/">Pydantic Graph</a></p>
 
 <h2>Capabilities</h2>
 <p>A <b>capability</b> is a package of behaviour you add to an agent: tools, instructions, hooks and settings together. Examples are web search, thinking, and handling long histories. One matters later in this course: <code>TemporalDurability</code> lets an agent survive a crash.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Durable execution</a></p>
 
 <h2>See what happened</h2>
 <p>Pydantic AI can send traces in the OpenTelemetry format. <code>logfire.instrument_pydantic_ai()</code> turns this on for Pydantic Logfire, and other tools that understand OpenTelemetry can be used too. Traces can contain what your customers wrote, so decide what may leave your system.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/integrations/logfire/">Logfire</a>, <a href="https://opentelemetry.io/docs/what-is-opentelemetry/">What is OpenTelemetry?</a></p>
 
 <h2>What Pydantic AI leaves to you</h2>
 <div class="table"><table>

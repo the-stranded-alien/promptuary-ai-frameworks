@@ -9,11 +9,21 @@
   <tr><td><code>@agent.tool</code></td><td><code>ctx: RunContext[...]</code></td><td>The tool needs dependencies, usage or the retry count</td></tr>
   <tr><td><code>@agent.tool_plain</code></td><td>None</td><td>The tool needs only its arguments</td></tr>
 </table></div>
+<p>Three things in the example deserve a second look:</p>
+<ol class="flow">
+  <li><b><code>deps_type=Shop</code></b> tells the agent, and your editor, what kind of thing <code>ctx.deps</code> will be.</li>
+  <li><b><code>ctx: RunContext[Shop]</code></b> is the first parameter. Pydantic AI fills it in, and it does not appear in the description for the model. The last line of the output proves it.</li>
+  <li><b><code>title: str</code></b> is the only part the model chooses.</li>
+</ol>
 <p>The docstring is part of your prompt. Say what the tool does, when to use it, and what the arguments look like. “Order numbers look like A17” saves a failed call.</p>
+
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/tools-toolsets/tools/">Function tools</a>, <a href="https://pydantic.dev/docs/ai/tools-toolsets/tools-advanced/">Advanced tools</a></p>
 
 <h2>Dependencies</h2>
 <p>Database clients, user IDs and API keys belong in <code>deps</code>. Set <code>deps_type</code> on the agent, pass <code>deps=</code> to each run, and read <code>ctx.deps</code> in tools, instructions and validators.</p>
 <p>This is also a safety rule. If the model could choose the customer ID, it could ask for someone else’s orders. Take it from <code>ctx.deps</code>, where the model has no say.</p>
+<step-diagram name="deps" heading="The customer’s ID goes around the model"></step-diagram>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/">Dependencies</a></p>
 
 <h2>When a tool fails</h2>
 <p>Ask who can fix the problem. If the <b>model</b> can, raise <code>ModelRetry</code> with a helpful message. The model reads it and tries again. If it cannot, let the exception end the run.</p>
@@ -26,16 +36,28 @@
   <tr><td>The connection to the provider dropped</td><td>The provider’s SDK or HTTP client, if set up</td><td>No</td></tr>
 </table></div>
 <p>The default is one retry for each tool. Change it with <code>retries=</code> on the tool or the agent. <code>tool_timeout=</code> on the agent stops tools that hang, and that counts as a retry too.</p>
+<p><b>Write errors for the model, not for the log.</b> “KeyError: 17” helps nobody. “There is no order 17. Order numbers start with a letter, like A17” usually leads to a correct second try.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></p>
 
 <h2>Groups of tools</h2>
 <p>A <b>toolset</b> is a set of tools you can share between agents, rename and filter. Tools from an MCP server are a toolset as well.</p>
 <try-code name="pydantic_toolsets" heading="One set of tools, two audiences"></try-code>
 <p>Give an agent only the tools it needs. A short list is safer, cheaper and easier for the model to choose from.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/tools-toolsets/toolsets/">Toolsets</a>, <a href="https://pydantic.dev/docs/ai/mcp/overview/">MCP</a>, <a href="https://modelcontextprotocol.io/">What is MCP?</a></p>
 
 <h2>Ask a person first</h2>
 <p>With <code>requires_approval=True</code>, the run does not call the tool. It ends with a <code>DeferredToolRequests</code> object. You ask someone, then start a new run with the answer.</p>
+<step-diagram name="approval-runs" heading="One question, two runs"></step-diagram>
 <try-code name="pydantic_approval" heading="A tool that needs approval"></try-code>
 <p>Between the two runs, <b>you</b> do the remembering. Pydantic AI gives you messages that are easy to store. Where to store them, and how to notice the answer, is up to you or to another framework.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Deferred tools and approval</a></p>
+
+<h2>Common mistakes</h2>
+<ul>
+  <li><b>One tool that does everything.</b> <code>manage_order(action, …)</code> is hard to describe. Make <code>find_order</code> and <code>cancel_order</code>.</li>
+  <li><b>Returning everything.</b> A tool that returns 5,000 rows fills the context window. Return the few fields the model needs.</li>
+  <li><b>Trusting the arguments.</b> Their type was checked. Whether this customer may see this order was not. Check it in the tool.</li>
+</ul>
 
 <quick-check><p>A tool should only show the current customer’s orders. Where does the customer ID come from?</p>
 <ul><li>An argument the model fills in</li><li right><code>ctx.deps</code></li><li>The docstring</li></ul>

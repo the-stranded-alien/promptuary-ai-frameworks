@@ -14,6 +14,21 @@
   <tr><td>Has this dragon already been shipped?</td><td><b>You</b>, with an idempotency key</td></tr>
 </table></div>
 
+<h3>Milo’s case, design B, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow and, inside it, the graph.</li>
+  <li><span class="tag g">LangGraph</span> chooses the box <code>investigate</code>.</li>
+  <li><span class="tag p">Pydantic AI</span> asks the model, and wants a tool.</li>
+  <li><span class="tag t">Temporal</span> records the request and the tool call, one by one.</li>
+  <li><span class="tag p">Pydantic AI</span> returns the checked form.</li>
+  <li><span class="tag g">LangGraph</span> follows the arrow to the boss, and pauses.</li>
+  <li><span class="tag t">Temporal</span> waits for a Signal.</li>
+  <li><span class="tag you">You</span> are the boss, and say yes.</li>
+  <li><span class="tag g">LangGraph</span> continues with shipping.</li>
+  <li><span class="tag t">Temporal</span> runs the shipping as an Activity, with the case number as its key.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Durable execution</a>, <a href="https://docs.temporal.io/develop/python/integrations/langgraph">LangGraph integration</a></p>
+
 <h2>Two designs, one line apart</h2>
 <pre data-py>
 # Design A: the node is an Activity. The whole agent run is one entry.
