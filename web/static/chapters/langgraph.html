@@ -1,0 +1,63 @@
+<h1>LangGraph, the map</h1>
+<p class="lead">Real work branches, loops back and waits for people. LangGraph lets you draw that process as a graph, runs it step by step, and saves the state after each step.</p>
+
+<agency-demo arch="langgraph" applicant="milo" switches="flaky_registry phone_in_same_node crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Follow Milo on the map</h2>
+<p>There is no AI in this version. LangGraph does not need one. Open Milo’s case and watch <b>The graph</b> tab.</p>
+<ol>
+  <li><code>investigate</code> runs. The home is hard to judge, so the edge leads <b>back to the same node</b> for a second look.</li>
+  <li>The next edge leads to the boss. <code>interrupt()</code> pauses the graph.</li>
+  <li><b>Cut the power now.</b> Turn it back on, then answer. The case continues, because its state is in a SQLite file.</li>
+</ol>
+
+<h2>State, nodes, edges</h2>
+<try-code name="langgraph_basics" title="A complete graph"></try-code>
+<ul>
+  <li><b>State</b> is a dictionary with a known shape. It holds what the process knows.</li>
+  <li><b>Nodes</b> are functions. They read the state and return only what changed.</li>
+  <li><b>Edges</b> choose the next node. A conditional edge calls a function to decide.</li>
+</ul>
+
+<h2>When two nodes write at once</h2>
+<p>Nodes that become ready together run in parallel, in one <b>super-step</b>. If both write to the same key, LangGraph needs to know how to combine the values. That is the job of a <b>reducer</b>.</p>
+<try-code name="langgraph_reducers" title="Two checks at the same time"></try-code>
+<from-docs href="https://docs.langchain.com/oss/python/langgraph/graph-api" from="Graph API">Each state key is a channel. Without a reducer, the last write wins. With one, updates are merged. Nodes in the same super-step run in parallel, and nodes in sequence get separate super-steps.</from-docs>
+
+<h2>Checkpoints and threads</h2>
+<p>Compile the graph with a <b>checkpointer</b> and it saves a snapshot after every super-step. Snapshots are grouped by <code>thread_id</code>. In this agency, one thread is one case.</p>
+<div class="table"><table>
+  <tr><th>You want to</th><th>Call</th></tr>
+  <tr><td>Start</td><td><code>graph.invoke(input, config)</code></td></tr>
+  <tr><td>Answer an <code>interrupt()</code></td><td><code>graph.invoke(Command(resume=answer), config)</code></td></tr>
+  <tr><td>Continue after a crash or an error</td><td><code>graph.invoke(None, config)</code></td></tr>
+  <tr><td>Go back in time</td><td><code>graph.invoke(None, old_snapshot.config)</code></td></tr>
+</table></div>
+<p>An <code>InMemorySaver</code> forgets everything when the process ends. Use SQLite on your own machine and Postgres in production.</p>
+
+<h2>Pausing for a person</h2>
+<try-code name="langgraph_interrupt" title="interrupt() and resume"></try-code>
+<p>Look closely at the output: <b>“ask_boss starts from the top” is printed twice.</b> On resume, LangGraph does not jump back to the paused line. It runs the whole node again, and this time <code>interrupt()</code> returns the answer.</p>
+<p>See it in the demo. Switch on <b>“Phone the boss in the same node as interrupt()”</b> and run Milo’s case. The poor boss gets two calls. The usual fix is to put the call in its own node, before the one that pauses.</p>
+<from-docs href="https://docs.langchain.com/oss/python/langgraph/interrupts" from="Interrupts">Side effects before an interrupt should be safe to repeat, placed after the interrupt, or moved to another node. Do not wrap <code>interrupt()</code> in a bare try/except, because the pause is itself an exception.</from-docs>
+
+<h2>Time travel</h2>
+<p>Run Milo’s case and say no. Open the <b>Checkpoints</b> tab, go back to just before <code>boss_decision</code>, and say yes this time. The old ending is still in the history.</p>
+<try-code name="langgraph_time_travel" title="Change the past"></try-code>
+
+<h2>Retries</h2>
+<try-code name="langgraph_retry" title="Retry one node"></try-code>
+<p>The unit is the <b>whole node</b>. In the demo, switch on the registry timeout and look at “Work done”. All three checks in <code>investigate</code> ran again, although only one failed. Smaller nodes repeat less work.</p>
+
+<h2>Where the map’s job ends</h2>
+<p>Cut the power while <code>investigate</code> is running. The checkpoints survive, but nothing happens when the power returns. You have to press <b>Continue from the checkpoint</b>. A checkpointer saves state. It does not watch for dead processes and restart their work. The hosted <a href="https://docs.langchain.com/langsmith/deploy-overview">Agent Server</a> adds infrastructure for running graphs, or you can use Temporal, as you will see.</p>
+<p>Now switch on “Power cut right after shipping” and switch <b>off</b> the idempotency key. Continue from the checkpoint and count the dragons. The node had shipped but was not yet saved as finished, so it ran again.</p>
+
+<quick-check><p>A node phones the boss and then calls <code>interrupt()</code>. How many calls does the boss get?</p>
+<ul><li>One</li><li right>Two: one before the pause and one on resume</li><li>None until someone resumes</li></ul>
+<div>The node restarts from the top. Keep things that must not repeat out of a node that pauses.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links">
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/overview">Overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in LangGraph</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">Time travel</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a></li>
+</ul>

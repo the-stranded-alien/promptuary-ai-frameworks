@@ -1,0 +1,41 @@
+<h1>You are hired. Please do not feed the dragons.</h1>
+<p class="lead">People apply to adopt a dragon. You check them out, decide, sometimes ask the boss, and ship one dragon. Not zero. Not two. This course builds that job with four frameworks: alone, in pairs, in threes, and all together.</p>
+
+<agency-demo arch="plain" switches="flaky_registry crash_after_shipping"></agency-demo>
+
+<h2>Try your first shift</h2>
+<p>The office above runs on plain Python. It is a real process on your computer, and it works well on a good day.</p>
+<ol>
+  <li><b>Open Greta’s case.</b> She used to be a blacksmith. This one is easy.</li>
+  <li><b>Open Milo’s case</b> and answer when the boss is asked. You are also the boss.</li>
+  <li><b>Open Milo’s case again, and cut the power</b> while it waits for you. Then turn the power back on. What is left of his case?</li>
+  <li><b>Switch on “Power cut right after shipping”</b> and open Greta’s case. Turn the power back on, start the case over, and see what the agency knows about the first dragon.</li>
+</ol>
+
+<h2>Four bad days, four frameworks</h2>
+<p>Plain Python is a fine start. Each framework exists because of one kind of bad day.</p>
+<div class="table"><table>
+  <tr><th>The bad day</th><th>What helps</th><th>Remember it as</th></tr>
+  <tr><td>An AI writes “very” where the form needs a number</td><td class="p">Pydantic AI</td><td>A clerk who hands in correct forms</td></tr>
+  <tr><td>An AI repeats itself forever, or reads data it should not see</td><td class="c">LangChain</td><td>A specialist who arrives with a rulebook</td></tr>
+  <tr><td>Nobody can say which step comes next, or why</td><td class="g">LangGraph</td><td>A map on the wall</td></tr>
+  <tr><td>The power goes out halfway through</td><td class="t">Temporal</td><td>A logbook in a fireproof vault</td></tr>
+</table></div>
+<p>The two agent frameworks overlap: Pydantic AI and LangChain can each run an agent. LangGraph and Temporal both have a say in what happens next, but they are good at different things. Most of this course is about where those edges lie.</p>
+
+<h2>How the building works</h2>
+<p>Each framework has a room. A room is lit when that framework is in use, and glows brighter while it is working. When you cut the power, the windows go dark, because the process has really been killed. One lamp can stay on: Temporal’s server is a separate process, so its vault does not care about your power cut.</p>
+<div class="remember"><p>What is real here: the frameworks, the crashes, the saved state and the Temporal history. What is pretend: the applicants, and the AI model. It follows a script, so the course is free, works offline and gives the same result each time. You can switch to a real model by setting <code>AGENCY_MODEL</code>.</p></div>
+
+<h2>Agency policy</h2>
+<p>These rules never change, whichever frameworks you use. They are ordinary Python in <code>agency/domain.py</code>. An agent can gather facts, but it does not get to bend the policy.</p>
+<ul>
+  <li>Lost two dragons or more: declined.</li>
+  <li>Not sure enough about the home: take a second look, in person.</li>
+  <li>Safe home and enough experience: approved.</li>
+  <li>Anything else: ask the boss.</li>
+</ul>
+
+<quick-check><p>You cut the power while Milo’s case was waiting for the boss. Why was the whole case lost?</p>
+<ul><li>Python deletes variables that are not used for a while</li><li right>The case existed only in the memory of the process that died</li><li>The boss took too long to answer</li></ul>
+<div>Every variable, and the line the code had reached, lived in that one process. Keep this in mind: two of the four frameworks have an answer to it.</div></quick-check>

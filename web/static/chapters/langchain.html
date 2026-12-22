@@ -1,0 +1,63 @@
+<h1>LangChain, the specialist</h1>
+<p class="lead">LangChain also runs an agent. Its strength is the space around the loop: you snap on ready-made rules, called middleware, that limit, retry, hide, approve or summarise. It also has a very large collection of integrations.</p>
+
+<agency-demo arch="langchain" switches="bad_form runaway flaky_registry" rules="call_limit tool_retry redact_email"></agency-demo>
+
+<h2>The middleware workbench</h2>
+<ol>
+  <li>Switch on <b>“The model gets stuck in a loop”</b> and open a case. It goes round and round. The script gives up after 14 turns. A real model might not.</li>
+  <li>Snap on <b>ModelCallLimitMiddleware</b> and try again. It stops after six calls.</li>
+  <li>Switch on <b>“The dragon registry times out once”</b>. The case fails. Add <b>ToolRetryMiddleware</b> and it recovers, without a change to the tool.</li>
+  <li>Read Greta’s letter. It contains her email address. Add <b>PIIMiddleware</b>, open a new case, and look at what the model received in the log.</li>
+</ol>
+
+<h2>An agent in one call</h2>
+<p><code>create_agent</code> takes a model, tools and a system prompt. You give it a list of messages, and get back a <b>state</b>: the whole conversation, plus anything middleware added.</p>
+<try-code name="langchain_hello" title="The smallest agent with a tool"></try-code>
+<from-docs href="https://docs.langchain.com/oss/python/langchain/agents" from="Agents">LangChain describes an agent as a model plus a harness. The harness is everything around the model loop: the prompt, the tools and the middleware.</from-docs>
+
+<h2>Answers with a type</h2>
+<p>LangChain can check answers too. Pass a Pydantic model as <code>response_format</code> and read <code>state["structured_response"]</code>. With <code>ToolStrategy</code>, a mistake goes back to the model as an error message. Newer models can use the provider’s own structured output instead.</p>
+<try-code name="langchain_output" title="Structured output, with one mistake"></try-code>
+
+<h2>Write your own rule</h2>
+<p>Middleware can run before or after the model, or wrap a model or tool call. A wrapper receives the request and decides whether to let it through.</p>
+<try-code name="langchain_middleware" title="A diary, and a guard at the door"></try-code>
+<div class="table"><table>
+  <tr><th>Ready-made middleware</th><th>What it does</th></tr>
+  <tr><td>Model and tool call limits</td><td>Stop a loop that costs too much</td></tr>
+  <tr><td>Model retry, tool retry, model fallback</td><td>Handle short failures, or switch model</td></tr>
+  <tr><td>PII detection</td><td>Block, redact, mask or hash personal details</td></tr>
+  <tr><td>Summarization and context editing</td><td>Keep long conversations inside the model’s limit</td></tr>
+  <tr><td>Human in the loop</td><td>Pause before a sensitive tool runs</td></tr>
+</table></div>
+<p>See all of them in the <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">built-in middleware list</a>.</p>
+
+<h2>Asking a person first</h2>
+<p>This needs a <b>checkpointer</b>, a place to store a paused agent. Notice <code>thread_id</code> and <code>Command(resume=...)</code>. They come from LangGraph, and that is a clue about the next section.</p>
+<try-code name="langchain_approval" title="Pause for approval, then resume"></try-code>
+
+<h2>A surprise in the specialist’s bag</h2>
+<try-code name="langchain_is_a_graph" title="What does create_agent return?"></try-code>
+<p>A LangChain agent <b>is</b> a LangGraph graph. The loop is two nodes, <code>model</code> and <code>tools</code>, and middleware hooks become extra nodes. So LangChain agents get LangGraph’s saving, pausing and streaming, and fit inside bigger graphs.</p>
+
+<h2>Pydantic AI or LangChain?</h2>
+<p>For a single agent, you normally pick one. Both can do most of this. The difference is what each puts first.</p>
+<div class="table"><table>
+  <tr><th></th><th class="p">Pydantic AI</th><th class="c">LangChain</th></tr>
+  <tr><td>A run gives you</td><td>A typed <code>result.output</code></td><td>A state with messages and <code>structured_response</code></td></tr>
+  <tr><td>Tools read your data from</td><td><code>ctx.deps</code></td><td><code>runtime.context</code></td></tr>
+  <tr><td>You extend it with</td><td>Capabilities and hooks</td><td>Middleware</td></tr>
+  <tr><td>Built on</td><td>Its own agent loop</td><td>LangGraph</td></tr>
+  <tr><td>With Temporal</td><td>Official support for agents</td><td>Through the LangGraph plugin, or inside an Activity</td></tr>
+  <tr><td>A natural choice when</td><td>Typed Python code consumes the answer</td><td>You want its integrations, middleware or LangGraph</td></tr>
+</table></div>
+
+<quick-check><p>What does <code>create_agent</code> give you?</p>
+<ul><li>A prompt template</li><li right>A compiled LangGraph graph with a model node and a tools node</li><li>A background process that never stops</li></ul>
+<div>That is why the two combine so easily, and why the pause above used LangGraph’s <code>Command</code>.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links">
+  <li><a href="https://docs.langchain.com/oss/python/langchain/overview">Overview</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/agents">Agents</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/tools">Tools</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/structured-output">Structured output</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">Middleware</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">Human in the loop</a></li>
+</ul>

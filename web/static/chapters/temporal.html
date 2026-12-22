@@ -1,0 +1,78 @@
+<h1>Temporal, the logbook</h1>
+<p class="lead">Temporal makes ordinary code survive crashes. It writes down each step as it finishes. If the process dies, another one reads the logbook, works out where things were, and carries on.</p>
+
+<agency-demo arch="temporal" applicant="milo" switches="flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2>Pull the plug</h2>
+<ol>
+  <li>Open Milo’s case and <b>cut the power during the checks</b>. The vault stays lit, because the Temporal server is a separate process.</li>
+  <li>Turn the power back on and <b>do nothing else</b>. The case continues by itself. Look at “Work done”: finished steps did not run again. A step that was interrupted may run twice.</li>
+  <li>When the boss is asked, cut the power again and <b>answer in the dark</b>. Temporal stores your answer until the office opens.</li>
+</ol>
+
+<h2>The four parts</h2>
+<div class="table"><table>
+  <tr><th>Part</th><th>Job</th><th>In this office</th></tr>
+  <tr><td><b>Workflow</b></td><td>Decides what happens next. Talks to nothing outside.</td><td><code>AdoptionWorkflow</code></td></tr>
+  <tr><td><b>Activity</b></td><td>Does the real work: APIs, databases, AI models. May fail, and is retried.</td><td><code>inspect_home</code>, <code>ship_dragon</code></td></tr>
+  <tr><td><b>Worker</b></td><td>Your process. Asks the server for work and runs your code.</td><td>The office you keep switching off</td></tr>
+  <tr><td><b>Temporal server</b></td><td>Keeps the Event History and hands out work. Never runs your code.</td><td>The vault</td></tr>
+</table></div>
+<try-code name="temporal_hello" title="A Workflow, an Activity and a Worker"></try-code>
+
+<h2>How it remembers: replay</h2>
+<p>Temporal does not save a picture of your program’s memory. It saves a list of <b>events</b>. After a crash, a Worker runs your Workflow code <b>again from the first line</b>. Whenever the code asks for an Activity that already finished, Temporal supplies the recorded result instead of running it. Within moments the code is back where it was.</p>
+<from-docs href="https://docs.temporal.io/workflows" from="Workflows">Because the Workflow is executed again to rebuild its state, it must make the same decisions when given the same history, and must not depend on values that were never recorded.</from-docs>
+<p>This leads to the one strict rule: Workflow code must be <b>deterministic</b>. No network calls, no random numbers, no system clock. Put those in Activities, or use Temporal’s own versions such as <code>workflow.now()</code> and <code>workflow.random()</code>.</p>
+<try-code name="temporal_replay" title="What happens if you break the rule"></try-code>
+<p>Python Workflows run in a <a href="https://docs.temporal.io/develop/python/best-practices/python-sdk-sandbox">sandbox</a> that catches many of these mistakes early. This example turns the sandbox off so that you can see the failure.</p>
+
+<h2>Retries and timeouts</h2>
+<try-code name="temporal_retry" title="Third time lucky"></try-code>
+<p>Activities are retried by default, without a limit on attempts. How does Temporal notice that a Worker has died, though? It does not see the process. It waits for a timeout:</p>
+<ul>
+  <li><b>Start-to-close</b>: how long one attempt may take. In this demo it is six seconds, which is the pause you see after turning the power back on.</li>
+  <li><b>Schedule-to-close</b>: how long all attempts may take together.</li>
+  <li><b>Heartbeat</b>: long Activities report in regularly, so a dead Worker is noticed sooner.</li>
+</ul>
+
+<h2>Talking to a running Workflow</h2>
+<try-code name="temporal_messages" title="Signal, Query and Update"></try-code>
+<p>The boss’s answer in the demo is a <b>Signal</b>. It becomes an event in the history, which is why it can arrive while the office is dark. A Query needs a running Worker, because your code has to answer it.</p>
+
+<h2>Waiting for a very long time</h2>
+<try-code name="temporal_long_wait" title="Four weeks in a few seconds"></try-code>
+<p>A durable timer lives in the server. No process has to stay awake. In the demo, the boss is phoned again every two minutes until there is an answer. (The first time you run this example, it downloads Temporal’s test server.)</p>
+
+<h2>The two-dragon problem</h2>
+<p>Switch on <b>“Power cut right after shipping”</b>, switch <b>off</b> the idempotency key, and open Greta’s case. Turn the power back on and wait.</p>
+<p>Two dragons. Temporal did nothing wrong. The dragon left, and the process died before it could say so. From the vault, “shipped but never reported” looks exactly like “never shipped”, so Temporal tried again.</p>
+<p>Now switch the key back on. The shipping desk receives the same key twice, recognises it, and sends nothing the second time.</p>
+<div class="remember"><p><b>No framework fixes this for you.</b> An Activity can run more than once. Give each action that changes the world a stable key, such as the case ID, and let the receiving system ignore repeats.</p></div>
+<from-docs href="https://docs.temporal.io/activity-definition#idempotency" from="Activity idempotency">Temporal recommends making Activities idempotent, so that running one again has no extra effect.</from-docs>
+
+<h2>As your Workflows grow older</h2>
+<ul>
+  <li><b>Changing the code.</b> A case may run for weeks, and must still replay after you deploy. Use <a href="https://docs.temporal.io/develop/python/workflows/versioning">versioning or patching</a> when the order of steps changes.</li>
+  <li><b>Very long histories.</b> History has a size limit. <a href="https://docs.temporal.io/develop/python/workflows/continue-as-new">Continue-as-new</a> starts a fresh one and passes the state along.</li>
+  <li><b>Private data.</b> Inputs and results are stored in the history. <a href="https://docs.temporal.io/develop/python/data-handling/data-encryption">Encrypt payloads</a> if they are sensitive.</li>
+</ul>
+
+<h2>Checkpoints and history are different ideas</h2>
+<div class="table"><table>
+  <tr><th></th><th class="g">LangGraph checkpointer</th><th class="t">Temporal history</th></tr>
+  <tr><td>Saves</td><td>The state after each step</td><td>Every event that happened</td></tr>
+  <tr><td>Recovers by</td><td>Loading the latest snapshot</td><td>Running the code again against the events</td></tr>
+  <tr><td>After a crash</td><td>Someone must call the graph again</td><td>Any available Worker continues</td></tr>
+  <tr><td>Your code</td><td>Is split into nodes</td><td>Is ordinary code that must be deterministic</td></tr>
+  <tr><td>You also run</td><td>A database</td><td>The Temporal server and Workers</td></tr>
+</table></div>
+
+<quick-check><p>A Worker crashes and a new one takes over. What happens to an Activity that had already finished?</p>
+<ul><li>It runs again, to be safe</li><li right>Its recorded result is reused</li><li>It is cancelled</li></ul>
+<div>Only a step that was never reported as finished is tried again. That gap is where the second dragon came from.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links">
+  <li><a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a></li><li><a href="https://docs.temporal.io/workflows">Workflows</a></li><li><a href="https://docs.temporal.io/activities">Activities</a></li><li><a href="https://docs.temporal.io/workflow-execution/event">Events and Event History</a></li><li><a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a></li><li><a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">Detecting Activity failures</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/message-passing">Signals, Queries and Updates in Python</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/timers">Timers in Python</a></li><li><a href="https://docs.temporal.io/workflow-definition">Workflow definition and determinism</a></li>
+</ul>
