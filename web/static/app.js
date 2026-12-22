@@ -102,7 +102,8 @@ const place = () => { const [id, section] = location.hash.slice(1).split("/"); r
 function drawMenu() {
   const read = readLessons();
   let part;
-  menu.innerHTML = `<div class="menu-list">${GROUPS.map((g) => {
+  const share = Math.round((PAGES.filter((p) => read.has(p.id)).length / PAGES.length) * 100);
+  menu.innerHTML = `<div class="menu-progress"><p><b>Your progress</b><span>${PAGES.filter((p) => read.has(p.id)).length} of ${PAGES.length}</span></p><div class="bar" aria-hidden="true"><i style="width:${share}%"></i></div></div><div class="menu-list">${GROUPS.map((g) => {
     const done = g.items.filter((p) => read.has(p.id)).length, here = g.items.some((p) => p.id === current);
     const head = g.part && g.part !== part ? `<p class="menu-part">${g.part}</p>` : "";
     part = g.part;
@@ -128,6 +129,30 @@ function contents(id) {
   nav.className = "contents"; nav.ariaLabel = "On this page";
   nav.innerHTML = `<b>On this page</b>${heads.map((h) => `<a href="#${id}/${h.id}">${esc(h.textContent)}</a>`).join("")}`;
   page.prepend(nav);
+  followSection(heads, nav);
+}
+
+/** Marks the section you are reading in "On this page". */
+let following;
+function followSection(heads, nav) {
+  removeEventListener("scroll", following);
+  following = () => {
+    const at = heads.findLast((h) => h.getBoundingClientRect().top < 140) ?? heads[0];
+    const link = nav.querySelector(`a[href$="/${at.id}"]`);
+    if (link.hasAttribute("aria-current")) return;
+    nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    link.setAttribute("aria-current", "true");
+  };
+  addEventListener("scroll", following, { passive: true });
+  following();
+}
+
+/** On the first page, offer the next lesson you have not read. */
+function offerNext() {
+  const button = document.getElementById("continue"), read = readLessons(), next = PAGES.find((p) => p.id !== "welcome" && !read.has(p.id));
+  if (!button || !next || !PAGES.some((p) => p.id !== "welcome" && read.has(p.id))) return;
+  button.href = `#${next.id}`;
+  button.textContent = `Continue: ${next.name}`;
 }
 
 const jump = (section) => { const target = section && page.querySelector(`[id="${CSS.escape(section)}"]`); target?.scrollIntoView(); return !!target; };
@@ -146,6 +171,7 @@ async function show({ again = false } = {}) {
   page.innerHTML = html + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
   if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
   contents(id);
+  offerNext();
   page.querySelectorAll("pre[data-py]").forEach((pre, n) => {
     const box = document.createElement("div");
     box.className = "codebox";

@@ -61,8 +61,9 @@ const everyLesson = LOOKS.map(async ([look, storage]) => {
   }
   for (const name of ['settings', 'help']) {
     await page.click(`#${name}-button`)
-    if (name === 'settings') for (const s of ['appearance', 'storage', 'versions', 'about']) { await page.click(`[data-section=${s}]`); await axe(page, `Settings ${s}, ${look}`) }
+    if (name === 'settings') for (const s of ['appearance', 'reading', 'storage', 'versions', 'about']) { await page.click(`[data-section=${s}]`); await axe(page, `Settings ${s}, ${look}`) }
     else await axe(page, `Help, ${look}`)
+    if (shots && name === 'settings') { await page.click('[data-section=reading]'); await page.waitForTimeout(300) }
     if (shots) await page.screenshot({ path: join(shots, `${name}-${look.replaceAll(' ', '-')}.png`) })
     await page.keyboard.press('Escape')
     want(!(await page.locator('dialog[open]').count()), `${name}: Escape does not close it`)
@@ -78,7 +79,13 @@ const widths = [320, 390, 768, 900, 1100, 1440].map(async (width) => {
   const overlap = await page.evaluate(() => { const b = [...document.querySelectorAll('.top a, .top button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return b.some((r, i) => r.right > innerWidth + 1 || b.slice(i + 1).some((s) => r.left < s.right - 1 && s.left < r.right - 1)) })
   want(!overlap, `header overlaps at ${width}px`)
   want(!(await page.evaluate(() => [...document.querySelectorAll('.top button, .lockup')].some((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e, '::after').content === 'none'))), `something in the header is squeezed at ${width}px`)
-  want((await page.evaluate(() => Math.round(document.querySelector('.top').getBoundingClientRect().height))) === 57, `header height at ${width}px`)
+  want((await page.evaluate(() => Math.round(document.querySelector('.top').getBoundingClientRect().height))) === 59, `header height at ${width}px`)
+})
+
+const readings = [[320, 'serif'], [390, 'atkinson'], [1280, 'grotesk'], [900, 'lora']].map(async ([width, text]) => {
+  const page = await open('', { width, storage: { 'ai-frameworks-reading': JSON.stringify({ text, code: 'fira', size: 'larger', spacing: 'loose' }) } })
+  want(!/Inter/.test(await page.evaluate(() => getComputedStyle(document.querySelector('main p')).fontFamily)), `${text} is not used`)
+  for (const { id } of PAGES) { await go(page, id); const over = await wide(page); want(over <= 0, `${id} at ${width}px in the largest ${text}: ${over}px too wide`) }
 })
 
 const behaviour = (async () => {
@@ -101,8 +108,11 @@ const behaviour = (async () => {
   await fresh.getByText('This isn’t a backup from AI Frameworks.').waitFor()
   await fresh.setInputFiles('#settings-dialog input[type=file]', await file.path())
   await fresh.getByText('3 lessons added').waitFor(); want((await fresh.locator('#menu a .done').count()) === 3, 'restore')
+  await fresh.click('[data-section=reading]'); await fresh.check('input[value=lora]', { force: true }); await fresh.check('input[value=large]', { force: true })
+  want((await fresh.evaluate(() => { const s = getComputedStyle(document.querySelector('main .lead')); return s.fontFamily + parseFloat(s.fontSize) })) === 'Lora, serif23', 'Reading settings')
   await fresh.click('[data-section=appearance]'); await fresh.check('input[value=dark]', { force: true }); await fresh.keyboard.press('Escape'); await fresh.reload()
   want(await fresh.evaluate(() => document.documentElement.classList.contains('dark')), 'theme is not remembered')
+  want(await fresh.evaluate(() => document.documentElement.dataset.text === 'lora'), 'font is not remembered'); want(/^Continue/.test(await fresh.locator('#continue').innerText()), 'continue button')
   const phone = await open('', { width: 390, height: 800 })
   await phone.click('#menu-button'); want(await phone.locator('#menu').isVisible(), 'drawer'); await axe(phone, 'drawer'); if (shots) await phone.screenshot({ path: join(shots, 'drawer.png') })
   await phone.keyboard.press('Escape'); want(!(await phone.locator('#menu').isVisible()), 'drawer does not close')
@@ -110,7 +120,7 @@ const behaviour = (async () => {
 
 const pictures = shots ? [['welcome', 1280], ['pydantic-tools', 1280], ['compare', 1280], ['story', 1280], ['temporal', 1280], ['welcome', 390], ['pydantic-tools', 390], ['story', 390]].flatMap(([id, width]) => ['light', 'dark'].map(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) })) : []
 
-const results = await Promise.allSettled([...everyLesson, ...widths, behaviour, ...pictures])
+const results = await Promise.allSettled([...everyLesson, ...widths, ...readings, behaviour, ...pictures])
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
 console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : `✔ ${PAGES.length} lessons, 4 looks, 6 widths, search, Settings, backup and progress`)

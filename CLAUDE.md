@@ -24,6 +24,12 @@ Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/serve
 - `icons.js` and `promptuary.css` are made or copied. Don't edit them by hand: change `tools/build-icons.mjs` or `../brand/tokens/promptuary.css`.
 - `<try-code name="x" heading="…">` shows `snippets/x.py` and its recorded output. `<agency-demo>` is a live office and needs the backend.
 
+## Look
+
+- Neubrutalism, chosen by the user on 23 December 2026 and allowed for this app in `../brand/BRAND.md`: 2 to 3px ink lines, flat fills, hard shadows. The recipe is the hub's Brutal look. The tokens are at the top of `style.css`, the rest is in its Neubrutalism section.
+- Settings, Reading changes the fonts, size and spacing of the lessons only (`READING` in `saved.js`, `[data-text]`, `[data-code]`, `[data-size]` and `[data-spacing]` in `style.css`). Header, menus and dialogs stay in Inter. In `main`, sizes must use the `--fs-*` tokens or `calc(… * var(--s, 1))`, or they won't follow the size setting.
+- Fonts are self-hosted and all under the OFL: see `web/static/fonts/LICENSES.txt`.
+
 ## Writing
 
 - Guides come before the story and never need it. Their examples use a small online bookshop, not dragons.

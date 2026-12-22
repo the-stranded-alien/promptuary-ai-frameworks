@@ -1,14 +1,28 @@
 // The only file that touches this browser's storage. Everything it keeps is small text.
-export const APP_VERSION = "0.1";
+export const APP_VERSION = "0.2";
 export const RELEASES = [
+  { version: "0.2", date: "2026-12-23", notes: ["A new look: thick lines, flat colours and hard shadows", "Choose the text font, the code font, the size and the line spacing in Settings", "Start here now offers the next lesson you haven’t read", "The side list shows how far you are, and lessons show the section you are in"] },
   { version: "0.1", date: "2026-12-23", notes: ["Guides to Pydantic AI, LangChain, LangGraph and Temporal, with examples you can run", "The same task written four ways", "A simpler story, with sixteen offices you can break", "Search, themes, and a backup of your progress"] },
 ];
 // Names are permanent: they hold people's progress. The first two are from before this was a Promptuary app.
-export const KEYS = { read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", backup: "ai-frameworks-last-backup" };
+export const KEYS = { read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
 
 export const get = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 export function set(key, value) {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); return true; } catch { return false; }
+}
+
+// How lessons are shown. The first choice of each is the default. The names are also in style.css as [data-…].
+export const READING = {
+  text: [["inter", "Inter"], ["grotesk", "Space Grotesk"], ["atkinson", "Atkinson Hyperlegible"], ["serif", "Source Serif"], ["lora", "Lora"], ["system", "Your device’s font"]],
+  code: [["jetbrains", "JetBrains Mono"], ["fira", "Fira Code"], ["source", "Source Code Pro"]],
+  size: [["normal", "Normal"], ["small", "Small"], ["large", "Large"], ["larger", "Largest"]],
+  spacing: [["normal", "Normal"], ["tight", "Tight"], ["loose", "Loose"]],
+};
+export function readReading() {
+  let saved = {};
+  try { saved = JSON.parse(get(KEYS.reading) || "{}") || {}; } catch { /* damaged: use the defaults */ }
+  return Object.fromEntries(Object.entries(READING).map(([k, choices]) => [k, choices.some(([id]) => id === saved[k]) ? saved[k] : choices[0][0]]));
 }
 
 export function readLessons() {
@@ -22,7 +36,7 @@ export function saveLessons(lessons) {
 
 export const makeBackup = () => JSON.stringify({
   app: "promptuary-ai-frameworks", version: 1, appVersion: APP_VERSION, createdAt: new Date().toISOString(), counts: { lessons: readLessons().size },
-  lessons: [...readLessons()], settings: { theme: get(KEYS.theme), contrast: get(KEYS.contrast), backend: get(KEYS.backend) },
+  lessons: [...readLessons()], settings: { theme: get(KEYS.theme), contrast: get(KEYS.contrast), backend: get(KEYS.backend), reading: readReading() },
 }, null, 1);
 
 /** Checks a backup before anything changes. Throws an Error with words for the reader. */

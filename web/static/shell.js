@@ -1,7 +1,7 @@
 // The parts every Promptuary app has: theme, Settings, Help, search, tooltips and toasts.
 import { icon } from "./icons.js";
 import { PAGES } from "./chapters.js";
-import { APP_VERSION, get, KEYS, makeBackup, openBackup, readLessons, RELEASES, saveLessons, set } from "./saved.js";
+import { APP_VERSION, get, KEYS, makeBackup, openBackup, READING, readLessons, readReading, RELEASES, saveLessons, set } from "./saved.js";
 import { esc } from "./util.js";
 
 const $ = (id) => document.getElementById(id);
@@ -41,6 +41,13 @@ function changeLook(key, value) {
   else paintLook();
 }
 
+function changeReading(change) {
+  const next = change ? { ...readReading(), ...change } : null;
+  if (!set(KEYS.reading, next && JSON.stringify(next))) toast("This browser won’t save settings, so this lasts until you close the page.");
+  paintReading(next || undefined);
+}
+const paintReading = (reading = readReading()) => Object.keys(READING).forEach((k) => (document.documentElement.dataset[k] = reading[k] ?? READING[k][0][0]));
+
 // --- dialogs ---
 
 function closeOnBackdrop(dialog) {
@@ -52,13 +59,22 @@ const title = (id, text, note = "") => `<header class="dialog-title"><div><h2 id
 
 // --- Settings ---
 
-const SECTIONS = [["appearance", "Appearance", "Appearance"], ["storage", "Storage", "Storage"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
+const SECTIONS = [["appearance", "Appearance", "Appearance"], ["reading", "Reading", "Reading"], ["storage", "Storage", "Storage"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
 const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
 const PANELS = {
   appearance: () => `<fieldset class="themes"><legend>Theme</legend>${[["system", "System", "SystemTheme"], ["light", "Light", "Sun"], ["dark", "Dark", "Moon"]].map(([id, label, ic]) => `
       <label class="theme-card"><input type="radio" name="theme" value="${id}" ${theme() === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${icon(ic, 16)}${label}</span></label>`).join("")}</fieldset>
     <p class="hint">System follows your device, and changes when it does.</p>
     <label class="set-row"><div><b>High contrast</b><p>Stronger text and borders. Works with light and dark.</p></div><input type="checkbox" role="switch" class="switch" id="contrast" ${isHigh() ? "checked" : ""}></label>`,
+  reading: () => {
+    const now = readReading(), order = { size: ["small", "normal", "large", "larger"], spacing: ["tight", "normal", "loose"] };
+    const choices = (k) => (order[k] ? order[k].map((id) => READING[k].find((c) => c[0] === id)) : READING[k]);
+    const group = (k, legend, sample) => `<fieldset class="choices ${sample ? "fonts" : ""}"><legend>${legend}</legend>${choices(k).map(([id, name]) => `<label class="choice"><input type="radio" name="${k}" value="${id}" data-reading ${now[k] === id ? "checked" : ""}>${sample ? `<span class="sample" data-font="${id}" aria-hidden="true">${sample}</span>` : ""}<span>${name}</span></label>`).join("")}</fieldset>`;
+    return `<p class="hint">For the lessons and their code. Buttons and menus stay the same.</p>
+      <div class="reading-preview" aria-hidden="true"><p>An agent is a loop. The model asks for a tool, your code runs it, and the model reads the result.</p><pre>if tries &lt;= 3 and answer != "": return 0O1lI</pre></div>
+      ${group("text", "Text font", "Ag")}${group("code", "Code font", "{}")}${group("size", "Text size")}${group("spacing", "Line spacing")}
+      <button class="btn" data-act="reading">Use the normal settings</button>`;
+  },
   storage: () => {
     const done = readLessons().size, last = get(KEYS.backup), used = Object.values(KEYS).reduce((n, k) => n + (get(k)?.length || 0), 0);
     return `<div class="space"><p><span>Space used</span><span><b>${used < 1000 ? "less than 1 KB" : `${Math.round(used / 1000)} KB`}</b> of about 5 MB</span></p></div>
@@ -91,6 +107,7 @@ export function openSettings(section = "appearance") {
 }
 
 const ACTIONS = {
+  reading() { changeReading(null); showSection("reading"); },
   async keep(say) {
     const yes = await navigator.storage?.persist?.().catch(() => false);
     say(yes ? "Protected. The browser won’t clear your progress by itself." : "The browser said no for now. Keep a backup instead.");
@@ -123,6 +140,7 @@ function setUpSettings() {
   });
   dialog.addEventListener("change", async (e) => {
     if (e.target.name === "theme") changeLook(KEYS.theme, e.target.value === "system" ? null : e.target.value);
+    if ("reading" in e.target.dataset) changeReading({ [e.target.name]: e.target.value });
     if (e.target.id === "contrast") changeLook(KEYS.contrast, e.target.checked ? "high" : "normal");
     if (e.target.type !== "file" || !e.target.files[0]) return;
     try {
@@ -143,7 +161,7 @@ function openHelp() {
     <h3>Getting started</h3><p>Read the guides in any order. Each one stands alone. The story uses all of them, so it comes last.</p>
     <h3>Running examples</h3><p>You can read everything without installing anything. To run examples and offices, start the backend in the project folder, then press <b>Connect</b> at the top.</p><p><button class="btn" data-go="setup">Show me how</button></p>
     <h3>The offices in the story</h3><p>Choose a person and open a case. <b>Cut the power</b> really stops the program, and only the one this course started. What is left is what the frameworks saved.</p>
-    <h3>Your progress</h3><p>A lesson counts as done when you press Next at its end. Progress stays in this browser. You can back it up in Settings.</p><p><button class="btn" data-storage>Open Storage</button></p>
+    <h3>Your progress</h3><p>A lesson counts as done when you press Next at its end. Progress stays in this browser. You can back it up in Settings. Fonts and text size are there too, under Reading.</p><p><button class="btn" data-storage>Open Storage</button></p>
     <h3>Shortcuts</h3><dl class="keys">${KEYS_HELP.map(([k, what]) => `<div><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join("")}</dl></div>`;
   $("help-dialog").showModal();
 }
@@ -225,8 +243,9 @@ export function setUpShell({ step }) {
   $("settings-button").innerHTML = icon("Settings");
   $("help-button").innerHTML = icon("Help");
   paintLook();
+  paintReading();
   for (const query of ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"]) matchMedia(query).addEventListener("change", paintLook);
-  addEventListener("storage", (e) => { if ([KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
+  addEventListener("storage", (e) => { if ([KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
   setUpSettings();
   closeOnBackdrop($("help-dialog"));
   closeOnBackdrop($("search-dialog"));
