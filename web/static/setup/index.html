@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your computer · AI Frameworks</title>
+<meta name="description" content="You can read the whole course without installing anything. Follow this page when you want to run the examples, cut the power in an office, or look inside…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Set up your computer · Promptuary AI Frameworks">
+<meta property="og:description" content="You can read the whole course without installing anything. Follow this page when you want to run the examples, cut the power in an office, or look inside…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/setup/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/setup/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Set up your computer","description":"You can read the whole course without installing anything. Follow this page when you want to run the examples, cut the power in an office, or look inside Temporal. It takes about ten minutes.","url":"https://ai-frameworks.promptuary.in/setup/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="setup">
+<p class="facts" data-still><span>Foundations</span></p>
+<h1>Set up your computer</h1>
+<p class="lead">You can read the whole course without installing anything. Follow this page when you want to run the examples, cut the power in an office, or look inside Temporal. It takes about ten minutes.</p>
+<div class="actions"><a class="button main" href="https://github.com/the-stranded-alien/promptuary-ai-frameworks">Open the project on GitHub</a><a class="button" href="../temporal-ui/">See the Temporal Web UI</a></div>
+
+<h2 id="what-will-run-on-your-computer">What will run on your computer</h2>
+<p>Three things, and all of them stay on your computer:</p>
+<div class="table"><table>
+  <tr><th>Part</th><th>What it does</th><th>Address</th></tr>
+  <tr><td><b>The backend</b></td><td>A small Python web server. It runs the examples and the offices when you press a button</td><td><code>localhost:8501</code></td></tr>
+  <tr><td><b>The Temporal server</b></td><td>Keeps the diary of every Workflow. Your Python code talks to it</td><td><code>localhost:7233</code>. Not a web page</td></tr>
+  <tr><td><b>The Temporal Web UI</b></td><td>Shows that diary in your browser</td><td><code>localhost:8080</code></td></tr>
+</table></div>
+<p><b>What is localhost?</b> It is your computer’s name for itself. The number after the colon is a <b>port</b>: like a door number in one building, so that several programs can listen at once.</p>
+<step-diagram name="your-computer" heading="What happens when you press Run it"><noscript><p><b>What happens when you press Run it</b></p><ol><li>You press <b>Run it</b> on this page. The page cannot run Python, so it asks the backend.</li><li>The backend is a Python program on your computer. It runs the file from the folder <code>snippets</code>, so your own changes count.</li><li>If the example uses Temporal, it talks to the Temporal server. That is a separate program.</li><li>The output comes back to this page.</li><li>The Web UI shows what the server wrote down. Nothing here leaves your computer.</li></ol></noscript></step-diagram>
+
+<h2 id="step-1-install-what-you-need">Step 1: install what you need</h2>
+<div class="table"><table>
+  <tr><th>Program</th><th>Why</th><th>Check that you have it</th></tr>
+  <tr><td><a href="https://www.python.org/downloads/">Python 3.11 or newer</a></td><td>All examples are written in it</td><td><code>python3 --version</code></td></tr>
+  <tr><td><a href="https://git-scm.com/downloads">Git</a></td><td>To download the project</td><td><code>git --version</code></td></tr>
+  <tr><td><a href="https://docs.docker.com/get-started/get-docker/">Docker</a><br>or the <a href="https://docs.temporal.io/cli">Temporal CLI</a></td><td>To run the Temporal server. One of the two is enough</td><td><code>docker info</code><br><code>temporal --version</code></td></tr>
+  <tr><td><a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, optional</td><td>Installs Python packages much faster</td><td><code>uv --version</code></td></tr>
+</table></div>
+<ul>
+  <li><b>Docker or Temporal CLI?</b> If you already have Docker, start it and use that. If you have neither, the Temporal CLI is smaller. On a Mac with Homebrew: <code>brew install temporal</code>.</li>
+  <li><b>On Windows</b>, use <a href="https://learn.microsoft.com/en-us/windows/wsl/install">WSL</a>, which gives you a Linux terminal. The start scripts are written for macOS and Linux.</li>
+  <li><b>No Temporal at all?</b> Everything else still works. Only the Temporal lessons and offices need it.</li>
+</ul>
+
+<h2 id="step-2-download-the-project">Step 2: download the project</h2>
+<p>Open a terminal and type these two lines. The first makes a copy of the project, the second goes into its folder.</p>
+<pre data-sh>git clone https://github.com/the-stranded-alien/promptuary-ai-frameworks.git
+cd promptuary-ai-frameworks</pre>
+<p>No Git? On the <a href="https://github.com/the-stranded-alien/promptuary-ai-frameworks">GitHub page</a>, choose <b>Code</b>, then <b>Download ZIP</b>, and unpack it.</p>
+
+<h2 id="step-3-start-it">Step 3: start it</h2>
+<pre data-sh>./start</pre>
+<p>The first time takes a few minutes, because packages and the Temporal server are downloaded. The script does this:</p>
+<ol class="flow">
+  <li><b>Makes a virtual environment</b> in the folder <code>.venv</code>. That is a private place for this project’s packages, so nothing else on your computer changes.</li>
+  <li><b>Installs the four frameworks</b> and a small web server into it.</li>
+  <li><b>Looks for Temporal.</b> If nothing is running, it starts one with Docker, or with the Temporal CLI.</li>
+  <li><b>Starts the backend</b> and opens the course in your browser.</li>
+</ol>
+<p>You should see something like this:</p>
+<pre data-sh>Installing Python packages...
+Starting Temporal with Docker...
+
+  Backend:      localhost:8501  (enter this in the page)
+  Course:       http://localhost:8501
+  Temporal UI:  http://localhost:8080
+  Stop with Ctrl-C.</pre>
+<p>The button at the top of the page now says <b>Connected</b>.</p>
+<p class="docs">Official docs: <a href="https://docs.python.org/3/library/venv.html">Python virtual environments</a>, <a href="https://docs.docker.com/compose/">Docker Compose</a></p>
+
+<h2 id="step-4-check-that-everything-works">Step 4: check that everything works</h2>
+<ol>
+  <li><b>An example.</b> Open <a href="../pydantic-agents/">the first Pydantic AI lesson</a> and press <b>Run it</b>.</li>
+  <li><b>An office.</b> Open <a href="../story/">the story</a> and press <b>Open the case</b>.</li>
+  <li><b>Temporal.</b> Run the first example of <a href="../temporal-basics/">the Temporal lesson</a>. Then open <a href="http://localhost:8080">localhost:8080</a> and look for a Workflow called <code>hello-…</code>. The <a href="../temporal-ui/">tour of the Web UI</a> explains what you see.</li>
+</ol>
+<p>Now change something. Open <code>snippets/pydantic_hello.py</code> in an editor, change a word, and save. The page updates by itself. Breaking the examples on purpose is the fastest way to learn.</p>
+<p>You can also run an example without the page:</p>
+<pre data-sh>PYTHONPATH=. .venv/bin/python snippets/langgraph_basics.py</pre>
+
+<h2 id="use-the-published-page-with-your-computer">Use the published page with your computer</h2>
+<p>You are perhaps reading this at <code>ai-frameworks.promptuary.in</code>. That page has no server that could run your code, on purpose. It can use the one on your computer:</p>
+<pre data-sh>./backend --allow https://ai-frameworks.promptuary.in</pre>
+<p>Then press <b>Connect</b> at the top and enter <code>localhost:1997</code>. The <code>--allow</code> part is a safety lock. The backend starts and stops programs, so it refuses every website you have not named. Use Chrome, Edge or Firefox for this. Safari does not let a secure page talk to localhost.</p>
+
+<h2 id="stop-it-and-start-again">Stop it, and start again</h2>
+<ul>
+  <li><b>Stop the backend:</b> press <b>Ctrl-C</b> in its terminal.</li>
+  <li><b>Stop Temporal in Docker:</b> <code>docker compose stop</code>. It keeps running otherwise. Your Workflows are still there next time. <code>docker compose down</code> removes them.</li>
+  <li><b>Start again:</b> <code>./start</code>. It takes only a few seconds now.</li>
+  <li><b>Remove everything:</b> run <code>docker compose down</code> and delete the folder.</li>
+</ul>
+
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<div class="table"><table>
+  <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
+  <tr><td><code>Something else is using port …</code></td><td>Another program has that door</td><td>Choose another: <code>./backend 2001</code></td></tr>
+  <tr><td><code>Temporal is not running, and neither Docker nor the Temporal CLI is available</code></td><td>Docker is not installed, or not started</td><td>Start Docker Desktop, then run <code>./start</code> again</td></tr>
+  <tr><td>Docker says port 5432, 7233 or 8080 is in use</td><td>You already run Postgres, Temporal or another web server</td><td>Stop that program, or use the Temporal CLI</td></tr>
+  <tr><td><code>Permission denied: ./start</code></td><td>The file is not marked as a program. This can happen with the ZIP</td><td><code>chmod +x start backend build-ui</code></td></tr>
+  <tr><td><code>requires a different Python</code></td><td>Your Python is older than 3.11</td><td>Install a newer one, delete <code>.venv</code>, start again</td></tr>
+  <tr><td>The page does not connect</td><td>The backend is not running, or does not know this website</td><td>Look at its terminal, and check the <code>--allow</code> address</td></tr>
+</table></div>
+<p>Still stuck? <a href="https://github.com/the-stranded-alien/promptuary-ai-frameworks/issues">Open an issue</a> and paste what the terminal says.</p>
+
+<h2 id="install-one-framework-in-your-own-project">Install one framework in your own project</h2>
+<p>You do not need this course’s folder to use the frameworks. Make a folder, make a virtual environment, and install what you want:</p>
+<pre data-sh>mkdir my-agent && cd my-agent
+python3 -m venv .venv
+source .venv/bin/activate
+pip install pydantic-ai</pre>
+<div class="table"><table>
+  <tr><th>Framework</th><th>Command</th><th>Also needed</th><th>Official page</th></tr>
+  <tr><td class="p">Pydantic AI</td><td><code>pip install pydantic-ai</code></td><td>A key for your model provider</td><td><a href="https://pydantic.dev/docs/ai/overview/install/">Install</a></td></tr>
+  <tr><td class="c">LangChain</td><td><code>pip install langchain langchain-anthropic</code></td><td>One package per provider, and its key</td><td><a href="https://docs.langchain.com/oss/python/langchain/install">Install</a></td></tr>
+  <tr><td class="g">LangGraph</td><td><code>pip install langgraph langgraph-checkpoint-sqlite</code></td><td>A checkpointer package, to save on disk</td><td><a href="https://docs.langchain.com/oss/python/langgraph/quickstart">Quickstart</a></td></tr>
+  <tr><td class="t">Temporal</td><td><code>pip install temporalio</code></td><td>A Temporal server. For development: <code>temporal server start-dev</code></td><td><a href="https://docs.temporal.io/develop/python/set-up-your-local-python">Set up Python</a></td></tr>
+</table></div>
+<p>Installing <code>langchain</code> installs LangGraph as well, because LangChain’s agents are built on it. Pydantic AI also has a smaller package, <code>pydantic-ai-slim</code>, where you add only the providers you use.</p>
+
+<h2 id="use-a-real-model">Use a real model</h2>
+<p>A model provider wants to know who is asking, so that it can send a bill. For that you get an <b>API key</b>: a long secret text, like a password for programs. Get one from your provider, then put it in an <b>environment variable</b>, which is a value your terminal passes to the programs you start:</p>
+<pre data-sh>export ANTHROPIC_API_KEY="paste-your-key-here"     # for Claude
+export OPENAI_API_KEY="paste-your-key-here"        # for GPT</pre>
+<p>Never write the key in your code, and never put it on GitHub. Anyone who finds it can spend your money. Then name the model:</p>
+<pre data-py>
+# Pydantic AI
+from pydantic_ai import Agent
+agent = Agent("anthropic:claude-sonnet-5-6")
+
+# LangChain
+from langchain.agents import create_agent
+agent = create_agent("anthropic:claude-sonnet-5-6", tools=[])
+</pre>
+<p>Both accept <code>"provider:model"</code>, so changing models is a change to one line. LangGraph and Temporal have no model setting. They run your code, and your code may call a model.</p>
+<p class="docs">Official docs: <a href="https://platform.claude.com/docs/en/get-started">Claude: get a key</a>, <a href="https://platform.openai.com/docs/quickstart">OpenAI: get a key</a>, <a href="https://pydantic.dev/docs/ai/models/overview/">Pydantic AI: models</a>, <a href="https://docs.langchain.com/oss/python/langchain/models">LangChain: models</a></p>
+
+<h2 id="why-the-examples-need-no-key">Why the examples need no key</h2>
+<p>The examples import small helpers from <code>agency/practice.py</code>. They pretend to be a model, and answer from a list, in order:</p>
+<pre data-py>
+agent = Agent(pretend_model(call("find_order", order="A17"), "It was sent on Monday."))
+#                           first turn: ask for a tool        second turn: final answer
+</pre>
+<p>So they are free, and always give the same result. The frameworks around them are real. In your own code, replace the pretend model with a model name. The rest stays the same.</p>
+
+<h2 id="which-versions">Which versions?</h2>
+<p>These libraries change quickly. Each lesson says which version it was checked with. If something differs for you, compare with <code>pip show pydantic-ai langchain langgraph temporalio</code>, and trust the official docs over any tutorial, including this one.</p>
+
+<quick-check><p>You stopped the backend with Ctrl-C. Is Temporal in Docker still running?</p>
+<ul><li>No, everything stops together</li><li right>Yes, until you run <code>docker compose stop</code></li><li>Only if a Workflow is open</li></ul>
+<div>They are separate programs. That is also why Temporal can remember your work when your own program dies.</div></quick-check>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../patterns/"><small>Back</small>Six shapes of AI work</a><a class="next-link on" href="../resources/"><small>Next</small>Official docs in one place</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

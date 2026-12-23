@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messages and long waits · AI Frameworks</title>
+<meta name="description" content="A Workflow can wait for a person for weeks, answer questions while it runs, and start hundreds of others.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Messages and long waits · Promptuary AI Frameworks">
+<meta property="og:description" content="A Workflow can wait for a person for weeks, answer questions while it runs, and start hundreds of others.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/temporal-messages/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/temporal-messages/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Messages and long waits","description":"A Workflow can wait for a person for weeks, answer questions while it runs, and start hundreds of others.","url":"https://ai-frameworks.promptuary.in/temporal-messages/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="temporal-messages">
+<p class="facts" data-still><span>Temporal</span></p>
+<h1>Messages, long waits and parallel work</h1>
+<p class="lead">A Workflow can wait for a person for weeks, answer questions while it runs, and start hundreds of others.</p>
+
+<h2 id="talk-to-a-running-workflow">Talk to a running Workflow</h2>
+<try-code name="temporal_messages" heading="Signal, Query and Update"><noscript><pre>import asyncio
+import uuid
+
+from temporalio import workflow
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+
+@workflow.defn
+class Approval:
+    def __init__(self) -&gt; None:
+        self.answer: bool | None = None
+
+    @workflow.signal
+    def decide(self, approved: bool) -&gt; None:
+        """Signal: tell the Workflow something. No reply."""
+        self.answer = approved
+
+    @workflow.query
+    def status(self) -&gt; str:
+        """Query: look, but do not touch."""
+        return "waiting" if self.answer is None else "decided"
+
+    @workflow.update
+    def change_mind(self, approved: bool) -&gt; str:
+        """Update: change something and get a reply."""
+        self.answer = approved
+        return f"Noted: {approved}"
+
+    @workflow.run
+    async def run(self) -&gt; str:
+        await workflow.wait_condition(lambda: self.answer is not None)
+        await workflow.sleep(1)  # a little time for the manager to change their mind
+        return "approved" if self.answer else "declined"
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="messages", workflows=[Approval]):
+        handle = await client.start_workflow(
+            Approval.run, id=f"approval-{uuid.uuid4().hex[:6]}", task_queue="messages"
+        )
+        print("Query: ", await handle.query(Approval.status))
+        await handle.signal(Approval.decide, False)
+        print("Query: ", await handle.query(Approval.status))
+        print("Update:", await handle.execute_update(Approval.change_mind, True))
+        print("Result:", await handle.result())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>Query:  waiting
+Query:  decided
+Update: Noted: True
+Result: approved</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>Topic</th><th>Signal</th><th>Query</th><th>Update</th></tr>
+  <tr><td>Purpose</td><td>Tell it something</td><td>Ask it something</td><td>Change something and get an answer</td></tr>
+  <tr><td>May change state?</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+  <tr><td>Gives a reply?</td><td>No</td><td>Yes</td><td>Yes, and can refuse</td></tr>
+  <tr><td>Needs a running Worker?</td><td>No, the server keeps it</td><td>Yes</td><td>Yes</td></tr>
+</table></div>
+<step-diagram name="signal" heading="An answer while nobody is at home"><noscript><p><b>An answer while nobody is at home</b></p><ol><li>The Workflow waits: <code>self.answer</code> is still <code>None</code>. No process is busy with that.</li><li>You update your program, so all Workers are down for a minute.</li><li>Exactly then the manager presses Yes. The <b>server</b> takes the Signal and writes it down.</li><li>The Workers are back, and one gets the job with its history.</li><li>The handler sets <code>self.answer</code>, the condition becomes true, and the Workflow continues.</li></ol></noscript></step-diagram>
+<p>For an approval, a Signal is usually enough. It is safe even while all your Workers are down.</p>
+<p>The waiting itself is one line: <code>await workflow.wait_condition(lambda: self.answer is not None)</code>. Add <code>timeout=</code> to give up after some days.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/message-passing">Message passing in Python</a>, <a href="https://docs.temporal.io/sending-messages">Sending messages</a>, <a href="https://docs.temporal.io/design-patterns/approval">The approval pattern</a></p>
+
+<h2 id="wait-for-a-very-long-time">Wait for a very long time</h2>
+<try-code name="temporal_long_wait" heading="Four weeks in a moment"><noscript><pre>import asyncio
+import time
+from datetime import timedelta
+
+from temporalio import workflow
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Worker
+
+
+@workflow.defn
+class Reminders:
+    @workflow.run
+    async def run(self) -&gt; str:
+        for week in range(1, 5):
+            await workflow.sleep(timedelta(days=7))  # a durable timer, not a sleeping process
+            workflow.logger.info("Week %s: is the subscription still active?", week)
+        return f"Checked in 4 times by {workflow.now():%d %B %Y}"
+
+
+async def main():
+    started = time.monotonic()
+    # A test server that skips waiting, so a month passes at once.
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        async with Worker(env.client, task_queue="wait", workflows=[Reminders]):
+            print(
+                await env.client.execute_workflow(Reminders.run, id="reminders", task_queue="wait")
+            )
+    print(f"Real time: {time.monotonic() - started:.1f} seconds")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>Checked in 4 times by 20 January 2027
+Real time: 0.2 seconds</pre></noscript></try-code>
+<p>The timer lives on the server. No process stays awake, and restarting your Workers does not matter. This example uses Temporal’s test server, which skips the waiting. The first run downloads it.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/timers">Timers in Python</a></p>
+
+<h2 id="do-many-things-at-once">Do many things at once</h2>
+<p>In a Workflow you can use <code>asyncio.gather</code>, as in other Python code. Each branch can be an Activity or a <b>child Workflow</b>.</p>
+<try-code name="temporal_parallel" heading="One child Workflow for each order"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def check(order: str) -&gt; str:
+    await asyncio.sleep(0.3)
+    return f"{order} is fine"
+
+
+@workflow.defn
+class CheckOrder:  # a child Workflow: its own ID, its own history
+    @workflow.run
+    async def run(self, order: str) -&gt; str:
+        return await workflow.execute_activity(
+            check, order, start_to_close_timeout=timedelta(seconds=5)
+        )
+
+
+@workflow.defn
+class CheckAll:
+    @workflow.run
+    async def run(self, orders: list[str]) -&gt; list[str]:
+        parent = workflow.info().workflow_id
+        started = workflow.time()  # not time.time(): this value is the same on replay
+        results = await asyncio.gather(
+            *(workflow.execute_child_workflow(CheckOrder.run, o, id=f"{parent}/{o}") for o in orders)
+        )
+        workflow.logger.info("took %.1f seconds", workflow.time() - started)
+        return list(results)
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="many", workflows=[CheckAll, CheckOrder], activities=[check]):
+        name = f"check-{uuid.uuid4().hex[:6]}"
+        orders = ["A17", "B99", "C03"]
+        for line in await client.execute_workflow(CheckAll.run, orders, id=name, task_queue="many"):
+            print(line)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>A17 is fine
+B99 is fine
+C03 is fine</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>Choose an Activity</th><th>Choose a child Workflow</th></tr>
+  <tr><td>For a single piece of work. This is the normal choice</td><td>When the part has several steps, its own ID, or a very long history</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/child-workflows">Child Workflows</a>, <a href="https://docs.temporal.io/design-patterns/parallel-execution">Parallel execution</a></p>
+
+<h2 id="run-on-a-schedule">Run on a schedule</h2>
+<try-code name="temporal_schedule" heading="Every weekday at seven"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import workflow
+from temporalio.client import (
+    Client,
+    Schedule,
+    ScheduleActionStartWorkflow,
+    ScheduleCalendarSpec,
+    ScheduleOverlapPolicy,
+    SchedulePolicy,
+    ScheduleRange,
+    ScheduleSpec,
+)
+
+
+@workflow.defn
+class DailyReport:
+    @workflow.run
+    async def run(self) -&gt; str:
+        return "report sent"
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    name = f"daily-report-{uuid.uuid4().hex[:6]}"
+    handle = await client.create_schedule(
+        name,
+        Schedule(
+            action=ScheduleActionStartWorkflow(DailyReport.run, id=name, task_queue="reports"),
+            spec=ScheduleSpec(
+                calendars=[ScheduleCalendarSpec(hour=[ScheduleRange(7)], day_of_week=[ScheduleRange(1, 5)])],
+                jitter=timedelta(minutes=1),
+                time_zone_name="Europe/Paris",
+            ),
+            policy=SchedulePolicy(overlap=ScheduleOverlapPolicy.SKIP),  # never two at once
+        ),
+    )
+    try:
+        times = (await handle.describe()).info.next_action_times
+        print("Next runs are planned:", len(times) &gt; 0)
+        print("Only on weekdays:", all(t.isoweekday() &lt;= 5 for t in times))
+    finally:
+        await handle.delete()  # this is only an example, so clean up
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>Next runs are planned: True
+Only on weekdays: True</pre></noscript></try-code>
+<p>Unlike cron, a Schedule can be paused, can fill in runs that were missed, and knows what to do if the last run is still busy.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/schedules">Schedules in Python</a></p>
+
+<h2 id="workflow-ids">Workflow IDs</h2>
+<p>You choose the ID, so give it a meaning: <code>refund-A17</code>. Only one open Workflow can have a given ID. If a customer presses the button twice, the second start does not create a second refund.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/workflow-execution/workflowid-runid">Workflow ID and Run ID</a></p>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li><b>Asking a Query every second</b> to find out whether it is finished. Wait for the result with <code>handle.result()</code>, or use an Update.</li>
+  <li><b>Changing something in a Query.</b> It is not written to the history, so it is lost, and replay breaks.</li>
+  <li><b>Forgetting that a Signal can come early.</b> It may arrive before your Workflow reaches the wait. That works if the handler only stores the answer, as here.</li>
+  <li><b>Waiting without an end.</b> Decide what happens if the manager never answers.</li>
+</ul>
+
+<quick-check><p>The manager answers while your Workers are being updated. What happens to a Signal?</p>
+<ul><li>It is lost</li><li>The manager gets an error</li><li right>The server keeps it, and a Worker handles it later</li></ul>
+<div>A Signal becomes an event in the history. A Query would fail, because your code has to answer it.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/workflows/message-passing">Message passing</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/timers">Timers</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/child-workflows">Child Workflows</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/schedules">Schedules</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../temporal-reliability/"><small>Back</small>Retries, timeouts, undoing work</a><a class="next-link on" href="../temporal-production/"><small>Next</small>Testing, changes and production</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

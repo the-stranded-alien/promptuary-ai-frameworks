@@ -2,6 +2,8 @@
 import { APP_VERSION, COURSE, KEYS, RELEASES } from "../config.js";
 import { icon } from "../icons.js";
 import { PAGES } from "../course.js";
+import { SIZE } from "../built.js";
+import { go as open, ROOT } from "./address.js";
 import { addBackup, get, isDamaged, isRemembering, makeBackup, openBackup, RATES, READING, readLessons, readLibrary, readReading, readSpeech, saveLessons, saveLibrary, set, SETTING_KEYS, still, unreadable } from "./saved.js";
 import { esc, makeIndex, rank, slug, snippet } from "./text.js";
 
@@ -112,7 +114,7 @@ const PANELS = {
     ${row("Your library", `${lessons(done)} of ${PAGES.length} done, ${saved.length} saved. Kept in this browser only.`, "")}
     ${row("Keep my progress", "Browsers may clear site data when the disk is nearly full. Ask this one not to.", `<button class="btn" data-act="keep">${icon("Shield", 16)}Keep my progress</button>`)}
     ${unreadable() ? row("Progress that couldn’t be read", "Something damaged a part of your library. It is kept as it was. Download it before you clear this browser.", `<button class="btn" data-act="damaged">${icon("Download", 16)}Download it</button>`) : ""}
-    ${COURSE.offline ? row("Read without a connection", "Keeps every lesson on this device, about 5 MB. Lessons you have opened are kept by themselves.", `<button class="btn" data-act="offline">${icon("Download", 16)}Keep all lessons</button>`) : ""}
+    ${COURSE.offline ? row("Read without a connection", `Keeps every lesson on this device, about ${SIZE}. Lessons you have opened or saved are kept by themselves.`, `<button class="btn" data-act="offline">${icon("Download", 16)}Keep all lessons</button>`) : ""}
     ${row("Back up", last ? `Last backup: ${day(last)}.` : "Saves your library and your settings to one file on your device.", `<button class="btn" data-act="backup">${icon("Download", 16)}Back up</button>`)}
     ${row("Restore", "Adds a backup to what’s here. Nothing is removed.", `<button class="btn" data-act="restore">${icon("Upload", 16)}Restore…</button><input type="file" accept=".json,application/json" hidden aria-label="Backup file">`)}
     <div id="restoring"></div><p class="hint" id="storage-says" role="status"></p>
@@ -122,10 +124,10 @@ const PANELS = {
     ${row("Delete my reading history", "Forgets which lessons you opened and how far you got.", `<button class="btn danger" data-act="deleteHistory" ${history.length ? "" : "disabled"}>${icon("Trash", 16)}Delete history</button>`)}`;
   },
   app: () => `<p class="hint">Installed, ${COURSE.called} opens in its own window, from your dock or home screen.${COURSE.offline ? " Lessons you have opened work without a connection either way." : ""}</p>
-    <div class="set-row"><img src="icon-192.png" alt="" width="42" height="42"><div style="flex:1"><b>${COURSE.name}</b><p>Version ${APP_VERSION}</p></div>${installed ? '<span class="chip">Installed</span>' : offer ? '<button class="btn main" data-act="install">Install</button>' : ""}</div>
+    <div class="set-row"><img src="${ROOT.pathname}icon-192.png" alt="" width="42" height="42"><div style="flex:1"><b>${COURSE.name}</b><p>Version ${APP_VERSION}</p></div>${installed ? '<span class="chip">Installed</span>' : offer ? '<button class="btn main" data-act="install">Install</button>' : ""}</div>
     ${installed || offer ? "" : `<p class="hint">This browser doesn’t offer installing from here. In Chrome or Edge, use the install icon in the address bar. In Safari, choose File, Add to Dock on a Mac, or Share, Add to Home Screen on iPhone and iPad.</p>`}`,
   versions: () => RELEASES.map((r) => `<div class="release"><h4>${r.version}</h4><time datetime="${r.date}">${day(r.date)}</time><ul>${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul>${r.open ? `<button class="btn" data-section="${r.open[0]}">${r.open[1]}</button>` : ""}</div>`).join(""),
-  about: () => `<div class="about"><img src="favicon.svg" alt="" width="48" height="48"><h4>Promptuary ${COURSE.name} <span class="chip">Version ${APP_VERSION}</span></h4>
+  about: () => `<div class="about"><img src="${ROOT.pathname}favicon.svg" alt="" width="48" height="48"><h4>Promptuary ${COURSE.name} <span class="chip">Version ${APP_VERSION}</span></h4>
     <p>${COURSE.about}</p>
     <p class="private">${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p>
     <p class="hint">${COURSE.credit}</p>
@@ -203,7 +205,7 @@ const ACTIONS = {
     if (!("serviceWorker" in navigator) || !(await navigator.serviceWorker.getRegistration())) return say("This browser can’t keep lessons here. Open the course on its own address, in a normal window.");
     await navigator.serviceWorker.ready;
     let done = 0;
-    const queue = PAGES.map((p) => `chapters/${p.id}.html`);
+    const queue = PAGES.map((p) => new URL(`chapters/${p.id}.html`, ROOT));
     const work = async () => { for (let url; (url = queue.shift()); ) { const r = await fetch(url).catch(() => null); if (r?.ok) { await r.text(); done++; } if (done % 10 === 0) say(`${done} of ${PAGES.length} lessons kept…`); } };
     await Promise.all([1, 2, 3, 4, 5, 6].map(work));
     say(done === PAGES.length ? "Every lesson is on this device now." : `${done} of ${PAGES.length} lessons were kept. Check your connection and try again.`);
@@ -265,7 +267,7 @@ function openHelp() {
 
 let index;
 /** Loaded the first time somebody searches. */
-const buildIndex = () => (index ??= fetch("search.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((all) => makeIndex(all, PAGES)));
+const buildIndex = () => (index ??= fetch(new URL("search.json", ROOT)).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((all) => makeIndex(all, PAGES)));
 
 async function openSearch() {
   const dialog = $("search-dialog");
@@ -282,7 +284,7 @@ async function openSearch() {
     options[at].scrollIntoView({ block: "nearest" });
     input.setAttribute("aria-activedescendant", options[at].id);
   };
-  const go = (option) => { if (option) { dialog.close(); location.hash = option.dataset.to; } };
+  const go = (option) => { if (option) { dialog.close(); open(...option.dataset.to.split("/")); } };
   const draw = () => {
     const query = input.value.trim(), done = readLessons();
     const found = query ? rank(entries, query) : PAGES.filter((p) => !done.has(p.id)).slice(0, 7).map((page) => ({ page, heading: "", text: "" }));
@@ -325,7 +327,7 @@ export function setUpShell({ step }) {
   closeOnBackdrop($("search-dialog"));
   $("help-dialog").addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]")?.dataset.go;
-    if (go) { $("help-dialog").close(); location.hash = go; }
+    if (go) { $("help-dialog").close(); open(go); }
     if (e.target.closest("[data-storage]")) { $("help-dialog").close(); openSettings("storage"); }
   });
   $("theme-button").onclick = () => changeLook(KEYS.theme, isDark() ? "light" : "dark");

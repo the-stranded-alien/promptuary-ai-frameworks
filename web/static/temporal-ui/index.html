@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A tour of the Web UI · AI Frameworks</title>
+<meta name="description" content="Temporal has a web page that shows every Workflow: what it did, what it is waiting for, and why it failed. You do not write any code for it. When something…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="A tour of the Web UI · Promptuary AI Frameworks">
+<meta property="og:description" content="Temporal has a web page that shows every Workflow: what it did, what it is waiting for, and why it failed. You do not write any code for it. When something…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/temporal-ui/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/temporal-ui/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"A tour of the Web UI","description":"Temporal has a web page that shows every Workflow: what it did, what it is waiting for, and why it failed. You do not write any code for it. When something is odd, this is the first place to look.","url":"https://ai-frameworks.promptuary.in/temporal-ui/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="temporal-ui">
+<p class="facts" data-still><span>Temporal</span></p>
+<h1>A tour of the Temporal Web UI</h1>
+<p class="lead">Temporal has a web page that shows every Workflow: what it did, what it is waiting for, and why it failed. You do not write any code for it. When something is odd, this is the first place to look.</p>
+
+<h2 id="open-it">Open it</h2>
+<p>With this course running, open <a href="http://localhost:8080">localhost:8080</a>. If you started Temporal yourself with <code>temporal server start-dev</code>, it is at <code>localhost:8233</code>. On Temporal Cloud, it is part of your account.</p>
+<p>The page only <b>shows</b> what the Temporal server has written down. It does not run your code. You can close it at any time, and nothing stops.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/web-ui">Temporal Web UI</a>, <a href="https://docs.temporal.io/cli">Temporal CLI</a></p>
+
+<h2 id="the-list-of-workflows">The list of Workflows</h2>
+<figure><img src="../img/temporal-list.png" width="1360" height="620" loading="lazy" alt="A table of Workflows. The columns are status, Workflow ID, Run ID, type and start time. All of them have the status Completed."><figcaption>Each row is one Workflow. These are examples from this course.</figcaption></figure>
+<div class="table"><table>
+  <tr><th>Column</th><th>Meaning</th></tr>
+  <tr><td><b>Status</b></td><td>How it is doing. See the next table</td></tr>
+  <tr><td><b>Workflow ID</b></td><td>The name <b>you</b> gave it, such as <code>refund-B99</code>. A good name makes this list useful</td></tr>
+  <tr><td><b>Run ID</b></td><td>A number from Temporal. If a Workflow with the same ID is started again, it gets a new one</td></tr>
+  <tr><td><b>Type</b></td><td>The name of the Workflow class in your code</td></tr>
+</table></div>
+<div class="table"><table>
+  <tr><th>Status</th><th>What it tells you</th></tr>
+  <tr><td>Running</td><td>Not finished. It may be working, or waiting for a person for days. Both are normal</td></tr>
+  <tr><td>Completed</td><td>It returned a result</td></tr>
+  <tr><td>Failed</td><td>Your code gave up with an error</td></tr>
+  <tr><td>Canceled</td><td>Someone asked it to stop, and it cleaned up and stopped</td></tr>
+  <tr><td>Terminated</td><td>Someone stopped it at once, with no chance to clean up</td></tr>
+  <tr><td>Timed Out</td><td>It ran longer than the limit you set for the whole Workflow</td></tr>
+  <tr><td>Continued as New</td><td>It started afresh with an empty history. You learned about this in <a href="../temporal-production/">the last lesson</a></td></tr>
+</table></div>
+<p>Use <b>Add Filter</b> to find one by type, status or time. The word <b>default</b> at the top is the <b>Namespace</b>: a separate area on the same server, for example one for testing and one for real customers.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/workflow-execution#workflow-execution-status">Workflow status</a>, <a href="https://docs.temporal.io/namespaces">Namespaces</a></p>
+
+<h2 id="one-workflow-the-timeline">One Workflow: the timeline</h2>
+<p>Click a row. At the top you see the <b>Input</b> it was started with and the <b>Result</b>. Below them is the timeline.</p>
+<figure><img src="../img/temporal-timeline.png" width="1104" height="650" loading="lazy" alt="The page of one refund Workflow. The input is a customer message, the result is B99 is refunded. A timeline shows bars for the Activities read and refund, and a mark for the Signal decide."><figcaption>The refund from “The same task, four ways”. Time runs from left to right.</figcaption></figure>
+<p>Read it like a story. <b>read</b> is an Activity that read the customer’s message. <b>decide</b> is the Signal with the manager’s answer. <b>refund</b> is the Activity that paid the money back. The long bar on top is the whole Workflow.</p>
+
+<h2 id="the-event-history-the-diary-itself">The Event History: the diary itself</h2>
+<figure><img src="../img/temporal-history.png" width="1104" height="535" loading="lazy" alt="The Event History as a numbered table, newest first. It ends with Workflow Execution Completed. Before that are events for scheduling, starting and completing the refund Activity."><figcaption>The newest event is on top. The numbers show the real order.</figcaption></figure>
+<p>This is everything Temporal knows. After a crash, a Worker rebuilds your program from exactly this list. Three kinds of events matter most:</p>
+<div class="table"><table>
+  <tr><th>Event</th><th>In plain words</th></tr>
+  <tr><td>Activity Task <b>Scheduled</b></td><td>“Someone please do this job.” Open it to see the arguments and timeouts</td></tr>
+  <tr><td>Activity Task <b>Started</b></td><td>A Worker took the job. You see which one, and which attempt this is</td></tr>
+  <tr><td>Activity Task <b>Completed</b></td><td>It is done, and the result is written down. It will not run again</td></tr>
+  <tr><td>Workflow Execution <b>Signaled</b></td><td>A message arrived from outside</td></tr>
+  <tr><td>Timer <b>Started</b>, <b>Fired</b></td><td>The Workflow is sleeping, and later wakes up</td></tr>
+  <tr><td>Workflow <b>Task</b> events</td><td>Your Workflow code ran for a moment to decide the next step. You can usually skip these</td></tr>
+</table></div>
+<p>The inputs and results are readable here. So is everything your customers wrote, unless you encrypt it.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a>, <a href="https://docs.temporal.io/references/events">list of all events</a>, <a href="https://docs.temporal.io/production-deployment/data-encryption">encryption</a></p>
+
+<h2 id="see-a-retry">See a retry</h2>
+<figure><img src="../img/temporal-retry.png" width="1104" height="450" loading="lazy" alt="A Workflow whose Activity check payment needed three attempts. The line above the timeline says one succeeded, two retried."><figcaption>The payment service was asleep twice. The third attempt worked.</figcaption></figure>
+<p>While an Activity is failing, the tab <b>Pending Activities</b> shows the last error, the number of attempts, and when the next one starts. If a Workflow seems stuck, look there first.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a>, <a href="https://docs.temporal.io/activity-operations">Activity operations</a></p>
+
+<h2 id="the-other-tabs">The other tabs</h2>
+<div class="table"><table>
+  <tr><th>Tab</th><th>Use it to</th></tr>
+  <tr><td>Relationships</td><td>See parent and child Workflows</td></tr>
+  <tr><td>Workers</td><td>Check that a program is really listening for this work</td></tr>
+  <tr><td>Call Stack</td><td>See the line of code where the Workflow is waiting. Needs a running Worker</td></tr>
+  <tr><td>Queries</td><td>Ask the Workflow a question that you defined with <code>@workflow.query</code></td></tr>
+</table></div>
+<p>In the menu on the left, <b>Schedules</b> lists Workflows that start at fixed times.</p>
+
+<h2 id="buttons-that-change-something">Buttons that change something</h2>
+<p>These act on the real Workflow. On your own computer that is harmless. On a system with customers, be careful.</p>
+<ul>
+  <li><b>Request cancellation:</b> a polite stop. Your code notices and can clean up.</li>
+  <li><b>Send a Signal:</b> for example the manager’s answer, typed by hand.</li>
+  <li><b>Terminate:</b> an immediate stop. Your code gets no chance to clean up.</li>
+  <li><b>Reset:</b> go back to an earlier event and run again from there. Useful after you have repaired a bug.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/cli/command-reference/workflow">the same actions on the command line</a>, <a href="https://docs.temporal.io/develop/python/workflows/cancellation">cancellation in Python</a></p>
+
+<h2 id="my-workflow-is-stuck">“My Workflow is stuck”</h2>
+<p>Go through this list from top to bottom. It finds most problems.</p>
+<div class="table"><table>
+  <tr><th>Look at</th><th>If you see</th><th>Then</th></tr>
+  <tr><td>Workers</td><td>No Worker</td><td>Your program is not running, or listens to a task queue with another name</td></tr>
+  <tr><td>Pending Activities</td><td>An error and many attempts</td><td>The Activity keeps failing. Read the error, and repair the code or the service</td></tr>
+  <tr><td>Event History</td><td>Workflow Task <b>Failed</b></td><td>There is a bug in the Workflow code, or it was changed in a way that breaks replay. Repair it and start the Worker again. The Workflow continues</td></tr>
+  <tr><td>Event History</td><td>Nothing after a timer, or no Signal yet</td><td>Nothing is wrong. It is waiting, as you asked</td></tr>
+</table></div>
+
+<h2 id="try-it-with-this-course">Try it with this course</h2>
+<ol>
+  <li>Open the <a href="../temporal/">Temporal office</a> and open a case.</li>
+  <li>Cut the power while it waits for the boss.</li>
+  <li>Find the case in the Web UI. It still says <b>Running</b>, although your program is dead.</li>
+  <li>Answer for the boss, and watch the Signal appear in the history.</li>
+  <li>Turn the power on, and watch the rest of the events arrive.</li>
+</ol>
+
+<quick-check><p>You close the Web UI while a Workflow is running. What happens to the Workflow?</p>
+<ul><li>It pauses</li><li>It fails</li><li right>Nothing. The page only shows it</li></ul>
+<div>The server keeps the history, and your Worker does the work. The Web UI is a window, not an engine.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/web-ui">Temporal Web UI</a></li><li><a href="https://docs.temporal.io/develop/python/platform/enriching-ui">Add your own notes to the UI</a></li><li><a href="https://docs.temporal.io/develop/python/best-practices/debugging">Debugging in Python</a></li><li><a href="https://github.com/temporalio/ui">Source of the Web UI</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../temporal-production/"><small>Back</small>Testing, changes and production</a><a class="next-link on" href="../temporal-deep/"><small>Next</small>Temporal in full</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

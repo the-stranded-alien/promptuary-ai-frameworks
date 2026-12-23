@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming, retries and production · AI Frameworks</title>
+<meta name="description" content="Show progress, survive short failures, and decide whether you need a graph at all.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Streaming, retries and production · Promptuary AI Frameworks">
+<meta property="og:description" content="Show progress, survive short failures, and decide whether you need a graph at all.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langgraph-production/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langgraph-production/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Streaming, retries and production","description":"Show progress, survive short failures, and decide whether you need a graph at all.","url":"https://ai-frameworks.promptuary.in/langgraph-production/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langgraph-production">
+<p class="facts" data-still><span>LangGraph</span></p>
+<h1>Streaming, retries, functions and production</h1>
+<p class="lead">Show progress, survive short failures, and decide whether you need a graph at all.</p>
+
+<h2 id="show-progress">Show progress</h2>
+<try-code name="langgraph_stream" heading="Three kinds of news from one run"><noscript><pre>from typing import TypedDict
+
+from langgraph.config import get_stream_writer
+from langgraph.graph import END, START, StateGraph
+
+
+class State(TypedDict, total=False):
+    total: int
+
+
+def add_up(state: State):
+    tell = get_stream_writer()
+    for page in (1, 2):
+        tell(f"reading page {page} of 2")  # progress for the user, not part of the state
+    return {"total": 42}
+
+
+builder = StateGraph(State)
+builder.add_node(add_up)
+builder.add_edge(START, "add_up")
+builder.add_edge("add_up", END)
+
+for mode, data in builder.compile().stream({}, stream_mode=["custom", "updates", "values"]):
+    print(f"{mode:&gt;7}:", data)</pre><p>Output</p><pre>custom: reading page 1 of 2
+ custom: reading page 2 of 2
+updates: {'add_up': {'total': 42}}
+ values: {'total': 42}</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>Mode</th><th>You receive</th></tr>
+  <tr><td><code>values</code></td><td>The whole state after each step</td></tr>
+  <tr><td><code>updates</code></td><td>Only what each node changed</td></tr>
+  <tr><td><code>messages</code></td><td>Text from language models, piece by piece</td></tr>
+  <tr><td><code>custom</code></td><td>Whatever your node sends</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a></p>
+
+<h2 id="retry-a-node">Retry a node</h2>
+<try-code name="langgraph_retry" heading="Third time lucky"><noscript><pre>from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import RetryPolicy
+
+tries = 0
+
+
+class PaymentTimeout(Exception):
+    pass
+
+
+class State(TypedDict, total=False):
+    paid: bool
+
+
+def check_payment(state):
+    global tries
+    tries += 1
+    print("  try", tries)
+    if tries &lt; 3:
+        raise PaymentTimeout
+    return {"paid": True}
+
+
+builder = StateGraph(State)
+builder.add_node(
+    "check_payment",
+    check_payment,
+    retry_policy=RetryPolicy(max_attempts=3, initial_interval=0.2),
+)
+builder.add_edge(START, "check_payment")
+builder.add_edge("check_payment", END)
+
+print(builder.compile().invoke({}))</pre><p>Output</p><pre>try 1
+  try 2
+  try 3
+{'paid': True}</pre></noscript></try-code>
+<step-diagram name="node-retry" heading="What a retry really repeats"><noscript><p><b>What a retry really repeats</b></p><ol><li>One node makes three calls. The first two work.</li><li>The third fails: the address service is asleep.</li><li>LangGraph sees one thing: this <b>node</b> failed. So it starts the node again.</li><li>All three calls are made again. You pay for the model twice.</li><li>Three small nodes instead of one would repeat only the address check.</li></ol></noscript></step-diagram>
+<p>What repeats is the <b>whole node</b>. If it makes three calls and the last one fails, all three are made again.</p>
+<p>By default, LangGraph retries connection problems and server errors, but not errors that look like a bug, such as <code>ValueError</code> or <code>TypeError</code>. Use <code>retry_on=</code> to choose your own.</p>
+<p>Nodes can also have a <code>timeout</code>, a <code>cache_policy</code> and an <code>error_handler</code>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a></p>
+
+<h2 id="the-same-power-without-a-graph">The same power without a graph</h2>
+<p>The <b>Functional API</b> gives you checkpoints and <code>interrupt()</code> in ordinary Python. You write <code>if</code> and <code>while</code>. Calls marked <code>@task</code> are saved.</p>
+<try-code name="langgraph_functional" heading="An if statement that can wait"><noscript><pre>from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.func import entrypoint, task
+from langgraph.types import Command, interrupt
+
+
+@task
+def look_up(order: str) -&gt; int:
+    print("  looking up", order)
+    return 900
+
+
+@entrypoint(checkpointer=InMemorySaver())
+def refund(order: str) -&gt; str:
+    total = look_up(order).result()  # a finished task is saved
+    if total &gt; 100 and not interrupt(f"Refund {total} euros?"):
+        return "refused"
+    return f"{order} is refunded"
+
+
+config = {"configurable": {"thread_id": "B99"}}
+print("First run")
+print("  asks:", refund.invoke("B99", config)["__interrupt__"][0].value)
+print("Resume")
+print(" ", refund.invoke(Command(resume=True), config))</pre><p>Output</p><pre>First run
+  looking up B99
+  asks: Refund 900 euros?
+Resume
+  B99 is refunded</pre></noscript></try-code>
+<p>On resume the function runs again from the top, and finished tasks return their saved result. “Looking up” is printed only once. So anything that calls the outside world, or uses time or chance, must be in a task. Temporal is built on the same idea.</p>
+<div class="table"><table>
+  <tr><th>Topic</th><th>Graph API</th><th>Functional API</th></tr>
+  <tr><td>You write</td><td>Nodes and edges</td><td>Ordinary Python</td></tr>
+  <tr><td>State</td><td>Shared, with reducers</td><td>Local variables</td></tr>
+  <tr><td>Picture of the process</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Time travel</td><td>To every super-step</td><td>Coarser: fewer checkpoints</td></tr>
+  <tr><td>Good for</td><td>Many branches, parallel work</td><td>Mostly straight lines, existing code</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API</a></p>
+
+<h2 id="test-it">Test it</h2>
+<ul>
+  <li><b>A node</b> is a function. Call it with a dictionary, and check what it returns.</li>
+  <li><b>A decision</b> is a function too. Test every branch.</li>
+  <li><b>The whole graph:</b> compile it with a new <code>InMemorySaver</code> for each test.</li>
+  <li><b>From the middle:</b> <code>graph.update_state(config, values, as_node="read")</code> pretends that <code>read</code> has just finished.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/test">Testing</a>, <a href="https://docs.langchain.com/oss/python/langgraph/application-structure">Project structure</a></p>
+
+<h2 id="running-it-for-real">Running it for real</h2>
+<p>A compiled graph is a Python object. You can call it from any web server, with Postgres for checkpoints. You then need your own way to find runs that stopped, and to continue them. The hosted <a href="https://docs.langchain.com/langsmith/deploy-overview">Agent Server</a> provides infrastructure for this, and so does Temporal, in the <a href="../temporal-basics/">next guide</a>.</p>
+
+<h2 id="before-production">Before production</h2>
+<ul class="ticks"><li>Checkpoints are in Postgres, and old threads are removed.</li><li>State holds plain data and IDs, not large files or secrets.</li><li>Every loop has an exit.</li><li>Every action that changes something has a stable key.</li><li>Something notices runs that stopped halfway.</li><li>You have a plan for old threads when you rename a node or a state key.</li></ul>
+
+<quick-check><p>When is the Functional API the better choice?</p>
+<ul><li>When many parallel branches have to be merged</li><li right>When existing Python code only needs saving and a pause</li><li>When you want a picture of the process</li></ul>
+<div>Wrap the calls in tasks, and keep your <code>if</code> statements.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/test">Testing</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langgraph-persistence/"><small>Back</small>Checkpoints and pauses</a><a class="next-link on" href="../langgraph-deep/"><small>Next</small>LangGraph in full</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

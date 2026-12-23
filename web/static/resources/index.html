@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Official docs in one place · AI Frameworks</title>
+<meta name="description" content="Every lesson links to the official page for its topic. This page collects the main doors, and says what you find behind each one.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Official docs in one place · Promptuary AI Frameworks">
+<meta property="og:description" content="Every lesson links to the official page for its topic. This page collects the main doors, and says what you find behind each one.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/resources/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/resources/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Official docs in one place","description":"Every lesson links to the official page for its topic. This page collects the main doors, and says what you find behind each one.","url":"https://ai-frameworks.promptuary.in/resources/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="resources">
+<p class="facts" data-still><span>Foundations</span></p>
+<h1>Official docs, all in one place</h1>
+<p class="lead">Every lesson links to the official page for its topic. This page collects the main doors, and says what you find behind each one.</p>
+
+<h2 id="how-to-read-framework-docs">How to read framework docs</h2>
+<p>Most docs have the same four kinds of pages. Knowing which one you are on saves a lot of time.</p>
+<div class="table"><table>
+  <tr><th>Kind of page</th><th>What it is for</th><th>When to open it</th></tr>
+  <tr><td><b>Quickstart</b></td><td>The shortest way to something that runs</td><td>On your first day</td></tr>
+  <tr><td><b>Concepts</b></td><td>Explains an idea and its words</td><td>When you do not understand a term</td></tr>
+  <tr><td><b>Guide, how-to</b></td><td>Solves one task, step by step</td><td>When you know what you want to do</td></tr>
+  <tr><td><b>API reference</b></td><td>Every class, function and argument</td><td>When you need the exact name or default</td></tr>
+</table></div>
+<p>Look at the version, too. A blog post from two years ago may describe functions that no longer exist.</p>
+
+<h2 id="pydantic-ai">Pydantic AI</h2>
+<ul class="doors">
+  <li><a href="https://pydantic.dev/docs/ai/overview/">Documentation home</a>: what it is, and a first agent</li>
+  <li><a href="https://pydantic.dev/docs/ai/overview/install/">Installation</a>: the full and the slim package</li>
+  <li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a>: the page to read first after the overview</li>
+  <li><a href="https://pydantic.dev/docs/ai/examples/setup/">Examples</a>: complete small programs</li>
+  <li><a href="https://pydantic.dev/docs/ai/harness/">Pydantic AI Harness</a>: files, helpers, memory, sandboxes and safety</li>
+  <li><a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Durable execution</a>: all engines it works with</li>
+  <li><a href="https://pydantic.dev/docs/ai/models/overview/">Models and providers</a>: how to connect each one</li>
+  <li><a href="https://pydantic.dev/docs/ai/api/pydantic-ai/agent/">API reference</a>: every argument of <code>Agent</code></li>
+  <li><a href="https://pydantic.dev/docs/validation/latest/get-started/">Pydantic itself</a>: models, fields and validators</li>
+  <li><a href="https://github.com/pydantic/pydantic-ai">Source code and issues</a>, <a href="https://pypi.org/project/pydantic-ai/">package on PyPI</a></li>
+</ul>
+
+<h2 id="langchain">LangChain</h2>
+<ul class="doors">
+  <li><a href="https://docs.langchain.com/">Documentation home</a>: the door to LangChain, LangGraph and LangSmith</li>
+  <li><a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain overview</a> and <a href="https://docs.langchain.com/oss/python/langchain/quickstart">quickstart</a></li>
+  <li><a href="https://docs.langchain.com/oss/python/langchain/agents">Agents</a>: everything about <code>create_agent</code></li>
+  <li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">Built-in middleware</a>: the list of ready-made rules</li>
+  <li><a href="https://docs.langchain.com/oss/python/integrations/providers/overview">Integrations</a>: models, databases and services</li>
+  <li><a href="https://docs.langchain.com/oss/python/concepts/products">Which LangChain product is which?</a> A short official comparison</li>
+  <li><a href="https://reference.langchain.com/python/">API reference</a></li>
+  <li><a href="https://github.com/langchain-ai/langchain">Source code and issues</a>, <a href="https://pypi.org/project/langchain/">package on PyPI</a></li>
+</ul>
+
+<h2 id="langgraph">LangGraph</h2>
+<ul class="doors">
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/overview">Overview</a> and <a href="https://docs.langchain.com/oss/python/langgraph/quickstart">quickstart</a></li>
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in LangGraph</a>: how to turn a job into a graph. Read this one early</li>
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a>: state, nodes, edges, <code>Command</code>, <code>Send</code></li>
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a>: checkpoints, threads and memory</li>
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a>: common shapes, with pictures</li>
+  <li><a href="https://github.com/langchain-ai/langgraph">Source code and issues</a>, <a href="https://pypi.org/project/langgraph/">package on PyPI</a></li>
+</ul>
+
+<h2 id="temporal">Temporal</h2>
+<ul class="doors">
+  <li><a href="https://docs.temporal.io/">Documentation home</a></li>
+  <li><a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a>: the ideas, without much code</li>
+  <li><a href="https://learn.temporal.io/">Courses and tutorials</a>, such as <a href="https://learn.temporal.io/getting_started/python/hello_world_in_python/">Hello World in Python</a></li>
+  <li><a href="https://docs.temporal.io/develop/python">Python developer guide</a>: the page you will keep open</li>
+  <li><a href="https://docs.temporal.io/web-ui">Web UI</a> and <a href="https://docs.temporal.io/cli">command line tool</a></li>
+  <li><a href="https://docs.temporal.io/ai">Temporal for AI</a> and its <a href="https://docs.temporal.io/ai/cookbook">cookbook</a></li>
+  <li><a href="https://python.temporal.io/">Python API reference</a></li>
+  <li><a href="https://github.com/temporalio/samples-python">Python samples</a>, <a href="https://github.com/temporalio/sdk-python">SDK source</a>, <a href="https://pypi.org/project/temporalio/">package on PyPI</a></li>
+</ul>
+
+<h2 id="where-they-meet">Where they meet</h2>
+<ul class="doors">
+  <li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI with Temporal</a></li>
+  <li><a href="https://pydantic.dev/docs/ai/tools-toolsets/third-party-tools/">LangChain tools in Pydantic AI</a></li>
+  <li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">LangGraph with Temporal</a></li>
+  <li><a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">LangChain agents inside a LangGraph graph</a></li>
+  <li><a href="https://pydantic.dev/docs/ai/comparisons/vs-langchain-langgraph/">Pydantic AI’s own comparison with LangChain and LangGraph</a>. Written by one side, so read it as such</li>
+</ul>
+
+<h2 id="this-course">This course</h2>
+<ul class="doors">
+  <li><a href="https://github.com/the-stranded-alien/promptuary-ai-frameworks">All the code on GitHub</a>: the examples, the offices and this page</li>
+  <li><a href="https://github.com/the-stranded-alien/promptuary-ai-frameworks/issues">Report a mistake</a>, or ask for something that is missing</li>
+</ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../setup/"><small>Back</small>Set up your computer</a><a class="next-link on" href="../glossary/"><small>Next</small>All the words</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

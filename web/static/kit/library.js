@@ -1,5 +1,6 @@
 // Your library: where you stopped, what you saved and what you have done.
 import { icon } from "../icons.js";
+import { ROOT, to } from "./address.js";
 import { GROUPS, PAGES } from "../course.js";
 import { readLessons, readLibrary, saveLessons, saveLibrary } from "./saved.js";
 import { toast } from "./shell.js";
@@ -22,6 +23,7 @@ export function paintButtons() {
 function toggleSaved(id) {
   const library = readLibrary(), at = library.saved.indexOf(id);
   saveLibrary({ ...library, saved: at < 0 ? [id, ...library.saved] : library.saved.filter((x) => x !== id) });
+  if (at < 0) fetch(new URL(`chapters/${id}.html`, ROOT)).catch(() => {}); // keeps it for reading without a connection
   if (at >= 0) toast("Removed from your saved lessons.", { label: "Undo", run() { const now = readLibrary(); if (!now.saved.includes(id)) saveLibrary({ ...now, saved: now.saved.toSpliced(at, 0, id) }); } });
 }
 page.addEventListener("click", (e) => {
@@ -40,7 +42,7 @@ page.addEventListener("click", (e) => {
 // --- the page ---
 
 const empty = (text) => `<p class="empty">${text}</p>`;
-const item = (id, note, more = "") => `<li><a href="#${id}">${info(id).name}</a>${note ? `<small>${note}</small>` : ""}${more}</li>`;
+const item = (id, note, more = "") => `<li><a href="${to(id)}">${info(id).name}</a>${note ? `<small>${note}</small>` : ""}${more}</li>`;
 
 export function libraryPage() {
   const { saved, history } = readLibrary(), done = readLessons(), known = (id) => info(id);

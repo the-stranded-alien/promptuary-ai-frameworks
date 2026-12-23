@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory, streaming and approval · AI Frameworks</title>
+<meta name="description" content="An agent can remember a conversation, show its progress, and wait for a person. All three come from LangGraph, the engine under every LangChain agent.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Memory, streaming and approval · Promptuary AI Frameworks">
+<meta property="og:description" content="An agent can remember a conversation, show its progress, and wait for a person. All three come from LangGraph, the engine under every LangChain agent.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langchain-memory/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langchain-memory/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Memory, streaming and approval","description":"An agent can remember a conversation, show its progress, and wait for a person. All three come from LangGraph, the engine under every LangChain agent.","url":"https://ai-frameworks.promptuary.in/langchain-memory/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langchain-memory">
+<p class="facts" data-still><span>LangChain</span></p>
+<h1>Memory, streaming and approval</h1>
+<p class="lead">An agent can remember a conversation, show its progress, and wait for a person. All three come from LangGraph, the engine under every LangChain agent.</p>
+
+<h2 id="remember-a-conversation">Remember a conversation</h2>
+<p>Give the agent a <b>checkpointer</b>, and a <code>thread_id</code> for each conversation. The state is saved after each step. Next time you send only the new message.</p>
+<step-diagram name="threads" heading="Two customers, one agent"><noscript><p><b>Two customers, one agent</b></p><ol><li>Ada writes. The config says <code>thread_id: ada-1</code>.</li><li>After the step, the state is saved under that name.</li><li>Ben uses the same agent, with another thread.</li><li>His conversation is kept apart. The two never mix.</li><li>Ada comes back: “What is my name?” She sends <b>only</b> the new message.</li><li>The checkpointer brings back the state of <code>ada-1</code>.</li><li>Old and new together go to the model. It answers “Ada”.</li></ol></noscript></step-diagram>
+<try-code name="langchain_memory" heading="Two conversations"><noscript><pre>from langchain.agents import create_agent
+from langgraph.checkpoint.memory import InMemorySaver
+
+from agency.practice import pretend_chat_model
+
+agent = create_agent(pretend_chat_model("Hello Sam!", "You are Sam."), checkpointer=InMemorySaver())
+
+
+def say(text: str, thread: str) -&gt; None:
+    config = {"configurable": {"thread_id": thread}}
+    state = agent.invoke({"messages": [{"role": "user", "content": text}]}, config)
+    print(f"[{thread}] {len(state['messages'])} messages, last: {state['messages'][-1].text}")
+
+
+say("I am Sam", thread="chat-1")
+say("Who am I?", thread="chat-1")  # only the new message is sent in
+say("Who am I?", thread="chat-2")  # another thread knows nothing about Sam</pre><p>Output</p><pre>[chat-1] 2 messages, last: Hello Sam!
+[chat-1] 4 messages, last: You are Sam.
+[chat-2] 2 messages, last: Hello Sam!</pre></noscript></try-code>
+<p><code>InMemorySaver</code> forgets everything when the program ends. Use a database for real users, such as <code>langgraph-checkpoint-postgres</code>.</p>
+<div class="table"><table>
+  <tr><th>Kind of memory</th><th>Lasts for</th><th>Where</th></tr>
+  <tr><td>Short-term</td><td>One conversation</td><td>State, saved by a checkpointer</td></tr>
+  <tr><td>Long-term</td><td>All conversations with one person</td><td>A store: <code>runtime.store</code></td></tr>
+</table></div>
+<p><b>What belongs in long-term memory?</b> Small facts that stay true: “prefers paperbacks”, “lives in Oslo”. Not whole conversations. And people should be able to see and delete what you keep about them.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/short-term-memory">Short-term memory</a>, <a href="https://docs.langchain.com/oss/python/langchain/long-term-memory">Long-term memory</a>, <a href="https://docs.langchain.com/oss/python/concepts/memory">Memory, the idea</a></p>
+
+<h2 id="show-progress">Show progress</h2>
+<try-code name="langchain_stream" heading="One line for each step"><noscript><pre>from langchain.agents import create_agent
+from langchain.tools import tool
+
+from agency.practice import call, pretend_chat_model
+
+
+@tool
+def find_order(order: str) -&gt; str:
+    """Find an order."""
+    return "sent on Monday"
+
+
+agent = create_agent(
+    pretend_chat_model(call("find_order", order="A17"), "It was sent on Monday."), tools=[find_order]
+)
+
+question = {"messages": [{"role": "user", "content": "Where is A17?"}]}
+for step in agent.stream(question, stream_mode="updates"):
+    for node, change in step.items():
+        message = change["messages"][-1]
+        print(f"{node:&gt;6}:", message.text or f"calls {message.tool_calls[0]['name']}")</pre><p>Output</p><pre>model: calls find_order
+ tools: sent on Monday
+ model: It was sent on Monday.</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>Stream mode</th><th>You receive</th></tr>
+  <tr><td><code>"updates"</code></td><td>What each step changed</td></tr>
+  <tr><td><code>"messages"</code></td><td>The model’s text, piece by piece</td></tr>
+  <tr><td><code>"custom"</code></td><td>Whatever your tools send, such as “page 3 of 10”</td></tr>
+</table></div>
+<p>A person who sees nothing for ten seconds thinks that the page is broken. A line such as “Looking in the help pages…” changes this, although nothing got faster.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/streaming">Streaming</a></p>
+
+<h2 id="wait-for-a-person">Wait for a person</h2>
+<p><code>HumanInTheLoopMiddleware</code> pauses before the tools you name. The paused agent is saved, so the answer can come much later, even from another process.</p>
+<try-code name="langchain_approval" heading="Pause for approval, then resume"><noscript><pre>from langchain.agents import create_agent
+from langchain.agents.middleware import HumanInTheLoopMiddleware
+from langchain.tools import tool
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+from agency.practice import call, pretend_chat_model
+
+
+@tool
+def refund_order(order: str) -&gt; str:
+    """Refund one order."""
+    print(f"  (refunding order {order})")
+    return "refunded"
+
+
+agent = create_agent(
+    pretend_chat_model(call("refund_order", order="A17"), "Order A17 has been refunded."),
+    tools=[refund_order],
+    middleware=[HumanInTheLoopMiddleware(interrupt_on={"refund_order": True})],
+    checkpointer=InMemorySaver(),  # needed, because a paused agent must be saved somewhere
+)
+
+config = {"configurable": {"thread_id": "chat-1"}}
+paused = agent.invoke({"messages": [{"role": "user", "content": "Refund order A17"}]}, config)
+print("Paused:", paused["__interrupt__"][0].value["action_requests"][0]["name"])
+
+done = agent.invoke(Command(resume={"decisions": [{"type": "approve"}]}), config)
+print(done["messages"][-1].text)</pre><p>Output</p><pre>Paused: refund_order
+  (refunding order A17)
+Order A17 has been refunded.</pre></noscript></try-code>
+<p>A person can approve, edit the arguments, or reject with a reason. You resume with the same <code>thread_id</code> and <code>Command(resume=...)</code>.</p>
+<p>Follow the order of events in the example:</p>
+<ol class="flow">
+  <li><b>The model asks</b> for a tool that is on your list.</li>
+  <li><b>The middleware stops the graph.</b> The tool has not run. <code>invoke</code> returns, with the question in <code>__interrupt__</code>.</li>
+  <li><b>The state is saved</b> under the thread’s name. Your program may end.</li>
+  <li><b>You show the question</b> to a person: which tool, which arguments.</li>
+  <li><b>You resume</b> with the decision. Only now does the tool run.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">Human in the loop</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts, the mechanism</a></p>
+
+<h2 id="why-this-works-an-agent-is-a-graph">Why this works: an agent is a graph</h2>
+<try-code name="langchain_is_a_graph" heading="What does create_agent return?"><noscript><pre>from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware, PIIMiddleware
+from langchain.tools import tool
+
+from agency.practice import pretend_chat_model
+
+
+@tool
+def find_order() -&gt; str:
+    """Find an order."""
+    return "A17"
+
+
+plain = create_agent(pretend_chat_model("hi"), tools=[find_order])
+strict = create_agent(
+    pretend_chat_model("hi"),
+    tools=[find_order],
+    middleware=[ModelCallLimitMiddleware(run_limit=5), PIIMiddleware("email")],
+)
+
+print("create_agent returned a", type(plain).__module__, type(plain).__name__)
+print("nodes without middleware:", [n for n in plain.nodes if n != "__start__"])
+print("nodes with middleware:")
+for node in strict.nodes:
+    print("  ", node)</pre><p>Output</p><pre>create_agent returned a langgraph.graph.state CompiledStateGraph
+nodes without middleware: ['model', 'tools']
+nodes with middleware:
+   __start__
+   model
+   tools
+   ModelCallLimitMiddleware.before_model
+   ModelCallLimitMiddleware.after_model
+   PIIMiddleware[email].before_model
+   PIIMiddleware[email].after_model</pre></noscript></try-code>
+<p>The loop is a graph with two nodes, <code>model</code> and <code>tools</code>. Middleware hooks become extra nodes. So everything in the <a href="../langgraph-state/">LangGraph guide</a> about threads, checkpoints and streaming is also true for LangChain agents.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a>, <a href="https://docs.langchain.com/oss/python/concepts/products">How LangChain and LangGraph fit together</a></p>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li><b>One <code>thread_id</code> for everybody.</b> Then customers read each other’s conversations. Use a new one for each conversation, and check that it belongs to the person who asks.</li>
+  <li><b><code>InMemorySaver</code> on a real server.</b> Everything is gone after the next restart.</li>
+  <li><b>Sending the old messages again</b> although a checkpointer is there. They are then in the state twice.</li>
+  <li><b>Never shortening.</b> A thread can grow until it no longer fits. <code>SummarizationMiddleware</code> helps.</li>
+</ul>
+
+<quick-check><p>A customer returns the next day. What do you need to continue the conversation?</p>
+<ul><li>All earlier messages, sent again by you</li><li right>The same <code>thread_id</code>, and a checkpointer that saved to a database</li><li>The same Python process</li></ul>
+<div>The checkpointer loads the state for that thread. An in-memory one would have lost it.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langchain/short-term-memory">Short-term memory</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/long-term-memory">Long-term memory</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/streaming">Streaming</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/human-in-the-loop">Human in the loop</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langchain-middleware/"><small>Back</small>Middleware</a><a class="next-link on" href="../langchain-production/"><small>Next</small>Documents, tests and production</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

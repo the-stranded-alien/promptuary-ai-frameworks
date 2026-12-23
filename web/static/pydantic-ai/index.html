@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pydantic AI · AI Frameworks</title>
+<meta name="description" content="An AI now does the checks and fills in the form. Pydantic AI makes sure that the form is correct before anyone uses it.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Pydantic AI · Promptuary AI Frameworks">
+<meta property="og:description" content="An AI now does the checks and fills in the form. Pydantic AI makes sure that the form is correct before anyone uses it.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-ai/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-ai/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Pydantic AI","description":"An AI now does the checks and fills in the form. Pydantic AI makes sure that the form is correct before anyone uses it.","url":"https://ai-frameworks.promptuary.in/pydantic-ai/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="pydantic-ai">
+<p class="facts" data-still><span>One framework</span></p>
+<h1>One framework: Pydantic AI</h1>
+<p class="lead">An AI now does the checks and fills in the form. Pydantic AI makes sure that the form is correct before anyone uses it.</p>
+
+<agency-demo arch="pydantic_ai" switches="bad_form runaway flaky_registry"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Open Greta’s case</b> and read the log. The AI asks for three checks, then hands in a form.</li>
+  <li><b>Switch on “The model fills in the form wrongly”</b> and open a new case. The AI writes “very” for fire safety. Pydantic AI sends the mistake back, and the AI corrects it.</li>
+  <li><b>Switch on “The dragon registry times out once”.</b> The tool raises <code>ModelRetry</code>, so the AI asks for that check again.</li>
+  <li><b>Switch on “The model gets stuck in a loop”.</b> A limit of eight requests ends the run.</li>
+  <li><b>Open Milo’s case and cut the power</b> while the boss is thinking. The case is lost, because this small office saves nothing. <a href="../harness-build/">Saved steps</a> would change that.</li>
+</ol>
+
+<h2 id="what-happened">What happened</h2>
+<div class="table"><table>
+  <tr><th>Problem</th><th>Solved?</th><th>How</th></tr>
+  <tr><td>Wrong form</td><td>Yes</td><td><code>output_type=Assessment</code> checks it, and the AI tries again</td></tr>
+  <tr><td>Endless loop</td><td>Yes</td><td><code>UsageLimits(request_limit=8)</code></td></tr>
+  <tr><td>A check fails once</td><td>Yes</td><td><code>ModelRetry</code>. It costs one more model call</td></tr>
+  <tr><td>Power cut</td><td><b>No</b></td><td>The case lives in memory</td></tr>
+</table></div>
+<p>The rules did not change. <code>decide(form)</code> is the same function as in plain Python. It can trust the form, because a wrong one never arrives.</p>
+
+<quick-check><p>The AI writes <code>fire_safety: "very"</code>. What does the code after <code>agent.run()</code> receive?</p>
+<ul><li>The word “very”</li><li>Always an exception</li><li right>A correct form, after the AI has had another try</li></ul>
+<div>You only get an exception if the AI keeps failing until the retry limit.</div></quick-check>
+<p>Read more in the guide: <a href="../pydantic-tools/">tools</a> and <a href="../pydantic-output/">typed output</a>.</p>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../story/"><small>Back</small>The Dragon Adoption Agency</a><a class="next-link on" href="../langchain/"><small>Next</small>LangChain</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

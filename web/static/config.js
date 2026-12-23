@@ -1,6 +1,7 @@
 // What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
-export const APP_VERSION = "0.9";
+export const APP_VERSION = "0.10";
 export const RELEASES = [
+  { version: "0.10", date: "2026-12-24", notes: ["Every lesson has its own address, so you can share it and find it by searching", "Old links still open the right lesson, and Back returns to where you were reading", "Lessons can be read without a connection, and also without JavaScript"] },
   { version: "0.9", date: "2026-12-24", notes: ["Your library: where you stopped, what you saved and what you have done", "Mark a lesson as done, or not done, whenever you like", "A backup now holds your library and settings, and shows what is inside before you add it"] },
   { version: "0.8", date: "2026-12-23", notes: ["Sepia, a warm theme for long reading", "Settings has new sections: Accessibility, Features and App", "Choose the column width, straight edges, and the voice and speed of Listen", "Listen: every lesson can be read aloud"], open: ["appearance", "Choose your theme"] },
   { version: "0.7", date: "2026-12-23", notes: ["A calmer look that is easier on the eyes when you read for long", "The look you know is still there: choose Bold in Settings, Appearance"], open: ["appearance", "Choose your look"] },
@@ -24,7 +25,7 @@ export const COURSE = {
   credit: "This course is not made by the makers of these frameworks. Their official docs are linked from every lesson.",
   sample: { text: "An agent is a loop. The model asks for a tool, your code runs it, and the model reads the result.", code: "if tries &lt;= 3 and answer != \"\": return 0O1lI" }, // in Settings, Reading
   tryWord: "retry", // a word the search always finds
-  offline: false, // is there a sw.js?
+  offline: true, // is there a sw.js?
   colour: (name) => `var(--${name})`, // each framework has its own colour, set in style.css
   kinds: { p: "pydantic_ai", c: "langchain", g: "langgraph", t: "temporal" }, // the colours of boxes in drawings
   help: [

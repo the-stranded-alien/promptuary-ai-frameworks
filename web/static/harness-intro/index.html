@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is a harness? · AI Frameworks</title>
+<meta name="description" content="A model can only write text. An agent can also use tools. A harness is everything else it needs to do real work: files, commands, a plan, helpers, memory…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="What is a harness? · Promptuary AI Frameworks">
+<meta property="og:description" content="A model can only write text. An agent can also use tools. A harness is everything else it needs to do real work: files, commands, a plan, helpers, memory…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/harness-intro/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/harness-intro/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"What is a harness?","description":"A model can only write text. An agent can also use tools. A harness is everything else it needs to do real work: files, commands, a plan, helpers, memory, limits and a memory of where it stopped.","url":"https://ai-frameworks.promptuary.in/harness-intro/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="harness-intro">
+<p class="facts" data-still><span>Build a harness</span></p>
+<h1>What is a harness?</h1>
+<p class="lead">A model can only write text. An agent can also use tools. A harness is everything else it needs to do real work: files, commands, a plan, helpers, memory, limits and a memory of where it stopped.</p>
+
+<h2 id="the-idea">The idea</h2>
+<p>Think of a new colleague on the first day. They are clever, but cleverness is not enough. They need a desk, access to the files, a to-do list, colleagues to ask, a notebook, and rules about what they may sign. All of that together is the <b>harness</b>.</p>
+<div class="table"><table>
+  <tr><th>A colleague needs</th><th>An agent needs</th><th>In Pydantic AI</th></tr>
+  <tr><td>A desk</td><td>A place for files and commands</td><td>A <b>workspace</b>, or a closed <b>sandbox</b></td></tr>
+  <tr><td>A to-do list</td><td>A plan that it keeps up to date</td><td><code>Planning</code></td></tr>
+  <tr><td>Specialists to ask</td><td>Helpers with a clean start</td><td><code>SubAgents</code></td></tr>
+  <tr><td>A notebook</td><td>Facts that stay for the next talk</td><td><code>Memory</code></td></tr>
+  <tr><td>Handbooks on the shelf</td><td>Instructions it opens when needed</td><td><code>Skills</code></td></tr>
+  <tr><td>A clear desk</td><td>A conversation that doesn’t grow for ever</td><td>Compaction</td></tr>
+  <tr><td>Rules for signing</td><td>Checks, limits, and a person’s yes</td><td>Guardrails, <code>Permissions</code>, approval</td></tr>
+  <tr><td>“Where was I?”</td><td>Going on after a crash</td><td><code>StepPersistence</code>, or a durable engine</td></tr>
+</table></div>
+<step-diagram name="harness-parts" heading="An agent gets its harness"><noscript><p><b>An agent gets its harness</b></p><ol><li>An agent alone: a model, and a loop. It can answer questions, but it has nothing to work with.</li><li>It gets a <b>place to work</b>: a folder or a sandbox, with tools for files and commands.</li><li>It gets a <b>plan</b>. A long job no longer gets lost in the details.</li><li>It gets a <b>helper</b> with a clean start, for work that needs a lot of reading.</li><li>It gets <b>rules</b>: limits on cost, and a person’s yes before it pays.</li><li>It gets a <b>memory</b>, and saved steps. Tomorrow it knows what it learned today. All of this together is the harness.</li></ol></noscript></step-diagram>
+
+<h2 id="how-it-is-built">How it is built</h2>
+<p>In Pydantic AI, each of these things is a <b>capability</b>: one object that brings tools, instructions and rules together. You put the ones you want into a list. That list <b>is</b> your harness.</p>
+<pre data-py>
+from pydantic_ai import Agent
+from pydantic_ai.capabilities import LocalWorkspace
+from pydantic_ai_harness import FileSystem, Planning, SubAgent, SubAgents
+
+agent = Agent(
+    "anthropic:claude-sonnet-5-6",
+    capabilities=[LocalWorkspace("./shop"), FileSystem(), Planning(), SubAgents([SubAgent(judge)])],
+)
+</pre>
+<p>A few capabilities are part of <code>pydantic-ai</code>, such as thinking, web search and MCP. Most of the others are in a second package from the same team:</p>
+<pre data-sh>pip install pydantic-ai-harness</pre>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/">Pydantic AI Harness</a>, <a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a>, <a href="https://pydantic.dev/docs/ai/harness/glossary/">the words they use</a></p>
+
+<h2 id="take-one-or-build-one">Take one, or build one</h2>
+<div class="table"><table>
+  <tr><th>You want</th><th>Take</th></tr>
+  <tr><td>A coding agent in your terminal, today</td><td><a href="https://pydantic.dev/docs/ai/pax/">Pax</a>, a finished program</td></tr>
+  <tr><td>A coding agent inside your own program</td><td><a href="https://pydantic.dev/docs/ai/harness/coder/"><code>Coder</code></a>, one capability with all the parts</td></tr>
+  <tr><td>An agent that searches the web and names its sources</td><td><a href="https://pydantic.dev/docs/ai/harness/researcher/"><code>Researcher</code></a></td></tr>
+  <tr><td>An agent for your own job</td><td>Your own list. The next lessons show how</td></tr>
+</table></div>
+
+<h2 id="do-i-still-need-langchain-or-langgraph">Do I still need LangChain or LangGraph?</h2>
+<p>For most agents: <b>no</b>. Here is what people usually add them for, and what Pydantic AI has for it today.</p>
+<div class="table"><table>
+  <tr><th>You need</th><th>Pydantic AI has</th><th>When the other one is still better</th></tr>
+  <tr><td>Rules around the agent</td><td>Hooks, guardrails, limits, more than 90 capabilities</td><td class="c">You want one of LangChain’s own rules, or your team already uses it</td></tr>
+  <tr><td>Connections to services</td><td>MCP, many ready-made ones, and LangChain’s tools through an adapter</td><td class="c">You need its document loaders or vector stores</td></tr>
+  <tr><td>A ready-made agent for long jobs</td><td>The harness</td><td class="c">Deep Agents is LangChain’s answer to the same question</td></tr>
+  <tr><td>Steps, branches, parallel work</td><td>Plain Python, sub-agents, or Pydantic Graph</td><td class="g">You want LangGraph’s saved graph, with pauses inside it and time travel</td></tr>
+  <tr><td>Waiting for a person</td><td>Tools that need approval. The conversation is saved, and goes on later</td><td class="g">The pause belongs to the process, not to one tool</td></tr>
+  <tr><td>Finishing by itself after a crash</td><td>A durable engine: Temporal, DBOS, Prefect, Restate and more</td><td class="t">It <b>is</b> Temporal, or a similar engine. Pydantic AI works inside it</td></tr>
+</table></div>
+<div class="remember"><p><b>Our advice:</b> begin with Pydantic AI alone. Add capabilities when you need them. Add a durable engine on the day a lost job costs you money. Add another framework only when you can name what is missing.</p></div>
+<p>One warning: the harness has not reached version 1. Names can change from one release to the next. Write the exact version into your project.</p>
+
+<h2 id="the-way-through-this-guide">The way through this guide</h2>
+<ol>
+  <li><a href="../harness-work/">Files, commands and sandboxes</a>: let it work, but only where it may.</li>
+  <li><a href="../harness-helpers/">Plans, helpers and memory</a>: long jobs without losing the thread.</li>
+  <li><a href="../harness-safety/">Guardrails, budgets and approval</a>: what it must not do.</li>
+  <li><a href="../harness-build/">Build your own harness</a>: all of it in one program, which survives a crash.</li>
+</ol>
+
+<quick-check><p>What is a harness?</p>
+<ul><li>A stronger model</li><li right>Everything around the model that lets it do real work</li><li>A server that restarts programs</li></ul>
+<div>The model stays the same. The harness gives it a place to work, a plan, helpers, memory and rules.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/">Harness home</a></li><li><a href="https://pydantic.dev/docs/ai/harness/examples/">Complete examples</a></li><li><a href="https://pydantic.dev/docs/ai/guides/build-your-own-coding-agent/">Guide: build a coding agent</a></li><li><a href="https://pydantic.dev/docs/ai/comparisons/overview/">Comparisons</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../pydantic-deep/"><small>Back</small>Pydantic AI in full</a><a class="next-link on" href="../harness-work/"><small>Next</small>Files, commands, sandboxes</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

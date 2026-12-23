@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangChain + Temporal · AI Frameworks</title>
+<meta name="description" content="LangChain does the checks. Temporal records the whole visit as one step. That is simple, but a power cut repeats more.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="LangChain + Temporal · Promptuary AI Frameworks">
+<meta property="og:description" content="LangChain does the checks. Temporal records the whole visit as one step. That is simple, but a power cut repeats more.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langchain-temporal/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langchain-temporal/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"LangChain + Temporal","description":"LangChain does the checks. Temporal records the whole visit as one step. That is simple, but a power cut repeats more.","url":"https://ai-frameworks.promptuary.in/langchain-temporal/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="langchain-temporal">
+<p class="facts" data-still><span>Two together</span></p>
+<h1>LangChain + Temporal</h1>
+<p class="lead">LangChain does the checks. Temporal records the whole visit as one step. That is simple, but a power cut repeats more.</p>
+<p class="verdict">Verdict: works well for short agent runs. For long ones, think about how much may be repeated.</p>
+
+<agency-demo arch="ct" switches="bad_form flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Open Greta’s case</b> and look at the Event History. The whole visit by the AI is one entry.</li>
+  <li><b>Open a new case and cut the power after two checks.</b> Turn it on, wait, and look at “Work done”.</li>
+</ol>
+
+<h2 id="who-does-what">Who does what</h2>
+<layer-stack layers="temporal langchain"><i for="temporal">Runs the business steps. Sees each agent run as a single Activity.</i><i for="langchain">Runs its whole loop inside that Activity. Knows nothing about Temporal.</i></layer-stack>
+
+<h3>Greta’s case, with a power cut, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow, and then the Activity for the whole visit.</li>
+  <li><span class="tag c">LangChain</span> runs its loop: two checks are done.</li>
+  <li><span class="tag you">You</span> cut the power, and turn it on again.</li>
+  <li><span class="tag t">Temporal</span> waits for the timeout, then starts the same Activity again.</li>
+  <li><span class="tag c">LangChain</span> begins from the first check. Its earlier work was never written down.</li>
+  <li><span class="tag t">Temporal</span> records the finished form, ships the dragon, and writes the letter.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/activities/basics">Activities in Python</a>, <a href="https://docs.temporal.io/develop/python/activities/timeouts">Timeouts</a></p>
+
+<h2 id="how-you-code-it">How you code it</h2>
+<pre data-py>
+@activity.defn
+async def langchain_investigate(case: Case, look: int, previous: Assessment | None) -> Assessment:
+    return await langchain_agent.investigate(case, look, previous)
+
+# in the Workflow
+form = await workflow.execute_activity(
+    langchain_investigate,
+    args=[case, 1, None],
+    start_to_close_timeout=timedelta(seconds=15),  # must cover the whole agent run
+)
+</pre>
+<p>No plugin is needed. Any agent from any framework can be used like this.</p>
+
+<h2 id="break-it-and-compare">Break it, and compare</h2>
+<p>Cut the power after two checks, then turn it back on. After the timeout, the agent <b>starts from the beginning</b>, and “Work done” shows repeated checks. Now do the same in the <a href="../pydantic-temporal/">Pydantic AI + Temporal office</a>. That is the difference between one entry per run and one entry per step.</p>
+<div class="table"><table>
+  <tr><th>Situation</th><th>One Activity for the run</th><th>One Activity per step</th></tr>
+  <tr><td>After a crash</td><td>Pay for all model calls again</td><td>Repeat only the unfinished step</td></tr>
+  <tr><td>Tools that change things</td><td>May run twice, even if they had finished</td><td>Only the interrupted one may run twice</td></tr>
+  <tr><td>Timeout</td><td>Must fit the longest possible run</td><td>Fits a single call</td></tr>
+  <tr><td>History</td><td>Short</td><td>Longer, and shows what the agent did</td></tr>
+  <tr><td>Setup</td><td>Almost none</td><td>Needs framework support</td></tr>
+</table></div>
+
+<h2 id="finer-steps-for-langchain">Finer steps for LangChain</h2>
+<ul>
+  <li>A LangChain agent is a LangGraph graph, so Temporal’s LangGraph plugin can run its nodes as Activities. The <a href="../langchain-langgraph-temporal/">three-framework chapter</a> shows this experiment.</li>
+  <li>For LangChain’s Deep Agents, Temporal has a <a href="https://docs.temporal.io/develop/python/integrations/deepagents">separate plugin</a> that turns model calls into Activities.</li>
+</ul>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li>Calling <code>agent.ainvoke()</code> directly in Workflow code. It makes network calls, so it cannot be replayed.</li>
+  <li>Leaving out a limit on model calls. A runaway agent will be retried, and run away again.</li>
+  <li>Using a LangGraph checkpointer in the Activity as well. You then have two systems that both think they own recovery.</li>
+</ul>
+
+<quick-check><p>A 20-step agent runs as one Activity and dies at step 19. What happens?</p>
+<ul><li>Temporal continues at step 19</li><li right>Temporal runs all 20 steps again</li><li>The Workflow fails</li></ul>
+<div>To Temporal, the run is a single step that did not finish.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/activities">Temporal: Activities</a></li><li><a href="https://docs.temporal.io/develop/python/integrations/deepagents">Temporal: Deep Agents plugin</a></li><li><a href="https://docs.temporal.io/ai-cookbook">Temporal: AI cookbook</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../pydantic-temporal/"><small>Back</small>Pydantic AI + Temporal</a><a class="next-link on" href="../langgraph-temporal/"><small>Next</small>LangGraph + Temporal</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

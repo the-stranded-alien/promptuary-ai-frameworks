@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { SITE } from '../../tools/kit/where.mjs'
-const { esc, makeIndex, rank, slug, snippet } = await import(join(SITE, 'kit/text.js'))
+const { esc, makeIndex, near, rank, slug, snippet } = await import(join(SITE, 'kit/text.js'))
 const { PAGES } = await import(join(SITE, 'course.js')), { COURSE } = await import(join(SITE, 'config.js'))
 
 const group = { title: 'Basics' }, pages = [{ id: 'a', name: 'Caching', group }, { id: 'b', name: 'Queues', group }]
@@ -25,4 +25,8 @@ test('search.json has every page, and the example word finds something', () => {
   assert.equal(real.length, all.length)
   assert.ok(!all.some(([, , text]) => /&(#\d+|quot|lt|gt);/.test(text)), 'codes instead of characters')
   assert.ok(rank(real, COURSE.tryWord).length)
+})
+test('a wrong address leads to lessons with a similar name', () => {
+  const list = [{ id: 'hash-tables', name: 'Hash tables' }, { id: 'raft', name: 'Consensus: Raft' }]
+  assert.deepEqual(near('/hash-table.html', list).map((p) => p.id), ['hash-tables']); assert.deepEqual(near('/en/consensus/', list).map((p) => p.id), ['raft']); assert.deepEqual(near('/', list), [])
 })

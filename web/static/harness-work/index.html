@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files, commands, sandboxes · AI Frameworks</title>
+<meta name="description" content="An agent that can read files and run commands can do almost anything on a computer. So the first question is not “what can it do?”, but “where?”.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Files, commands, sandboxes · Promptuary AI Frameworks">
+<meta property="og:description" content="An agent that can read files and run commands can do almost anything on a computer. So the first question is not “what can it do?”, but “where?”.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/harness-work/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/harness-work/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Files, commands, sandboxes","description":"An agent that can read files and run commands can do almost anything on a computer. So the first question is not “what can it do?”, but “where?”.","url":"https://ai-frameworks.promptuary.in/harness-work/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="harness-work">
+<p class="facts" data-still><span>Build a harness</span></p>
+<h1>Files, commands and sandboxes</h1>
+<p class="lead">An agent that can read files and run commands can do almost anything on a computer. So the first question is not “what can it do?”, but “where?”.</p>
+
+<h2 id="a-workspace-is-the-desk">A workspace is the desk</h2>
+<p>A <b>workspace</b> is the place where the agent’s files and commands live. The tools are always the same. Which place they use is one line:</p>
+<div class="table"><table>
+  <tr><th>Place</th><th>One line</th><th>Good for</th></tr>
+  <tr><td>A folder on your computer</td><td><code>LocalWorkspace("./shop")</code></td><td>Trying things, and jobs you watch</td></tr>
+  <tr><td>A container on your computer</td><td>Docker or Podman</td><td>Commands you don’t fully trust</td></tr>
+  <tr><td>A machine in the cloud</td><td>Modal, E2B, Daytona and others</td><td>Many users, each with their own</td></tr>
+  <tr><td>Your own servers</td><td>Kubernetes, SSH</td><td>Companies with their own rules</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/workspace/">Workspaces</a>, <a href="https://pydantic.dev/docs/ai/harness/docker-container/">Docker</a>, <a href="https://pydantic.dev/docs/ai/harness/modal-sandbox/">Modal</a>, <a href="https://pydantic.dev/docs/ai/harness/kubernetes-sandbox/">Kubernetes</a></p>
+
+<h2 id="files-and-commands">Files and commands</h2>
+<p><code>FileSystem</code> gives tools to read, write, change and search files. <code>Shell</code> runs commands. In this example the agent works in an empty folder, and then tries to leave it.</p>
+<try-code name="harness_files" heading="It may work here, and only here"><noscript><pre>import tempfile
+from pathlib import Path
+
+from pydantic_ai import Agent
+from pydantic_ai.capabilities import LocalWorkspace
+from pydantic_ai_harness import FileSystem, Shell
+
+from agency.practice import call, pretend_model
+
+shop = Path(tempfile.mkdtemp())  # an empty folder: the only place the agent may work in
+(shop / "stock.csv").write_text("title,copies\nDune,3\nEmma,0\n")
+
+model = pretend_model(
+    call("read_file", path="stock.csv"),
+    call("write_file", path="order.txt", content="Emma: order 5 copies\n"),
+    call("run_command", command="cat order.txt"),
+    call("read_file", path="/etc/hosts"),
+    "Emma is sold out. I wrote an order for 5 copies.",
+)
+agent = Agent(model, capabilities=[LocalWorkspace(shop), FileSystem(), Shell(allowed_commands=["cat", "ls"])])
+
+result = agent.run_sync("Look at the stock, and write an order for what is missing.")
+for message in result.all_messages():
+    for part in message.parts:
+        if part.part_kind == "tool-call":
+            print("Wants:", part.tool_name, part.args)
+        elif part.part_kind in ("tool-return", "retry-prompt"):
+            print("  gets:", str(part.content).strip().splitlines()[-1].split(";")[0].replace(str(shop.resolve()), "shop"))
+print(result.output)</pre><p>Output</p><pre>Wants: read_file {'path': 'stock.csv'}
+  gets:      3	Emma,0
+Wants: write_file {'path': 'order.txt', 'content': 'Emma: order 5 copies\n'}
+  gets: Wrote 21 chars (1 lines) to order.txt. [hash:ea0c15610655]
+Wants: run_command {'command': 'cat order.txt'}
+  gets: Emma: order 5 copies
+Wants: read_file {'path': '/etc/hosts'}
+  gets: `/etc/hosts` is outside the project root `shop`
+Emma is sold out. I wrote an order for 5 copies.</pre></noscript></try-code>
+<ol class="flow">
+  <li><b>It reads and writes</b> with relative names. It does not have to know where the folder is.</li>
+  <li><b>It runs <code>cat</code></b>, because <code>cat</code> is on the list of allowed commands.</li>
+  <li><b>It asks for <code>/etc/hosts</code></b>, a file of your computer. The tool refuses, and the model reads why. The run goes on.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/filesystem/">FileSystem</a>, <a href="https://pydantic.dev/docs/ai/harness/shell/">Shell</a></p>
+
+<h2 id="a-list-of-commands-is-not-a-wall">A list of commands is not a wall</h2>
+<p><code>FileSystem</code> stays in its folder. A <b>command</b> doesn’t: <code>cat /etc/hosts</code> would work, because <code>cat</code> is allowed and knows nothing about folders. A list of allowed commands helps against accidents, not against someone who wants to break out.</p>
+<div class="remember"><p><b>The rule:</b> if the agent runs commands or code that a stranger could influence, use a real sandbox. A stranger is also the author of a web page or an email that the agent reads.</p></div>
+<div class="table"><table>
+  <tr><th>Protection</th><th>Stops accidents</th><th>Stops an attacker</th></tr>
+  <tr><td>Allowed commands</td><td>Mostly</td><td>No</td></tr>
+  <tr><td>bubblewrap, a thin wrapper on Linux</td><td>Yes</td><td>No. The docs say so clearly</td></tr>
+  <tr><td>A container</td><td>Yes</td><td>Good protection, if it is set up well</td></tr>
+  <tr><td>A separate small machine</td><td>Yes</td><td>The strongest</td></tr>
+</table></div>
+<p>Even in a sandbox, two things need care. <b>Keys:</b> don’t put them inside. Let a tool on your side make the call. <b>The network:</b> an agent that can reach the internet can also send things out.</p>
+
+<h2 id="one-program-instead-of-twenty-calls">One program instead of twenty calls</h2>
+<p>Suppose the agent must check the price of twenty books. With normal tools, that is many trips to the model, and all twenty results stay in the conversation. With <code>CodeMode</code>, the model writes <b>one small Python program</b> that calls your tools in a loop. It runs in a closed box called Monty, and only the final result comes back.</p>
+<pre data-py>
+from pydantic_ai_harness import CodeMode
+
+agent = Agent(model, tools=[find_price], capabilities=[CodeMode()])
+# the model can now write:  prices = [find_price(title=t) for t in titles]; max(prices)
+</pre>
+<p><code>IPythonCodeMode</code> looks similar, but it is a normal Python session <b>without</b> a closed box.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/code-mode/">Code Mode</a>, <a href="https://pydantic.dev/docs/ai/harness/ipython-code-mode/">IPython Code Mode</a></p>
+
+<h2 id="browsers-and-other-services">Browsers and other services</h2>
+<ul>
+  <li><b>A browser:</b> <a href="https://pydantic.dev/docs/ai/harness/playwright/"><code>PlaywrightBrowser</code></a> clicks and types. <a href="https://pydantic.dev/docs/ai/harness/browser-use/"><code>BrowserUse</code></a> takes a whole job.</li>
+  <li><b>A whole desktop:</b> <a href="https://pydantic.dev/docs/ai/harness/computer-use/"><code>ComputerUse</code></a> sees the screen and moves the mouse.</li>
+  <li><b>Services:</b> <a href="https://pydantic.dev/docs/ai/harness/integrations/">GitHub, Slack, Notion, Google Workspace and more</a>. Many can also change things, so look for <code>read_only=True</code>.</li>
+</ul>
+
+<quick-check><p><code>Shell(allowed_commands=["cat"])</code> works in the folder <code>shop</code>. Can the agent read a file outside it?</p>
+<ul><li>No, the folder is closed</li><li right>Yes, with <code>cat</code> and the full path</li><li>Only if you approve it</li></ul>
+<div>Only <code>FileSystem</code> stays in the folder. Commands need a real sandbox.</div></quick-check>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../harness-intro/"><small>Back</small>What is a harness?</a><a class="next-link on" href="../harness-helpers/"><small>Next</small>Plans, helpers and memory</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

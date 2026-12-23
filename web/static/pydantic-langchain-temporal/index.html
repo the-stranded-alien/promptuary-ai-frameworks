@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pydantic AI + LangChain + Temporal · AI Frameworks</title>
+<meta name="description" content="Two agents and Temporal, but no graph. The order of the steps is ordinary Python.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Pydantic AI + LangChain + Temporal · Promptuary AI Frameworks">
+<meta property="og:description" content="Two agents and Temporal, but no graph. The order of the steps is ordinary Python.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-langchain-temporal/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-langchain-temporal/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Pydantic AI + LangChain + Temporal","description":"Two agents and Temporal, but no graph. The order of the steps is ordinary Python.","url":"https://ai-frameworks.promptuary.in/pydantic-langchain-temporal/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="pydantic-langchain-temporal">
+<p class="facts" data-still><span>Three together</span></p>
+<h1>Pydantic AI + LangChain + Temporal</h1>
+<p class="lead">Two agents and Temporal, but no graph. The order of the steps is ordinary Python.</p>
+<p class="verdict">Verdict: often simpler than adding a graph. Good for processes you can read from top to bottom.</p>
+
+<agency-demo arch="pct" switches="bad_form crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Open Greta’s case</b> and open the Event History. The checks are many small entries. The letter is one.</li>
+  <li><b>Cut the power after two checks.</b> Nothing that was finished runs again.</li>
+</ol>
+
+<h2 id="who-does-what">Who does what</h2>
+<layer-stack layers="temporal pydantic_ai langchain"><i for="temporal">The Workflow is the process: order, branches, waiting, recovery.</i><i for="pydantic_ai">Investigates. Recorded step by step.</i><i for="langchain">Writes the letter. Recorded as one Activity.</i></layer-stack>
+
+<h3>Greta’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow. The process is this one function.</li>
+  <li><span class="tag p">Pydantic AI</span> investigates. Each request and each check is recorded.</li>
+  <li><span class="tag t">Temporal</span> decides with an <code>if</code>: yes. The boss is not needed.</li>
+  <li><span class="tag t">Temporal</span> ships the dragon.</li>
+  <li><span class="tag c">LangChain</span> writes the letter, in one Activity.</li>
+  <li><span class="tag t">Temporal</span> records the letter, and finishes.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/basics">Workflow basics in Python</a>, <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></p>
+
+<h2 id="how-you-code-it">How you code it</h2>
+<p>The Workflow reads like a description of the job:</p>
+<pre data-py>
+form = await investigate(case)                      # Pydantic AI
+route = decide(form)
+if route is Route.SECOND_LOOK:
+    form = await investigate(case, look=2, previous=form)
+    route = decide(form, look=2)
+
+approved = route is Route.APPROVE
+if route is Route.ASK_BOSS:
+    await workflow.execute_activity(phone_boss, case, **STEP)
+    await workflow.wait_condition(lambda: self.decision is not None)
+    approved = self.decision
+
+if approved:
+    await workflow.execute_activity(ship_dragon, case, **STEP)
+letter = await workflow.execute_activity(langchain_letter, args=[case, approved], **AGENT_RUN)
+</pre>
+<p>The branch, the second look and the wait are all there. No node, edge or state class was needed.</p>
+
+<h2 id="mixing-the-two-levels-of-detail">Mixing the two levels of detail</h2>
+<p>This is a useful trick in general. The investigation has several paid model calls, so it is recorded step by step. The letter is a single call, so one Activity is just right. Choose the level for each agent, not for the whole system.</p>
+
+<h2 id="when-would-you-add-langgraph">When would you add LangGraph?</h2>
+<ul><li>The branches grow until nobody can follow the <code>if</code> statements.</li><li>You want to show the process to people as a picture.</li><li>You want parallel branches that merge, with reducers.</li><li>You already have LangGraph subgraphs to reuse.</li></ul>
+
+<quick-check><p>What replaced LangGraph’s conditional edges here?</p>
+<ul><li right>Ordinary <code>if</code> statements in the Workflow</li><li>A Temporal feature called routes</li><li>The model decides</li></ul>
+<div>Workflow code is recovered by replay, so ordinary control flow is durable as well.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/workflows/basics">Temporal: Workflow basics in Python</a></li><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: built-in middleware</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../pydantic-langchain-langgraph/"><small>Back</small>Pydantic AI + LangChain + LangGraph</a><a class="next-link on" href="../all-four/"><small>Next</small>All four together</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

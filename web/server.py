@@ -415,4 +415,4 @@ async def home() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
-app.mount("/", StaticFiles(directory=STATIC), name="static")
+app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")

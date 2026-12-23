@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four comparisons explained · AI Frameworks</title>
+<meta name="description" content="“Is it LangGraph or Temporal?” “Why LangChain and Pydantic AI?” Here are the four questions that come up most, answered slowly and with the same small task…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Four comparisons explained · Promptuary AI Frameworks">
+<meta property="og:description" content="“Is it LangGraph or Temporal?” “Why LangChain and Pydantic AI?” Here are the four questions that come up most, answered slowly and with the same small task…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/versus/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/versus/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Four comparisons explained","description":"“Is it LangGraph or Temporal?” “Why LangChain and Pydantic AI?” Here are the four questions that come up most, answered slowly and with the same small task: refund an order, but ask a manager above 100 euros.","url":"https://ai-frameworks.promptuary.in/versus/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="versus">
+<p class="facts" data-still><span>Compare and choose</span></p>
+<h1>Four comparisons people ask for</h1>
+<p class="lead">“Is it LangGraph <b>or</b> Temporal?” “Why LangChain <b>and</b> Pydantic AI?” Here are the four questions that come up most, answered slowly and with the same small task: refund an order, but ask a manager above 100 euros.</p>
+
+<h2 id="first-sort-them-by-the-job-they-do">First, sort them by the job they do</h2>
+<p>You can only compare things that do the same job. A car and a train compete. A car and a garage do not.</p>
+<div class="table"><table>
+  <tr><th>Level</th><th>The question it answers</th><th>Who competes here</th></tr>
+  <tr><td><b>Inside the agent</b></td><td>How do I get a good, safe answer from a model?</td><td><span class="p">Pydantic AI</span> or <span class="c">LangChain</span></td></tr>
+  <tr><td><b>Around the agent</b></td><td>How do I get a job with many steps to its end?</td><td><span class="g">LangGraph</span> or <span class="t">Temporal</span></td></tr>
+</table></div>
+<p>So “Pydantic AI or Temporal?” is not a real choice. They sit on different levels, and work well together.</p>
+<p>The line between the levels is not a wall. An agent can also take over simple steps around it: ask a person, call helpers, save its progress. Pydantic AI has all of this today. So ask first whether you need the second level at all.</p>
+
+<h2 id="1-pydantic-ai-or-langchain">1. Pydantic AI or LangChain?</h2>
+<p><b>The same job, two characters.</b> Both run the loop, call your tools, and work with many models. Here is the same small agent in each:</p>
+<pre data-py>
+# Pydantic AI
+agent = Agent("anthropic:claude-sonnet-5-6", deps_type=Shop, output_type=Refund)
+
+@agent.tool
+def find_order(ctx: RunContext[Shop], order: str) -> float:
+    """Find what an order cost, in euros."""
+    return ctx.deps.totals[order]
+
+result = await agent.run(message, deps=shop)
+refund = result.output                    # a Refund
+</pre>
+<pre data-py>
+# LangChain
+@tool
+def find_order(order: str, runtime: ToolRuntime[Shop]) -> float:
+    """Find what an order cost, in euros."""
+    return runtime.context.totals[order]
+
+agent = create_agent(
+    "anthropic:claude-sonnet-5-6",
+    tools=[find_order], context_schema=Shop, response_format=Refund,
+)
+
+state = await agent.ainvoke({"messages": [{"role": "user", "content": message}]}, context=shop)
+refund = state["structured_response"]     # a Refund
+</pre>
+<p>Almost the same, isn’t it? The difference is in what surrounds these lines.</p>
+<div class="table"><table>
+  <tr><th>Question</th><th class="p">Pydantic AI</th><th class="c">LangChain</th></tr>
+  <tr><td>What you get back</td><td>The answer. The messages are there if you want them</td><td>The whole conversation. The answer is one part of it</td></tr>
+  <tr><td>Types</td><td>In the centre. Your editor knows that <code>result.output</code> is a <code>Refund</code></td><td>Supported, but the state is a dictionary</td></tr>
+  <tr><td>Extra rules</td><td>Validators, limits, guardrails, and more than 90 capabilities in the <a href="../harness-intro/">harness</a></td><td>Middleware, with a long list of ready-made ones</td></tr>
+  <tr><td>Connections to other services</td><td>MCP, a good number of ready-made ones, and it can borrow LangChain’s tools</td><td>Very many</td></tr>
+  <tr><td>Saving a conversation</td><td>One object that turns into JSON, or a store for SQLite, PostgreSQL or MongoDB</td><td>Add a checkpointer, and it happens</td></tr>
+  <tr><td>Files, helpers, plans, skills</td><td>The harness, piece by piece</td><td>Deep Agents, with most of it switched on</td></tr>
+  <tr><td>Going on by itself after a crash</td><td>Many durable engines, recorded call by call</td><td>Through LangSmith’s server, or a plugin</td></tr>
+  <tr><td>Loading and searching documents</td><td>Embeddings. The rest is yours</td><td>Its strongest side: loaders, splitters, stores</td></tr>
+  <tr><td>Waiting for a person</td><td>The run ends with a request. You start a new run with the answer</td><td>The run pauses, and is resumed</td></tr>
+  <tr><td>Languages</td><td>Python</td><td>Python and TypeScript</td></tr>
+</table></div>
+<p class="verdict">In short: we would begin with Pydantic AI. It covers the whole way from one answer to a full harness, with types. Choose LangChain if you work with many document sources, need TypeScript, or your team already knows it. Both are good. Do not lose a week over this.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a>, <a href="https://pydantic.dev/docs/ai/comparisons/vs-langchain-langgraph/">Pydantic AI’s comparison</a></p>
+
+<h2 id="2-langchain-or-langgraph">2. LangChain or LangGraph?</h2>
+<p><b>A finished car, or an engine and parts.</b> They come from the same company, and one is built on the other. <code>create_agent</code> returns a LangGraph graph with a fixed shape: ask the model, run the tools, repeat.</p>
+<div class="table"><table>
+  <tr><th>Your job looks like this</th><th>Take</th><th>Because</th></tr>
+  <tr><td>One assistant with some tools</td><td class="c">LangChain</td><td>The loop you need is already built</td></tr>
+  <tr><td>Fixed steps, with an assistant in one of them</td><td class="g">LangGraph, with a LangChain agent in one node</td><td>You decide the order, the model works inside its box</td></tr>
+  <tr><td>Fixed steps, no AI</td><td class="g">LangGraph</td><td>It does not need a model</td></tr>
+  <tr><td>An unusual loop: write, let a second model criticise, write again</td><td class="g">LangGraph</td><td>You can draw any shape</td></tr>
+</table></div>
+<p class="verdict">In short: begin with LangChain. Move to LangGraph when you want to decide the order of the steps yourself.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/concepts/products">Which product is which?</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">workflows and agents</a></p>
+
+<h2 id="3-langgraph-or-temporal">3. LangGraph or Temporal?</h2>
+<p>This is the hardest one, because both can save a job, wait for a person, and continue. The difference is easiest to see when something goes wrong.</p>
+<h3>Waiting for the manager</h3>
+<pre data-py>
+# LangGraph: the graph stops and is saved. Your program may end.
+def ask_manager(state):
+    return {"approved": interrupt("Refund 900 euros?")}
+
+# Temporal: the Workflow sleeps on the server. Your program may end.
+await workflow.wait_condition(lambda: self.approved is not None)
+</pre>
+<p>Both are fine here. In LangGraph, your code calls <code>invoke(Command(resume=True), config)</code> when the answer comes. In Temporal, your code sends a Signal.</p>
+<h3>The computer dies in the middle of a step</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> The last checkpoint is safe in the database. <b>And then nothing happens.</b> The job waits until some program calls <code>invoke(None, config)</code> for this thread. You have to write that program: it must find the jobs that stopped, and make sure that two servers do not continue the same one.</li>
+  <li><span class="tag t">Temporal</span> The server notices that the step’s time is over, and gives it to another Worker. Nobody has to do anything.</li>
+</ol>
+<step-diagram name="crash-graph" heading="LangGraph alone: safe, but silent"><noscript><p><b>LangGraph alone: safe, but silent</b></p><ol><li>Step 2 of 4 is running. After step 1, a checkpoint was saved.</li><li>The computer dies.</li><li>The checkpoint is safe. Nothing else happens. An hour passes. The night passes.</li><li>Something of yours must look for jobs that stopped, and make sure that only one server takes each.</li><li>It calls <code>invoke(None, config)</code>. Step 2 starts again from its first line.</li></ol></noscript></step-diagram>
+<step-diagram name="crash-temporal" heading="Temporal: the server notices"><noscript><p><b>Temporal: the server notices</b></p><ol><li>Step 2 of 4 is running on Worker 1. It may take 30 seconds.</li><li>Worker 1 dies.</li><li>The server cannot see that. But it has a clock. After 30 seconds without an answer, it gives up on this attempt.</li><li>It gives step 2 to any other Worker.</li><li>Steps 3 and 4 follow. You read about it in the morning, if at all.</li></ol></noscript></step-diagram>
+
+<h3>What is repeated</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> The whole node, from its first line. If the node called a model three times, all three calls are paid again.</li>
+  <li><span class="tag t">Temporal</span> The one Activity that was not finished.</li>
+</ol>
+<live-chart name="crash" heading="What the crash costs"><noscript><p>What the crash costs: this chart needs JavaScript.</p></noscript></live-chart>
+
+<h3>Side by side</h3>
+<div class="table"><table>
+  <tr><th>Question</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>What is it?</td><td>A library inside your program</td><td>A server, and a library that talks to it</td></tr>
+  <tr><td>You describe the job as</td><td>A graph: boxes and arrows</td><td>An ordinary function with <code>if</code> and <code>while</code></td></tr>
+  <tr><td>What is saved</td><td>The state, after each step</td><td>Every event. The state is rebuilt from them</td></tr>
+  <tr><td>Who continues after a crash</td><td>You, or a hosted platform for LangGraph</td><td>Temporal</td></tr>
+  <tr><td>Strict rules for your code</td><td>Few. Take care with code before an <code>interrupt()</code></td><td>Workflow code must be deterministic, and changing it needs care</td></tr>
+  <tr><td>Made for AI</td><td>Yes: streams text from models, message lists, agents as nodes</td><td>No, but it has plugins for agent frameworks</td></tr>
+  <tr><td>Go back in time and try another answer</td><td>Yes, easily</td><td>You can reset to an earlier event. Meant for repairs</td></tr>
+  <tr><td>Set it up</td><td>Install a package, have a database</td><td>Run a server and Workers, or pay for Temporal Cloud</td></tr>
+  <tr><td>Best for</td><td>A chat or an agent process that people sit in front of</td><td>Jobs that must be finished, whoever is watching</td></tr>
+</table></div>
+<p class="verdict">In short: if someone will press “try again”, LangGraph is enough. If nobody will, take Temporal. If you want the picture and the safety, <a href="../langgraph-temporal/">use both</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph: persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">fault tolerance</a>, <a href="https://docs.temporal.io/workflow-execution">Temporal: Workflow Execution</a>, <a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">detecting failures</a></p>
+
+<h2 id="and-pydantic-ai-instead-of-langgraph">And Pydantic AI instead of LangGraph?</h2>
+<p>Often yes. People add LangGraph to Pydantic AI for a pause or for a second agent, and that is not necessary any more.</p>
+<div class="table"><table>
+  <tr><th>You want</th><th class="p">Pydantic AI alone</th><th class="g">LangGraph</th></tr>
+  <tr><td>Ask a manager before a refund</td><td>A tool that needs approval</td><td><code>interrupt()</code></td></tr>
+  <tr><td>Several agents</td><td>Sub-agents, or plain Python</td><td>Nodes and subgraphs</td></tr>
+  <tr><td>Work at the same time</td><td><code>asyncio.gather</code>, or Pydantic Graph</td><td><code>Send</code></td></tr>
+  <tr><td>Go on from the last step</td><td><code>StepPersistence</code></td><td>A checkpointer</td></tr>
+  <tr><td>A saved state you can read and change at every step</td><td>Not built in</td><td class="g">Yes</td></tr>
+  <tr><td>Go back to an old step and try another way</td><td><code>fork_run</code>, for agent runs</td><td class="g">Yes, for the whole process</td></tr>
+  <tr><td>One picture of a large process</td><td>Pydantic Graph can draw one, but doesn’t save its state</td><td class="g">Yes, and Studio shows it live</td></tr>
+</table></div>
+<p class="verdict">In short: take LangGraph for a process with a state that you want to see, change and rewind. For “an agent, a question, an <code>if</code>”, stay with Pydantic AI.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: several agents</a>, <a href="https://pydantic.dev/docs/ai/harness/step-persistence/">step persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">LangGraph: time travel</a></p>
+
+<h2 id="4-a-framework-or-no-framework">4. A framework, or no framework?</h2>
+<p>You can always write it yourself with the model provider’s library. For small things, that is the best choice.</p>
+<div class="table"><table>
+  <tr><th>You want to</th><th>Without a framework</th><th>A framework begins to help when</th></tr>
+  <tr><td>Ask one question</td><td>Three lines. Do this</td><td>The answer must have a strict shape</td></tr>
+  <tr><td>Use tools</td><td>Thirty lines, as in <a href="../agent-basics/">the first lesson</a></td><td>You have many tools, or several models</td></tr>
+  <tr><td>Follow fixed steps</td><td>A function</td><td>There are branches, loops, or a long wait</td></tr>
+  <tr><td>Survive a crash</td><td>A status column in your database, and a job that looks at it</td><td>There are more than two or three steps</td></tr>
+</table></div>
+<p class="verdict">In short: add a framework when you can name the problem it removes. “Everyone uses it” is not a problem.</p>
+
+<h2 id="things-people-say-that-are-not-true">Things people say that are not true</h2>
+<ul>
+  <li><b>“Pydantic AI is only for checked answers.”</b> Not any more. See <a href="../harness-intro/">What is a harness?</a></li>
+  <li><b>“LangGraph needs LangChain.”</b> No. You can use it with Pydantic AI, or with no AI.</li>
+  <li><b>“Temporal is an AI framework.”</b> No. It runs any long job.</li>
+  <li><b>“A checkpointer means my agent survives crashes.”</b> Its state does. Something still has to start it again.</li>
+  <li><b>“Typed output means the answer is right.”</b> It means the answer has the right shape. <code>900.0</code> can still be the wrong amount.</li>
+  <li><b>“With Temporal, nothing happens twice.”</b> A step can run twice if the crash comes at a bad moment. You need a key for payments and emails.</li>
+</ul>
+
+<quick-check><p>A job with four steps runs at night, when nobody is watching. It must be finished by the morning, even if a server restarts. Which matters most?</p>
+<ul><li>The nicest picture of the process</li><li right>Something that continues the job by itself: Temporal</li><li>The most integrations</li></ul>
+<div>A saved checkpoint would still be waiting in the morning. The job needs somebody, or something, to continue it.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/concepts/products">LangChain: products compared</a></li><li><a href="https://pydantic.dev/docs/ai/comparisons/overview/">Pydantic AI: comparisons</a></li><li><a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../compare/"><small>Back</small>The same task, four ways</a><a class="next-link on" href="../together-two/"><small>Next</small>Two together: who does what</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

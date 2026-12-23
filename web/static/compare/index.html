@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The same task, four ways · AI Frameworks</title>
+<meta name="description" content="A customer writes: “Please refund order B99, it cost 900 euros.” Read the message. Refund up to 100 euros at once. Ask a manager about anything more.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="The same task, four ways · Promptuary AI Frameworks">
+<meta property="og:description" content="A customer writes: “Please refund order B99, it cost 900 euros.” Read the message. Refund up to 100 euros at once. Ask a manager about anything more.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/compare/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/compare/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"The same task, four ways","description":"A customer writes: “Please refund order B99, it cost 900 euros.” Read the message. Refund up to 100 euros at once. Ask a manager about anything more.","url":"https://ai-frameworks.promptuary.in/compare/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="compare">
+<p class="facts" data-still><span>Compare and choose</span></p>
+<h1>The same task, four ways</h1>
+<p class="lead">A customer writes: “Please refund order B99, it cost 900 euros.” Read the message. Refund up to 100 euros at once. Ask a manager about anything more.</p>
+<p>Watch what each version does well, and where it stops. In all four, look for the same three things: <b>how the message is read</b>, <b>where 100 euros is checked</b>, and <b>what happens while the manager thinks</b>.</p>
+
+<h2 id="pydantic-ai">Pydantic AI</h2>
+<try-code name="compare_pydantic" heading="A checked answer, then an if"><noscript><pre>from pydantic import BaseModel
+from pydantic_ai import Agent
+
+from agency.practice import call, pretend_model
+
+
+class Refund(BaseModel):
+    order: str
+    euros: float
+
+
+reader = Agent(pretend_model(call("answer", order="B99", euros=900)), output_type=Refund)
+
+
+def handle(message: str) -&gt; str:
+    refund = reader.run_sync(message).output  # a checked Refund, or an exception
+    if refund.euros &lt;= 100:
+        return f"{refund.order} is refunded"
+    return f"{refund.order} needs a manager"  # waiting for one is up to you
+
+
+print(handle("Please refund order B99, it cost 900 euros"))</pre><p>Output</p><pre>B99 needs a manager</pre></noscript></try-code>
+<p><b>Strong:</b> the message becomes a checked <code>Refund</code> in a few lines. <b>Missing here:</b> the program ends at “needs a manager”.</p>
+<p>Where are the three things? The model reads the message, and the class <code>Refund</code> makes sure of the result. The check is a plain <code>if</code>. This short version doesn’t wait: it prints a line and stops. Pydantic AI can wait as well: mark the refund as a tool that <a href="../pydantic-tools/">needs approval</a>, save the conversation, and go on when the answer comes. <a href="../harness-build/">Build your own harness</a> does exactly that.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Pydantic AI: output</a></p>
+
+<h2 id="langchain">LangChain</h2>
+<try-code name="compare_langchain" heading="The same, with two ready-made rules"><noscript><pre>from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware, PIIMiddleware
+from langchain.agents.structured_output import ToolStrategy
+from pydantic import BaseModel
+
+from agency.practice import call, pretend_chat_model
+
+
+class Refund(BaseModel):
+    order: str
+    euros: float
+
+
+reader = create_agent(
+    pretend_chat_model(call("Refund", order="B99", euros=900)),
+    response_format=ToolStrategy(Refund),
+    middleware=[PIIMiddleware("email"), ModelCallLimitMiddleware(run_limit=5)],  # ready-made rules
+)
+
+
+def handle(message: str) -&gt; str:
+    state = reader.invoke({"messages": [{"role": "user", "content": message}]})
+    refund = state["structured_response"]
+    if refund.euros &lt;= 100:
+        return f"{refund.order} is refunded"
+    return f"{refund.order} needs a manager"  # waiting for one is up to you
+
+
+print(handle("Please refund order B99, it cost 900 euros"))</pre><p>Output</p><pre>B99 needs a manager</pre></noscript></try-code>
+<p><b>Strong:</b> hiding email addresses and limiting calls took one line. <b>Missing:</b> the same thing, the wait for a manager.</p>
+<p>The answer is in <code>state["structured_response"]</code>. The rules stand in the list <code>middleware</code>, apart from your business code. LangChain could pause for a manager as well, with <code>HumanInTheLoopMiddleware</code> and a checkpointer.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: middleware</a>, <a href="https://docs.langchain.com/oss/python/langchain/structured-output">structured output</a></p>
+
+<h2 id="langgraph">LangGraph</h2>
+<try-code name="compare_langgraph" heading="A process that can pause"><noscript><pre>from typing import TypedDict
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+
+class State(TypedDict, total=False):
+    order: str
+    euros: float
+    result: str
+
+
+def read(state: State):
+    return {"order": "B99", "euros": 900}  # an agent could do this step
+
+
+def ask_manager(state: State) -&gt; Command:
+    approved = interrupt(f"Refund {state['euros']} euros?")  # saved, and paused
+    return Command(goto="refund" if approved else END)
+
+
+def refund(state: State):
+    return {"result": f"{state['order']} is refunded"}
+
+
+builder = StateGraph(State)
+builder.add_node(read)
+builder.add_node(ask_manager, destinations=("refund", END))
+builder.add_node(refund)
+builder.add_edge(START, "read")
+builder.add_conditional_edges("read", lambda s: "refund" if s["euros"] &lt;= 100 else "ask_manager")
+builder.add_edge("refund", END)
+graph = builder.compile(checkpointer=InMemorySaver())
+
+config = {"configurable": {"thread_id": "B99"}}
+print("asks:", graph.invoke({}, config)["__interrupt__"][0].value)
+print(graph.invoke(Command(resume=True), config)["result"])</pre><p>Output</p><pre>asks: Refund 900 euros?
+B99 is refunded</pre></noscript></try-code>
+<p><b>Strong:</b> the pause is part of the process, and is saved. <b>Missing:</b> reading the message, which is an agent’s job. And if the program dies, someone must continue the thread.</p>
+<p>The check has become an <b>arrow</b>. The wait is one line, <code>interrupt(…)</code>. Between the two <code>invoke</code> calls, the program could have been closed.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph: interrupts</a>, <a href="https://docs.langchain.com/oss/python/langgraph/persistence">persistence</a></p>
+
+<h2 id="temporal">Temporal</h2>
+<try-code name="compare_temporal" heading="A process that cannot be forgotten"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def read(message: str) -&gt; tuple[str, float]:
+    return "B99", 900  # an agent could do this step
+
+
+@activity.defn
+async def refund(order: str) -&gt; str:
+    return f"{order} is refunded"
+
+
+@workflow.defn
+class HandleRefund:
+    def __init__(self) -&gt; None:
+        self.approved: bool | None = None
+
+    @workflow.signal
+    def decide(self, approved: bool) -&gt; None:
+        self.approved = approved
+
+    @workflow.run
+    async def run(self, message: str) -&gt; str:
+        limit = timedelta(seconds=10)
+        order, euros = await workflow.execute_activity(read, message, start_to_close_timeout=limit)
+        if euros &gt; 100:
+            await workflow.wait_condition(lambda: self.approved is not None)  # for days, if needed
+            if not self.approved:
+                return "refused"
+        return await workflow.execute_activity(refund, order, start_to_close_timeout=limit)
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="refunds", workflows=[HandleRefund], activities=[read, refund]):
+        name = f"refund-{uuid.uuid4().hex[:6]}"
+        message = "Please refund order B99, it cost 900 euros"
+        handle = await client.start_workflow(HandleRefund.run, message, id=name, task_queue="refunds")
+        await handle.signal(HandleRefund.decide, True)
+        print(await handle.result())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>B99 is refunded</pre></noscript></try-code>
+<p><b>Strong:</b> it waits for days, survives crashes, and continues by itself. <b>Missing:</b> reading the message. And you need a server and a Worker.</p>
+<p>The check is an <code>if</code> again, and the wait is <code>wait_condition</code>. It reads like the plain version, but every <code>await</code> is a line in the diary.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/basics">Temporal: Workflows in Python</a>, <a href="https://docs.temporal.io/develop/python/workflows/message-passing">messages</a></p>
+
+<h2 id="side-by-side">Side by side</h2>
+<div class="table"><table>
+  <tr><th>Question</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>Runs</td><td>An agent</td><td>An agent</td><td>A graph of steps</td><td>A function that lasts</td></tr>
+  <tr><td>Needs a language model</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+  <tr><td>Decides the next step</td><td>The model</td><td>The model</td><td>Your edges</td><td>Your code</td></tr>
+  <tr><td>Saves progress</td><td>With <code>StepPersistence</code>, or a durable engine</td><td>With a checkpointer</td><td>With a checkpointer</td><td>Always, on the server</td></tr>
+  <tr><td>After a crash</td><td>Someone continues the saved run. With an engine, by itself</td><td>Someone resumes the thread</td><td>Someone resumes the thread</td><td>Continues by itself</td></tr>
+  <tr><td>What repeats on a retry</td><td>One model or tool call</td><td>One model or tool call</td><td>One node</td><td>One Activity</td></tr>
+  <tr><td>Extra things to run</td><td>None. A database if you save</td><td>A database, for memory</td><td>A database</td><td>A server and Workers</td></tr>
+  <tr><td>Languages</td><td>Python</td><td>Python, TypeScript</td><td>Python, TypeScript</td><td>Python, TypeScript, Go, Java, .NET and more</td></tr>
+  <tr><td>First thing to learn</td><td>Types and <code>deps</code></td><td>Middleware</td><td>State and reducers</td><td>Replay and determinism</td></tr>
+</table></div>
+
+<h2 id="the-same-crash">The same crash</h2>
+<p>The table says “someone resumes the thread” and “continues by itself”. Here is what a crash costs when an agent has made many calls:</p>
+<live-chart name="crash" heading="Model calls you pay for after a crash"><noscript><p>Model calls you pay for after a crash: this chart needs JavaScript.</p></noscript></live-chart>
+
+<h2 id="the-same-idea-four-names">The same idea, four names</h2>
+<div class="table"><table>
+  <tr><th>Idea</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>Things your code needs</td><td><code>deps</code></td><td><code>context</code></td><td><code>context</code></td><td>Set up in the Activity</td></tr>
+  <tr><td>One conversation or case</td><td>Message history</td><td><code>thread_id</code></td><td><code>thread_id</code></td><td>Workflow ID</td></tr>
+  <tr><td>Wait for a person</td><td>Deferred tool</td><td>Human-in-the-loop middleware</td><td><code>interrupt()</code></td><td>Signal</td></tr>
+  <tr><td>Ask the model to try again</td><td><code>ModelRetry</code></td><td>Error sent back as a tool message</td><td>An edge that leads back</td><td>Not its job</td></tr>
+  <tr><td>Typed answer</td><td><code>output_type</code></td><td><code>response_format</code></td><td>Not its job</td><td>Not its job</td></tr>
+</table></div>
+
+<h2 id="what-this-tells-you">What this tells you</h2>
+<p>Nobody wins, because they do different jobs. You can solve this task with Pydantic AI alone, if somebody is there to continue it. If it must finish whatever happens, put something around it that never forgets. <a href="../together-two/">Two together</a> explains who does what, and <a href="../project/">Build it yourself</a> writes the complete program.</p>
+<div class="actions"><a class="button main" href="../versus/">Next: four comparisons</a><a class="button" href="../project/">Build it yourself</a></div>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../temporal-deep/"><small>Back</small>Temporal in full</a><a class="next-link on" href="../versus/"><small>Next</small>Four comparisons explained</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

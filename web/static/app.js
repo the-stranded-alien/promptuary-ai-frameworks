@@ -7,6 +7,7 @@ import { defineDemo } from "./demo.js";
 import { drawLanes } from "./lanes.js";
 import { TeamBuilder } from "./team.js";
 import { api, backend, esc, live, python } from "./util.js";
+import { ROOT } from "./kit/address.js";
 
 class TryCode extends HTMLElement {
   async connectedCallback() {
@@ -92,7 +93,7 @@ function draw(page) {
 
 // --- content first, then a backend if there is one ---
 
-const content = (name) => fetch(`data/${name}.json`, { cache: "no-cache" }).then((r) => r.json());
+const content = (name) => fetch(new URL(`data/${name}.json`, ROOT), { cache: "no-cache" }).then((r) => r.json());
 const [shipped, snippets] = await Promise.all([content("course"), content("snippets")]);
 live.course = shipped;
 live.snippets = snippets;

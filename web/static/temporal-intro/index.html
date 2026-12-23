@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is Temporal? · AI Frameworks</title>
+<meta name="description" content="A system that makes sure a job is finished, even if the computer doing it dies halfway. It is not about AI. It becomes very useful for AI, because agents are…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="What is Temporal? · Promptuary AI Frameworks">
+<meta property="og:description" content="A system that makes sure a job is finished, even if the computer doing it dies halfway. It is not about AI. It becomes very useful for AI, because agents are…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/temporal-intro/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/temporal-intro/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"What is Temporal?","description":"A system that makes sure a job is finished, even if the computer doing it dies halfway. It is not about AI. It becomes very useful for AI, because agents are slow, expensive and often interrupted.","url":"https://ai-frameworks.promptuary.in/temporal-intro/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="temporal-intro">
+<p class="facts" data-still><span>Temporal</span></p>
+<h1>What is Temporal?</h1>
+<p class="lead">A system that makes sure a job is finished, even if the computer doing it dies halfway. It is not about AI. It becomes very useful for AI, because agents are slow, expensive and often interrupted.</p>
+
+<h2 id="the-problem-it-solves">The problem it solves</h2>
+<p>This function pays back a customer:</p>
+<pre data-py>
+def refund(order):
+    total = find_order(order)       # 1
+    wait_for_manager(order)         # 2: may take three days
+    pay_back(order, total)          # 3
+    send_email(order)               # 4
+</pre>
+<p>It is easy to read. Now imagine that the computer restarts after step 3. The money is paid, but no email is sent. If you run the function again, you pay twice. If you do not, the customer hears nothing. And during step 2 the program would have to stay awake for three days.</p>
+<p>The usual cure is a lot of extra work: a table with the status of each order, a second program that looks for forgotten ones every five minutes, a queue, counters for retries. Many teams have built this again and again. Temporal is that work, done once and properly.</p>
+
+<h2 id="the-idea">The idea</h2>
+<p>You keep the easy function. Temporal keeps a diary of it, on a server of its own:</p>
+<div class="table"><table>
+  <tr><th>Line in the diary</th><th>Meaning after a crash</th></tr>
+  <tr><td>1. Asked for the order. Answer: 900</td><td>Do not ask again. Use 900</td></tr>
+  <tr><td>2. Waiting for the manager. Answer: yes</td><td>Do not ask again. Use “yes”</td></tr>
+  <tr><td>3. Paid back 900</td><td>Do not pay again</td></tr>
+  <tr><td>4. <i>(nothing yet)</i></td><td><b>Continue here</b></td></tr>
+</table></div>
+<p>When your program comes back, it runs the function again from the top. But at each step it looks in the diary first. If the answer is there, it takes it from there. Within a moment it reaches the first empty line, and goes on with real work. This trick is called <b>replay</b>.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/evaluate/understanding-temporal">Understanding Temporal</a>, <a href="https://docs.temporal.io/temporal">what is Temporal?</a>, <a href="https://docs.temporal.io/encyclopedia/event-history">Event History</a></p>
+
+<step-diagram name="diary" heading="A crash in the middle of a refund"><noscript><p><b>A crash in the middle of a refund</b></p><ol><li>Your program finds the order. The answer goes into the diary, on the server.</li><li>It waits for the manager. During this time, your program has nothing to do.</li><li>Three days later: yes. This goes into the diary as well.</li><li>The money is paid back.</li><li><b>Crash.</b> Your program is gone, with everything it had in memory. The diary is on another machine.</li><li>The program starts again, and asks the server for work. It gets the job, with its diary.</li><li>It runs your function from the top. For each step that is in the diary, it takes the written answer. <b>Nothing is done twice.</b></li><li>The first step without an entry is the email. From here on, it is real work again.</li></ol></noscript></step-diagram>
+
+<h2 id="your-function-in-temporal">Your function in Temporal</h2>
+<pre data-py>
+from datetime import timedelta
+from temporalio import activity, workflow
+
+@activity.defn                          # real work: may fail, is tried again
+async def pay_back(order: str) -> str:
+    return f"{order} is paid back"
+
+@workflow.defn                          # the plan: what comes next
+class Refund:
+    @workflow.run
+    async def run(self, order: str) -> str:
+        return await workflow.execute_activity(
+            pay_back,
+            order,
+            start_to_close_timeout=timedelta(seconds=30),
+        )
+</pre>
+<ol class="flow">
+  <li><b>An Activity</b> is a piece of real work: call an API, write to a database, ask a model. It is an ordinary function with a label on top.</li>
+  <li><b>A Workflow</b> is the plan. It says which Activity comes next. It does no real work itself, so that it can be replayed safely.</li>
+  <li><b><code>execute_activity</code></b> means “have this done, and write down the result”.</li>
+  <li><b>The timeout</b> says how long one attempt may take. If no answer comes in time, Temporal gives the job to another Worker.</li>
+</ol>
+
+<h2 id="who-runs-what">Who runs what?</h2>
+<p>This surprises most beginners: <b>the Temporal server never runs your code.</b> It only keeps the diary and hands out jobs. Your code runs in your own program, which is called a <b>Worker</b>.</p>
+<div class="table"><table>
+  <tr><th>Part</th><th>Compare it to</th><th>Where it runs</th></tr>
+  <tr><td><b>Server</b></td><td>The office manager with the diary and the list of jobs</td><td>On its own, for example in Docker, or in Temporal Cloud</td></tr>
+  <tr><td><b>Worker</b></td><td>An employee who asks “what is next?”, does it, and reports back</td><td>Your computer or server. You can have many</td></tr>
+  <tr><td><b>Task queue</b></td><td>The tray where jobs wait for the right employee</td><td>In the server. You only choose its name</td></tr>
+  <tr><td><b>Client</b></td><td>The customer who brings a new job</td><td>For example your website</td></tr>
+  <tr><td><b>Web UI</b></td><td>A window through which you can read the diary</td><td>In your browser. <a href="../temporal-ui/">Take the tour</a></td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/temporal-service">Temporal Service</a>, <a href="https://docs.temporal.io/workers">Workers</a>, <a href="https://docs.temporal.io/task-queue">Task Queues</a></p>
+
+<h2 id="what-it-takes-care-of-and-what-it-does-not">What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>Temporal does</th><th>You do</th></tr>
+  <tr><td>Remembers every finished step</td><td>Cut the job into sensible steps</td></tr>
+  <tr><td>Tries failed steps again, for days if needed</td><td>Say which errors are hopeless</td></tr>
+  <tr><td>Notices dead Workers and gives their job to others</td><td>Set a timeout, so that it can notice</td></tr>
+  <tr><td>Waits for weeks without a running program</td><td>Send the answer when it arrives</td></tr>
+  <tr><td>Makes sure the plan is finished</td><td>Make sure a repeated payment is harmless, with a <b>key</b>. <a href="../temporal-reliability/">Lesson 3</a> shows how</td></tr>
+</table></div>
+
+<h2 id="why-ai-people-like-it">Why AI people like it</h2>
+<ul>
+  <li><b>Model calls are slow and cost money.</b> After a crash, you do not want to pay for twenty calls again.</li>
+  <li><b>Providers have bad minutes.</b> Trying again later is built in.</li>
+  <li><b>People are part of the process.</b> “A manager must agree” can take a week.</li>
+  <li><b>You can see what happened.</b> Each step of the agent is a line in the history.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/ai">Temporal for AI</a>, <a href="https://docs.temporal.io/ai/cookbook">AI cookbook</a></p>
+
+<h2 id="when-to-choose-it">When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> when a forgotten or half-finished job costs money or trust.</li>
+  <li><b>Think again</b> if a job takes two seconds and the user can simply press the button again.</li>
+  <li><b>Know the price:</b> one more server to run or to pay for, and a few strict rules for Workflow code.</li>
+</ul>
+
+<h2 id="the-way-through-this-guide">The way through this guide</h2>
+<ol>
+  <li><a href="../temporal-basics/">Workflows, Activities, Workers</a>: the parts, and how replay works.</li>
+  <li><a href="../temporal-reliability/">Retries, timeouts, undoing work</a>: when things fail.</li>
+  <li><a href="../temporal-messages/">Messages and long waits</a>: people, schedules and parallel work.</li>
+  <li><a href="../temporal-production/">Testing, changes and production</a>.</li>
+  <li><a href="../temporal-ui/">A tour of the Web UI</a>: watch it happen.</li>
+</ol>
+
+<quick-check><p>Your Worker crashes after the payment and before the email. What happens when it starts again?</p>
+<ul><li>The customer is paid a second time</li><li right>The recorded payment is skipped, and the email is sent</li><li>You have to look for the order by hand</li></ul>
+<div>The payment is in the diary, so it is not repeated. The dangerous moment is a crash after paying but <b>before</b> that was written down. For that you need a key.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/">Documentation home</a></li><li><a href="https://learn.temporal.io/">Courses and tutorials</a></li><li><a href="https://docs.temporal.io/develop/python">Python developer guide</a></li><li><a href="https://github.com/temporalio/samples-python">Python samples</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langgraph-deep/"><small>Back</small>LangGraph in full</a><a class="next-link on" href="../temporal-basics/"><small>Next</small>Workflows, Activities, Workers</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

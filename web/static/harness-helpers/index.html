@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans, helpers and memory · AI Frameworks</title>
+<meta name="description" content="Long jobs fail in a special way: the agent forgets what it wanted to do. Its conversation fills up with details, and the goal gets lost. Four abilities help.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Plans, helpers and memory · Promptuary AI Frameworks">
+<meta property="og:description" content="Long jobs fail in a special way: the agent forgets what it wanted to do. Its conversation fills up with details, and the goal gets lost. Four abilities help.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/harness-helpers/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/harness-helpers/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Plans, helpers and memory","description":"Long jobs fail in a special way: the agent forgets what it wanted to do. Its conversation fills up with details, and the goal gets lost. Four abilities help.","url":"https://ai-frameworks.promptuary.in/harness-helpers/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="harness-helpers">
+<p class="facts" data-still><span>Build a harness</span></p>
+<h1>Plans, helpers and memory</h1>
+<p class="lead">Long jobs fail in a special way: the agent forgets what it wanted to do. Its conversation fills up with details, and the goal gets lost. Four abilities help.</p>
+
+<h2 id="a-plan-it-keeps-itself">A plan it keeps itself</h2>
+<p><code>Planning</code> gives the model a tool for a to-do list. The list comes back with the result, so the model reads it again and again. You can also show it to the user.</p>
+
+<h2 id="helpers-with-a-clean-start">Helpers with a clean start</h2>
+<p>A <b>sub-agent</b> is an agent that another agent can give a task to. It has its own instructions, its own tools and an empty conversation. It works, and hands back <b>only its answer</b>.</p>
+<step-diagram name="sub-agent" heading="Twenty pages in, one sentence out"><noscript><p><b>Twenty pages in, one sentence out</b></p><ol><li>The main agent needs one fact: when does the new Dune edition come out?</li><li>It gives the task to a <b>helper</b>, in one sentence.</li><li>The helper opens twenty pages. All of that text goes into the <b>helper’s</b> conversation.</li><li>It sends back one sentence. Its long conversation is thrown away.</li><li>The main agent has read two lines, not twenty pages. It is cheaper, and it still knows what it wanted.</li></ol></noscript></step-diagram>
+<try-code name="harness_helpers" heading="The desk asks a photo judge"><noscript><pre>from pydantic_ai import Agent
+from pydantic_ai_harness import Planning, SubAgent, SubAgents
+
+from agency.practice import call, pretend_model
+
+judge = Agent(
+    pretend_model("The spine is broken. The photo looks real."),
+    name="photo_judge",
+    description="Judges photos of damaged books",
+)
+steps = ["Look at the photo", "Answer the customer"]
+model = pretend_model(
+    call("write_plan", items=[{"content": step} for step in steps]),
+    call("delegate_task", agent_name="photo_judge", task="Is the book in photo 7 damaged?"),
+    "Sorry about that! A new copy is on its way.",
+)
+desk = Agent(model, name="desk", capabilities=[Planning(), SubAgents([SubAgent(judge)])])
+
+result = desk.run_sync("My copy of Dune arrived broken, see photo 7.")
+for message in result.all_messages():
+    for part in message.parts:
+        if part.part_kind == "tool-return":
+            print(f"{part.tool_name}:\n  " + str(part.content).strip().replace("\n", "\n  "))
+print("Answer:", result.output)
+print("Messages the desk has read:", len(result.all_messages()))
+print("Model requests, both agents:", result.usage.requests)</pre><p>Output</p><pre>write_plan:
+  Plan updated: 2 step(s).
+  
+  &lt;plan_reminder&gt;
+  1. [ ] Look at the photo
+  2. [ ] Answer the customer
+  (0/2 completed)
+  &lt;/plan_reminder&gt;
+delegate_task:
+  The spine is broken. The photo looks real.
+Answer: Sorry about that! A new copy is on its way.
+Messages the desk has read: 6
+Model requests, both agents: 4</pre></noscript></try-code>
+<p>The desk never saw what the judge looked at, only the sentence at the end. Both count towards the same usage, so one limit covers both.</p>
+<div class="table"><table>
+  <tr><th>Use a helper for</th><th>Not for</th></tr>
+  <tr><td>Work that reads a lot and returns a little</td><td>One quick question. A tool is cheaper</td></tr>
+  <tr><td>Work that needs other tools or another model</td><td>Work that needs the whole conversation</td></tr>
+  <tr><td>Several things at the same time</td><td>Steps that depend on each other</td></tr>
+</table></div>
+<p>If many helpers must run together or in a chain, <code>DynamicWorkflow</code> lets the model write that as one small program. It has a limit on how many it may start.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/planning/">Planning</a>, <a href="https://pydantic.dev/docs/ai/harness/subagents/">Sub-agents</a>, <a href="https://pydantic.dev/docs/ai/harness/dynamic-workflow/">Dynamic workflow</a></p>
+
+<h2 id="a-notebook-for-next-time">A notebook for next time</h2>
+<p>A conversation ends. <code>Memory</code> doesn’t. The agent writes short notes, and finds them at the start of the next talk.</p>
+<try-code name="harness_memory" heading="Ada’s note stays with Ada"><noscript><pre>from pydantic_ai import Agent
+from pydantic_ai_harness import Memory
+from pydantic_ai_harness.memory import InMemoryMemoryStore
+
+from agency.practice import call, pretend_model
+
+notebook = InMemoryMemoryStore()  # SqliteMemoryStore or PostgresMemoryStore in real use
+
+
+def desk(model, customer: str) -&gt; Agent:
+    # Your code chooses the notebook. The model can't ask for another customer's.
+    return Agent(model, capabilities=[Memory(notebook, namespace=customer)])
+
+
+monday = pretend_model(call("write_memory", content="Prefers paperbacks."), "Noted!")
+print("Monday:", desk(monday, "ada").run_sync("I only like paperbacks.").output)
+
+for customer in ("ada", "ben"):
+    friday = desk(pretend_model("Hello again!"), customer).run_sync("Hello")  # a new conversation
+    seen = " ".join(str(getattr(part, "content", part)) for m in friday.all_messages() for part in m.parts)
+    print(f"Friday, {customer}: the model can read the note:", "Prefers paperbacks" in seen)</pre><p>Output</p><pre>Monday: Noted!
+Friday, ada: the model can read the note: True
+Friday, ben: the model can read the note: False</pre></noscript></try-code>
+<p>Look at <code>namespace</code>. <b>Your code</b> chooses whose notebook is open. The model has no way to ask for another one, so Ben can never read Ada’s notes.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/memory/">Memory</a>, <a href="https://pydantic.dev/docs/ai/harness/conversation-store/">Conversation stores</a>, <a href="https://pydantic.dev/docs/ai/harness/conversation-search/">Conversation search</a></p>
+
+<h2 id="handbooks-on-the-shelf">Handbooks on the shelf</h2>
+<p>A <b>skill</b> is a folder with a file <code>SKILL.md</code>: how to handle a return, how to write a newsletter. The agent first sees only names and one-line descriptions. It opens a skill when the task needs it. So you can have fifty handbooks and still have a short prompt.</p>
+<pre data-text>
+---
+name: returns
+description: How to handle a book that a customer sends back
+---
+1. Ask for the order number and a photo.
+2. Within 30 days, refund. After that, offer a voucher.
+</pre>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/skills/">Skills</a>, <a href="https://pydantic.dev/docs/ai/harness/repo-context/">Repo context</a></p>
+
+<h2 id="keep-the-desk-clear-compaction">Keep the desk clear: compaction</h2>
+<p>Every model has a limit on what it can read, and you pay for everything it reads, in every request. <b>Compaction</b> makes the conversation shorter while the agent works.</p>
+<div class="table"><table>
+  <tr><th>Way</th><th>What happens</th><th>Costs a model call?</th></tr>
+  <tr><td>Clear old tool results</td><td>“Result removed” takes the place of long texts</td><td>No</td></tr>
+  <tr><td>Remove files that were read twice</td><td>Only the newest copy stays</td><td>No</td></tr>
+  <tr><td>Keep only the newest messages</td><td>The rest is dropped</td><td>No</td></tr>
+  <tr><td>Summarise</td><td>A model writes down what matters</td><td>Yes</td></tr>
+  <tr><td><code>TieredCompaction</code></td><td>First the cheap ways, then a summary if it is still too long</td><td>Only if needed</td></tr>
+</table></div>
+<pre data-py>
+from pydantic_ai.capabilities import CompactionThreshold
+from pydantic_ai_harness import SummarizingCompaction
+
+capabilities = [CompactionThreshold(fraction=0.9), SummarizingCompaction(keep_messages=20)]
+</pre>
+<p>This says: when 90 percent of the space is used, summarise everything except the newest 20 messages.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/compaction/">Compaction, all ways</a>, <a href="https://pydantic.dev/docs/ai/harness/tool-output-limits/">Tool output limits</a></p>
+
+<quick-check><p>A helper reads twenty web pages and answers in one sentence. What does the main agent have in its conversation afterwards?</p>
+<ul><li>The twenty pages and the sentence</li><li right>Its request, and the sentence</li><li>Nothing</li></ul>
+<div>That is the main reason for helpers: the details stay with them.</div></quick-check>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../harness-work/"><small>Back</small>Files, commands, sandboxes</a><a class="next-link on" href="../harness-safety/"><small>Next</small>Guardrails and approval</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

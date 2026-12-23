@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pydantic AI + LangChain · AI Frameworks</title>
+<meta name="description" content="Pydantic AI does the checks. One of its tools comes from LangChain. Two frameworks, but only one of them runs the agent.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Pydantic AI + LangChain · Promptuary AI Frameworks">
+<meta property="og:description" content="Pydantic AI does the checks. One of its tools comes from LangChain. Two frameworks, but only one of them runs the agent.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-langchain/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-langchain/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Pydantic AI + LangChain","description":"Pydantic AI does the checks. One of its tools comes from LangChain. Two frameworks, but only one of them runs the agent.","url":"https://ai-frameworks.promptuary.in/pydantic-langchain/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="pydantic-langchain">
+<p class="facts" data-still><span>Two together</span></p>
+<h1>Pydantic AI + LangChain</h1>
+<p class="lead">Pydantic AI does the checks. One of its tools comes from LangChain. Two frameworks, but only one of them runs the agent.</p>
+<p class="verdict">Verdict: good for reusing tools. Do not wrap one agent loop inside the other to do a single job.</p>
+
+<agency-demo arch="pc" switches="bad_form"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Open Greta’s case</b> and find <code>search_registry</code> in the log. That tool comes from LangChain. Everything else is Pydantic AI.</li>
+  <li><b>Switch on “The model fills in the form wrongly”.</b> Pydantic AI still corrects the form, because it is in charge.</li>
+</ol>
+
+<h2 id="who-does-what">Who does what</h2>
+<layer-stack layers="pydantic_ai langchain"><i for="pydantic_ai">Runs the agent loop and checks the form. In charge.</i><i for="langchain">Supplies one tool, <code>search_registry</code>. No loop of its own.</i></layer-stack>
+
+<h3>Greta’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag p">Pydantic AI</span> starts the investigation and asks the model what to do first.</li>
+  <li><span class="tag p">Pydantic AI</span> runs its own tools: the home, the references.</li>
+  <li><span class="tag c">LangChain</span> supplies <code>search_registry</code>, checks its arguments and runs it.</li>
+  <li><span class="tag p">Pydantic AI</span> gives the result to the model, and asks for the form.</li>
+  <li><span class="tag p">Pydantic AI</span> checks the form. Only a correct one leaves the agent.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/tools-toolsets/third-party-tools/">Third-party tools</a></p>
+
+<h2 id="how-you-code-it">How you code it</h2>
+<p>Pydantic AI has an adapter. The tool’s name, description and argument schema come along.</p>
+<try-code name="combo_borrowed_tool" heading="Borrow a LangChain tool"><noscript><pre>from langchain_core.tools import tool
+from pydantic_ai import Agent
+from pydantic_ai.ext.langchain import tool_from_langchain
+
+from agency.practice import call, pretend_model
+
+
+@tool
+def weigh_dragon(name: str) -&gt; str:
+    """Weigh a dragon. Imagine this came from a LangChain integration package."""
+    return f"{name} weighs 412 kg"
+
+
+agent = Agent(
+    pretend_model(call("weigh_dragon", name="Cinder"), "Cinder weighs 412 kg."),
+    tools=[tool_from_langchain(weigh_dragon)],
+)
+
+result = agent.run_sync("How heavy is Cinder?")
+for message in result.all_messages():
+    for part in message.parts:
+        print(f"{part.part_kind:&gt;12}:", getattr(part, "content", None) or part.args)</pre><p>Output</p><pre>user-prompt: How heavy is Cinder?
+   tool-call: {'name': 'Cinder'}
+ tool-return: Cinder weighs 412 kg
+        text: Cinder weighs 412 kg.</pre></noscript></try-code>
+<h3>Three things to know</h3>
+<ul>
+  <li><b>LangChain validates the arguments.</b> The adapter passes them on without checking them in Pydantic AI first.</li>
+  <li><b>No dependencies.</b> A borrowed tool does not receive <code>ctx.deps</code>. It has to find what it needs some other way.</li>
+  <li><b>It is called synchronously.</b> In our test, a tool with only an async version failed with <code>StructuredTool does not support sync invocation</code>. See the comment in the demo’s code tab.</li>
+</ul>
+
+<h2 id="when-two-agents-make-sense">When two agents make sense</h2>
+<p>The other sensible design is two complete agents that each own a different task. One investigates, one writes letters. Then something else should connect them, such as a graph or a workflow. You will see this with three frameworks.</p>
+
+<h2 id="use-this-pair-when">Use this pair when</h2>
+<ul><li>You like Pydantic AI, and a LangChain integration already does what you need.</li><li>You are moving from one framework to the other, one tool at a time.</li></ul>
+<p>If the tool is a small function, write it again as a Pydantic AI tool. You get typed arguments and dependencies, and one package less.</p>
+
+<quick-check><p>Who decides to call the borrowed tool?</p>
+<ul><li>LangChain’s agent loop</li><li right>The model, inside Pydantic AI’s loop</li><li>Both loops vote</li></ul>
+<div>There is only one agent loop here. LangChain is just the supplier of a function.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/tools-toolsets/third-party-tools/">Pydantic AI: third-party tools</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/tools">LangChain: tools</a></li><li><a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: multi-agent patterns</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../temporal/"><small>Back</small>Temporal</a><a class="next-link on" href="../langchain-langgraph/"><small>Next</small>LangChain + LangGraph</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

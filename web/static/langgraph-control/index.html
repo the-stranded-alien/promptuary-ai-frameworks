@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branches, loops and subgraphs · AI Frameworks</title>
+<meta name="description" content="Edges cover simple cases. For the rest there are two small objects, Command and Send, and graphs inside graphs.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Branches, loops and subgraphs · Promptuary AI Frameworks">
+<meta property="og:description" content="Edges cover simple cases. For the rest there are two small objects, Command and Send, and graphs inside graphs.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langgraph-control/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langgraph-control/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Branches, loops and subgraphs","description":"Edges cover simple cases. For the rest there are two small objects, Command and Send, and graphs inside graphs.","url":"https://ai-frameworks.promptuary.in/langgraph-control/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langgraph-control">
+<p class="facts" data-still><span>LangGraph</span></p>
+<h1>Branches, loops, parallel work and subgraphs</h1>
+<p class="lead">Edges cover simple cases. For the rest there are two small objects, <code>Command</code> and <code>Send</code>, and graphs inside graphs.</p>
+
+<h2 id="loops-and-nodes-that-choose-the-way">Loops, and nodes that choose the way</h2>
+<p>A node can return a <code>Command</code>. It changes the state <b>and</b> says where to go, in one step. An edge that leads back makes a loop.</p>
+<step-diagram name="write-check" heading="A loop with a way out"><noscript><p><b>A loop with a way out</b></p><ol><li>The first draft is far too long.</li><li><code>check</code> reads it, and is not happy.</li><li>It returns a <code>Command</code>: go back to <code>write</code>, and add a note. One object changes the state <b>and</b> chooses the way.</li><li>The second draft knows the note.</li><li>Good. Without <code>tries &lt; 3</code>, a stubborn model could go round for a long time.</li></ol></noscript></step-diagram>
+<try-code name="langgraph_loop" heading="Write, check, write again"><noscript><pre>from typing import Literal, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command
+
+
+class State(TypedDict, total=False):
+    draft: str
+    tries: int
+
+
+def write(state: State):
+    tries = state.get("tries", 0) + 1
+    return {"tries": tries, "draft": "Sorry! " * tries + "Your parcel is late."}
+
+
+def check(state: State) -&gt; Command[Literal["write", "send"]]:
+    """Changes the state and chooses the next node, in one step."""
+    if len(state["draft"]) &lt; 30 and state["tries"] &lt; 3:
+        print("too short:", state["draft"])
+        return Command(goto="write")
+    return Command(goto="send", update={"draft": state["draft"] + " We will refund the postage."})
+
+
+def send(state: State):
+    print("sent:     ", state["draft"])
+
+
+builder = StateGraph(State)
+for node in (write, check, send):
+    builder.add_node(node)
+builder.add_edge(START, "write")
+builder.add_edge("write", "check")  # no edge leaves "check": its Command decides
+builder.add_edge("send", END)
+
+builder.compile().invoke({}, {"recursion_limit": 20})  # a safety net for loops that never end</pre><p>Output</p><pre>too short: Sorry! Your parcel is late.
+sent:      Sorry! Sorry! Your parcel is late. We will refund the postage.</pre></noscript></try-code>
+<p>Give every loop its own exit, such as <code>tries &lt; 3</code>. <code>recursion_limit</code> is only a safety net. It counts super-steps, and reaching it raises <code>GraphRecursionError</code>.</p>
+<div class="table"><table>
+  <tr><th>Use</th><th>When</th></tr>
+  <tr><td><code>add_edge</code></td><td>The next node is always the same</td></tr>
+  <tr><td><code>add_conditional_edges</code></td><td>The choice depends only on the state</td></tr>
+  <tr><td><code>Command(goto=..., update=...)</code></td><td>The node that does the work also knows where to go</td></tr>
+</table></div>
+<p>Do not give one node both a <code>Command</code> and a normal edge. The <code>goto</code> does not cancel the edge, so both would run.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Command, and controlling the flow</a>, <a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Loops, with examples</a></p>
+
+<h2 id="a-task-for-each-item">A task for each item</h2>
+<p>You may not know in advance how many parallel tasks there will be. Return a list of <code>Send</code> objects. Each starts one copy of a node with its own input.</p>
+<step-diagram name="send" heading="One node, many copies"><noscript><p><b>One node, many copies</b></p><ol><li>Today there are three orders. Tomorrow there may be 300. You cannot draw that many boxes.</li><li>So the edge returns a <b>list</b> of <code>Send</code> objects. Each starts a copy of the same node, with its own input.</li><li>All copies work at the same time. They may finish in any order.</li><li>A reducer collects the results.</li><li><code>summary</code> runs <b>once</b>, when the last copy has finished.</li></ol></noscript></step-diagram>
+<try-code name="langgraph_send" heading="Check every order at once"><noscript><pre>from operator import add
+from typing import Annotated, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Send
+
+
+class State(TypedDict):
+    orders: list[str]
+    checked: Annotated[list[str], add]  # many nodes write here at once
+    report: str
+
+
+def one_task_per_order(state: State):
+    return [Send("check_order", {"order": order}) for order in state["orders"]]
+
+
+def check_order(task: dict):  # receives only its own piece, not the whole state
+    return {"checked": [f"{task['order']}: fine"]}
+
+
+def write_report(state: State):
+    return {"report": f"{len(state['checked'])} orders checked"}
+
+
+builder = StateGraph(State)
+builder.add_node(check_order)
+builder.add_node(write_report)
+builder.add_conditional_edges(START, one_task_per_order, ["check_order"])
+builder.add_edge("check_order", "write_report")  # runs once, after all of them
+builder.add_edge("write_report", END)
+
+print(builder.compile().invoke({"orders": ["A17", "B99", "C03"], "checked": []}))</pre><p>Output</p><pre>{'orders': ['A17', 'B99', 'C03'], 'checked': ['A17: fine', 'B99: fine', 'C03: fine'], 'report': '3 orders checked'}</pre></noscript></try-code>
+<p>The results come back through a reducer, and the next node runs once, after all of them. To avoid overloading a service, set <code>max_concurrency</code> in the config.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Send</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workers and orchestrators</a></p>
+
+<h2 id="a-graph-inside-a-graph">A graph inside a graph</h2>
+<try-code name="langgraph_subgraph" heading="Refunds as a graph of their own"><noscript><pre>from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+
+class RefundState(TypedDict, total=False):  # the smaller graph has its own state
+    euros: int
+    receipt: str
+
+
+def pay_back(state: RefundState):
+    return {"receipt": f"R-{state['euros']}"}
+
+
+refund = StateGraph(RefundState)
+refund.add_node(pay_back)
+refund.add_edge(START, "pay_back")
+refund.add_edge("pay_back", END)
+refund_graph = refund.compile()
+
+
+class State(TypedDict, total=False):
+    order: str
+    reply: str
+
+
+def refund_order(state: State):
+    """The states differ, so translate on the way in and on the way out."""
+    result = refund_graph.invoke({"euros": 20})
+    return {"reply": f"{state['order']} is refunded, receipt {result['receipt']}"}
+
+
+main = StateGraph(State)
+main.add_node(refund_order)
+main.add_edge(START, "refund_order")
+main.add_edge("refund_order", END)
+
+for path, change in main.compile().stream({"order": "A17"}, stream_mode="updates", subgraphs=True):
+    print("inside the subgraph:" if path else "main graph:         ", change)</pre><p>Output</p><pre>inside the subgraph: {'pay_back': {'receipt': 'R-20'}}
+main graph:          {'refund_order': {'reply': 'A17 is refunded, receipt R-20'}}</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>The two states</th><th>How to connect them</th></tr>
+  <tr><td>Share keys, such as <code>messages</code></td><td>Add the compiled graph directly: <code>add_node("refund", refund_graph)</code></td></tr>
+  <tr><td>Are different</td><td>Call it in a node function, and translate both ways</td></tr>
+</table></div>
+<p>Subgraphs are useful when a part is used twice, or when another team owns it. If you only want shorter files, ordinary functions are simpler.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a></p>
+
+<h2 id="a-graph-as-a-picture">A graph as a picture</h2>
+<p><code>graph.get_graph().draw_mermaid()</code> returns the graph as Mermaid text, which many tools can draw. For nodes that return a <code>Command</code>, the <code>Literal</code> in the return type tells LangGraph which arrows to draw.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Drawing a graph</a></p>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li><b>A loop without an exit.</b> “Until it is good” is not an exit. “Until it is good, or three times” is.</li>
+  <li><b>Letting the model choose from everything.</b> Offer only the nodes that make sense at this point.</li>
+  <li><b>Too many tiny nodes.</b> If two things always happen together and are cheap to repeat, they are one node.</li>
+</ul>
+
+<quick-check><p>You must check 1 to 500 orders, each in its own task. What do you use?</p>
+<ul><li>500 nodes</li><li>A loop with a counter</li><li right>A list of <code>Send</code> objects</li></ul>
+<div>One node, started once for each order. A loop works too, but it checks one order at a time.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API: Command and Send</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langgraph-state/"><small>Back</small>State, nodes and edges</a><a class="next-link on" href="../langgraph-persistence/"><small>Next</small>Checkpoints and pauses</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

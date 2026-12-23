@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State, nodes and edges · AI Frameworks</title>
+<meta name="description" content="LangGraph runs a process that you describe as a graph. It needs no language model, and it knows nothing about agents. It is for work that branches, repeats…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="State, nodes and edges · Promptuary AI Frameworks">
+<meta property="og:description" content="LangGraph runs a process that you describe as a graph. It needs no language model, and it knows nothing about agents. It is for work that branches, repeats…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langgraph-state/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langgraph-state/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"State, nodes and edges","description":"LangGraph runs a process that you describe as a graph. It needs no language model, and it knows nothing about agents. It is for work that branches, repeats, waits and has to be saved.","url":"https://ai-frameworks.promptuary.in/langgraph-state/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langgraph-state">
+<p class="facts" data-still><span>LangGraph</span></p>
+<h1>State, nodes and edges</h1>
+<p class="lead">LangGraph runs a process that you describe as a graph. It needs no language model, and it knows nothing about agents. It is for work that branches, repeats, waits and has to be saved.</p>
+
+<h2 id="three-parts">Three parts</h2>
+<ul>
+  <li><b>State:</b> a dictionary with a known shape. It holds everything the process knows.</li>
+  <li><b>Nodes:</b> functions that do the work. Each reads the state and returns <b>only what changed</b>.</li>
+  <li><b>Edges:</b> what comes next. A conditional edge calls a function to decide.</li>
+</ul>
+<try-code name="langgraph_basics" heading="A complete graph"><noscript><pre>from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+
+class State(TypedDict):  # 1. what the graph remembers
+    order: str
+    total: int
+    reply: str
+
+
+def look_up(state: State):  # 2. nodes do the work, and return only what changed
+    return {"total": 20 if state["order"] == "A17" else 900}
+
+
+def refund(state: State):
+    return {"reply": f"{state['order']} is refunded"}
+
+
+def ask_manager(state: State):
+    return {"reply": f"A manager will look at {state['order']}"}
+
+
+def choose(state: State):  # 3. edges decide what comes next
+    return "refund" if state["total"] &lt;= 100 else "ask_manager"
+
+
+builder = StateGraph(State)
+builder.add_node(look_up)
+builder.add_node(refund)
+builder.add_node(ask_manager)
+builder.add_edge(START, "look_up")
+builder.add_conditional_edges("look_up", choose, ["refund", "ask_manager"])
+builder.add_edge("refund", END)
+builder.add_edge("ask_manager", END)
+graph = builder.compile()
+
+print(graph.invoke({"order": "A17"}))
+print(graph.invoke({"order": "B99"}))</pre><p>Output</p><pre>{'order': 'A17', 'total': 20, 'reply': 'A17 is refunded'}
+{'order': 'B99', 'total': 900, 'reply': 'A manager will look at B99'}</pre></noscript></try-code>
+<p>Read it in the order of the numbers in the code:</p>
+<ol class="flow">
+  <li><b>The state</b> is a <code>TypedDict</code>: a dictionary with a list of the keys it may have. At the start only <code>order</code> is filled in.</li>
+  <li><b>The nodes</b> get the state and return a small dictionary. <code>look_up</code> returns <code>{"total": 20}</code>, not the whole state.</li>
+  <li><b>The conditional edge</b> calls <code>choose</code>, which returns the <b>name</b> of the next node.</li>
+</ol>
+<p>You build with <code>StateGraph</code>, then call <code>compile()</code>. Compiling checks the structure and gives you something with <code>invoke</code>, <code>stream</code> and their async versions.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a>, <a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Using the Graph API</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in LangGraph</a></p>
+
+<h2 id="when-two-nodes-write-at-once">When two nodes write at once</h2>
+<p>LangGraph works in <b>super-steps</b>. All nodes that are ready run in the same super-step, in parallel. The next step begins when all of them have finished.</p>
+<p>If two of them write to the same key, LangGraph has to know how to combine the values. You tell it with a <b>reducer</b>.</p>
+<step-diagram name="superstep" heading="Two nodes write to the same list"><noscript><p><b>Two nodes write to the same list</b></p><ol><li>Two arrows leave the start, so two nodes are ready.</li><li><b>Super-step 1.</b> Both run at the same time. Each works with its own copy of the state.</li><li>The stock check is ready first. It has to wait. Its note is not visible yet.</li><li>Now both are finished, and both want to write to <code>notes</code>. Who wins?</li><li>Nobody has to. The reducer <code>add</code> joins the two lists. Without a reducer, LangGraph raises an error here.</li><li><b>Super-step 2.</b> <code>decide</code> runs once, and sees both notes.</li></ol></noscript></step-diagram>
+<try-code name="langgraph_reducers" heading="Two checks at the same time"><noscript><pre>from operator import add
+from typing import Annotated, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+
+class State(TypedDict):
+    latest: str  # no reducer: a new value replaces the old one
+    notes: Annotated[list[str], add]  # with a reducer: new values are added to the list
+
+
+def check_payment(state):
+    return {"notes": ["payment: received"]}
+
+
+def check_delivery(state):
+    return {"notes": ["delivery: late"]}
+
+
+def summarise(state):
+    return {"latest": f"{len(state['notes'])} notes collected"}
+
+
+builder = StateGraph(State)
+for node in (check_payment, check_delivery, summarise):
+    builder.add_node(node)
+
+# Two edges leave START, so both checks run in the same super-step, in parallel.
+builder.add_edge(START, "check_payment")
+builder.add_edge(START, "check_delivery")
+builder.add_edge(["check_payment", "check_delivery"], "summarise")  # wait for both
+builder.add_edge("summarise", END)
+
+for step in builder.compile().stream({"notes": []}, stream_mode="updates"):
+    print(step)</pre><p>Output</p><pre>{'check_delivery': {'notes': ['delivery: late']}}
+{'check_payment': {'notes': ['payment: received']}}
+{'summarise': {'latest': '2 notes collected'}}</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>Key</th><th>New value</th><th>If two nodes write in one step</th></tr>
+  <tr><td><code>latest: str</code></td><td>Replaces the old one</td><td>An error</td></tr>
+  <tr><td><code>notes: Annotated[list, add]</code></td><td>Is added to the list</td><td>Both are kept</td></tr>
+  <tr><td><code>messages: Annotated[list, add_messages]</code></td><td>Is added, or replaces the message with the same ID</td><td>Both are kept</td></tr>
+</table></div>
+<p><code>MessagesState</code> is a ready-made state with that last key. Use it when a graph holds a conversation.</p>
+<live-chart name="parallel" heading="What parallel nodes save"><noscript><p>What parallel nodes save: this chart needs JavaScript.</p></noscript></live-chart>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">State and reducers</a>, <a href="https://docs.langchain.com/oss/python/langgraph/pregel">How LangGraph runs a graph</a></p>
+
+<h2 id="state-or-context">State or context?</h2>
+<p>State is saved, so keep it small and plain: text, numbers, lists, IDs. A database connection does not belong there. Pass it as <b>context</b>, which is fixed for one run and is not saved:</p>
+<pre data-py>
+builder = StateGraph(State, context_schema=Shop)
+
+def look_up(state: State, runtime: Runtime[Shop]):
+    return {"total": runtime.context.db.total(state["order"])}
+
+graph.invoke({"order": "A17"}, context=Shop(db=db))
+</pre>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/concepts/context">Context in LangGraph</a></p>
+
+<h2 id="from-a-job-to-a-graph">From a job to a graph</h2>
+<p>How do you find the right boxes? Try it on paper first:</p>
+<ol class="flow">
+  <li><b>Write the job as sentences.</b> “Look up the order. If it was expensive, ask a manager.”</li>
+  <li><b>Every verb is a node.</b> Look up, ask, refund, write.</li>
+  <li><b>Every “if” is a conditional edge.</b></li>
+  <li><b>Everything a later step needs is a key in the state.</b> The amount, the answer, the reply.</li>
+  <li><b>Cut where it hurts.</b> A slow, costly or risky step gets a node of its own, because a node is what gets saved and repeated.</li>
+</ol>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li><b>Changing the state directly.</b> <code>state["notes"].append(...)</code> is not a reliable update. Return the change.</li>
+  <li><b>Returning the whole state.</b> With a reducer, the old list is then added to itself.</li>
+  <li><b>A graph with one node.</b> Then a function is enough.</li>
+</ul>
+
+<quick-check><p>Two parallel nodes return <code>{"notes": [...]}</code>, and <code>notes</code> has no reducer. What happens?</p>
+<ul><li>The faster one wins</li><li>Both lists are joined</li><li right>LangGraph raises an error</li></ul>
+<div>It refuses to guess. Add a reducer such as <code>operator.add</code>.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/overview">Overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in LangGraph</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Using the Graph API</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langgraph-intro/"><small>Back</small>What is LangGraph?</a><a class="next-link on" href="../langgraph-control/"><small>Next</small>Branches, loops and subgraphs</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

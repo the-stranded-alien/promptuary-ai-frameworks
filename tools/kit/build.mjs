@@ -4,11 +4,11 @@
 //   node tools/kit/build.mjs --check    write nothing, fail if the page is older than the content
 // The way lessons are written is explained in CLAUDE.md. The build stops at anything that is wrong.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import MarkdownIt from 'markdown-it'
 import temml from 'temml'
-import { offlineWorker } from './offline.mjs'
+import { addPages, write } from './pages.mjs'
 import { searchIndex } from './search-index.mjs'
 import { ROOT, SITE, tool } from './where.mjs'
 
@@ -152,14 +152,9 @@ files.set('search.json', searchIndex(pages.map((l) => ({ id: l.id, html: files.g
 files.set('questions.json', JSON.stringify(questions))
 files.set('words.json', JSON.stringify(words.map(({ w, what }) => [w, line('words', what)])))
 
+problems.push(...addPages(files, { pages: modules.flatMap((m) => m.items), html: (id) => files.get(`chapters/${id}.html`), checked, scenes: SCENES }))
 if (problems.length) { console.error(problems.map((p) => `✘ ${p}`).join('\n')); process.exit(1) }
 const check = process.argv.includes('--check')
-mkdirSync(join(SITE, 'chapters'), { recursive: true })
-// The offline copy gets a new name when anything on the page changes.
-files.set('sw.js', offlineWorker(files))
-const old = []
-for (const [name, text] of files) { const path = join(SITE, name); if (!existsSync(path) || readFileSync(path, 'utf8') !== text) { old.push(name); if (!check) writeFileSync(path, text) } }
-for (const f of readdirSync(join(SITE, 'chapters'))) if (!files.has(`chapters/${f}`)) { old.push(`chapters/${f}`); if (!check) rmSync(join(SITE, 'chapters', f)) }
-if (check && old.length) { console.error(`✘ The page is older than the content (${old.slice(0, 5).join(', ')}). Run: npm run build`); process.exit(1) }
+const old = write(files, { check, chapters: true })
 const taught = pages.filter((l) => l.level)
 console.log(`✔ ${modules.length} modules, ${pages.length} pages (${taught.length} lessons), ${taught.reduce((n, l) => n + l.words, 0).toLocaleString('en')} words, ${examples} code examples (${ran} run), ${formulas} formulas, ${questions.length} questions, ${usedScenes.size} drawings, ${usedCharts.size} charts, ${words.length} words in the glossary. ${old.length} files ${check ? 'old' : 'written'}.`)

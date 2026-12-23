@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which ones do I need? · AI Frameworks</title>
+<meta name="description" content="Start with your problem, not with a framework. Tick what is true for your project.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Which ones do I need? · Promptuary AI Frameworks">
+<meta property="og:description" content="Start with your problem, not with a framework. Tick what is true for your project.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/choose/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/choose/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Which ones do I need?","description":"Start with your problem, not with a framework. Tick what is true for your project.","url":"https://ai-frameworks.promptuary.in/choose/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="choose">
+<p class="facts" data-still><span>Compare and choose</span></p>
+<h1>Which ones do I need?</h1>
+<p class="lead">Start with your problem, not with a framework. Tick what is true for your project.</p>
+
+<framework-chooser></framework-chooser>
+
+<h2 id="the-complete-table">The complete table</h2>
+<div class="table"><table>
+  <tr><th>Concern</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
+  <tr><td>Main idea</td><td>Typed agent</td><td>Agent plus middleware</td><td>Process as a graph</td><td>Code that survives crashes</td></tr>
+  <tr><td>Needs an AI model?</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
+  <tr><td>Checked, typed answers</td><td><code>output_type</code></td><td><code>response_format</code></td><td>Leaves it to the node</td><td>Leaves it to the Activity</td></tr>
+  <tr><td>Rules around the agent</td><td>Capabilities, guardrails, usage limits</td><td>Middleware</td><td>Not its job</td><td>Not its job</td></tr>
+  <tr><td>Files, helpers, plans, memory</td><td>Its harness</td><td>Deep Agents</td><td>Not its job</td><td>Not its job</td></tr>
+  <tr><td>Order of steps</td><td>Your Python, or Pydantic Graph</td><td>Your Python</td><td>Edges</td><td>Workflow code</td></tr>
+  <tr><td>Saved progress</td><td>Conversation stores and <code>StepPersistence</code></td><td>Checkpointer from LangGraph</td><td>Checkpointer</td><td>Event History</td></tr>
+  <tr><td>Retry repeats</td><td>A model or tool call</td><td>A model or tool call</td><td>A node</td><td>An Activity</td></tr>
+  <tr><td>Waits for a person with</td><td>Deferred tools</td><td>Human-in-the-loop middleware</td><td><code>interrupt()</code></td><td>Signal or Update</td></tr>
+  <tr><td>After a crash</td><td>Someone continues the saved run. By itself with a durable engine</td><td>Resume the thread, if saved</td><td>Someone resumes the thread</td><td>A Worker continues by itself</td></tr>
+  <tr><td>Extra things to run</td><td>None. A database if you save</td><td>None. A database if you save</td><td>A database for checkpoints</td><td>Server and Workers</td></tr>
+  <tr><td>Never does for you</td><td colspan="4">Makes actions safe to repeat. That is your idempotency key</td></tr>
+</table></div>
+<p><b>Our usual advice:</b> Pydantic AI alone, and a durable engine when work must not get lost. Pydantic AI supports <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">several durable engines</a>, of which Temporal is one.</p>
+
+<h2 id="every-combination-in-one-line">Every combination in one line</h2>
+<div class="table"><table>
+  <tr><th>Combination</th><th>Best for</th><th>Try it</th></tr>
+  <tr><td><b>Pydantic AI alone</b></td><td>Most agents, also with files, helpers and approval</td><td><a href="../harness-build/">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangChain</td><td>Borrowing a tool</td><td><a href="../pydantic-langchain/">Open</a></td></tr>
+  <tr><td>LangChain + LangGraph</td><td>An agent inside a larger process, in one family</td><td><a href="../langchain-langgraph/">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph</td><td>Typed agents in a process whose state you want to see and rewind</td><td><a href="../pydantic-langgraph/">Open</a></td></tr>
+  <tr><td>Pydantic AI + Temporal</td><td>One important agent that must finish</td><td><a href="../pydantic-temporal/">Open</a></td></tr>
+  <tr><td>LangChain + Temporal</td><td>Short LangChain runs in a durable process</td><td><a href="../langchain-temporal/">Open</a></td></tr>
+  <tr><td>LangGraph + Temporal</td><td>A graph that must survive crashes and long waits</td><td><a href="../langgraph-temporal/">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph + Temporal</td><td>Long, branching processes with typed agents</td><td><a href="../pydantic-langgraph-temporal/">Open</a></td></tr>
+  <tr><td>LangChain + LangGraph + Temporal</td><td>The same for LangChain teams</td><td><a href="../langchain-langgraph-temporal/">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangChain + LangGraph</td><td>Two existing agents, short process</td><td><a href="../pydantic-langchain-langgraph/">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangChain + Temporal</td><td>Two agents in a straight line</td><td><a href="../pydantic-langchain-temporal/">Open</a></td></tr>
+  <tr><td>All four</td><td>When every layer has its own reason</td><td><a href="../all-four/">Open</a></td></tr>
+</table></div>
+
+<p>Still unsure between two? <a href="../versus/">Four comparisons explained</a> goes through the pairs that people mix up. To see who does what in a team, use the <a href="../together-two/">team builder</a>.</p>
+
+<h2 id="mistakes-that-cost-the-most">Mistakes that cost the most</h2>
+<ol>
+  <li><b>No idempotency key</b> on payments, emails and parcels.</li>
+  <li><b>Retries inside retries.</b> Three layers with three tries each make 27 calls. <a href="../langchain-middleware/">Try the chart</a>.</li>
+  <li><b>Two owners of the truth</b>, such as a Postgres checkpointer and Temporal for the same graph.</li>
+  <li><b>Letting the model decide policy.</b> Let it collect facts, and decide in code you can test.</li>
+  <li><b>Network calls in Workflow code.</b> They break replay.</li>
+  <li><b>No limit on the agent loop.</b></li>
+  <li><b>Putting live objects in state or deps</b> when they have to cross a process boundary.</li>
+</ol>
+
+<h2 id="before-you-go-to-production">Before you go to production</h2>
+<ul>
+  <li>Every action that changes something has a stable key, and you have tested it by killing the process.</li>
+  <li>Every model call has a timeout, and every agent has a limit on requests or cost.</li>
+  <li>You know which layer retries each kind of failure.</li>
+  <li>Personal data is removed or encrypted before it reaches a model, a checkpoint or an Event History.</li>
+  <li>Workflow and state changes are versioned, and old cases still replay.</li>
+  <li>You can trace one case across all layers by a single ID.</li>
+  <li>Agents have tests with a pretend model, and evaluations with a real one.</li>
+</ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../together-three/"><small>Back</small>Three or four together</a><a class="next-link on" href="../project/"><small>Next</small>Build it yourself</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retries, timeouts, undoing work · AI Frameworks</title>
+<meta name="description" content="Things fail in different ways. Temporal has an answer for most of them, and one very important job stays with you.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Retries, timeouts, undoing work · Promptuary AI Frameworks">
+<meta property="og:description" content="Things fail in different ways. Temporal has an answer for most of them, and one very important job stays with you.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/temporal-reliability/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/temporal-reliability/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Retries, timeouts, undoing work","description":"Things fail in different ways. Temporal has an answer for most of them, and one very important job stays with you.","url":"https://ai-frameworks.promptuary.in/temporal-reliability/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="temporal-reliability">
+<p class="facts" data-still><span>Temporal</span></p>
+<h1>Retries, timeouts and undoing work</h1>
+<p class="lead">Things fail in different ways. Temporal has an answer for most of them, and one very important job stays with you.</p>
+
+<h2 id="retries">Retries</h2>
+<try-code name="temporal_retry" heading="Third time lucky"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.common import RetryPolicy
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def check_payment() -&gt; str:
+    attempt = activity.info().attempt
+    print("  attempt", attempt)
+    if attempt &lt; 3:
+        raise ConnectionError("The payment service is asleep")
+    return "payment received"
+
+
+@workflow.defn
+class Check:
+    @workflow.run
+    async def run(self) -&gt; str:
+        return await workflow.execute_activity(
+            check_payment,
+            start_to_close_timeout=timedelta(seconds=5),
+            retry_policy=RetryPolicy(
+                initial_interval=timedelta(milliseconds=300),
+                backoff_coefficient=2,
+                maximum_attempts=5,  # leave this out and Temporal keeps trying
+            ),
+        )
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="retry", workflows=[Check], activities=[check_payment]):
+        print(
+            await client.execute_workflow(
+                Check.run, id=f"retry-{uuid.uuid4().hex[:6]}", task_queue="retry"
+            )
+        )
+
+
+if __name__ == "__main__":
+    import logging
+
+    logging.disable(logging.WARNING)  # keep the output short
+    asyncio.run(main())</pre><p>Output</p><pre>attempt 1
+  attempt 2
+  attempt 3
+payment received</pre></noscript></try-code>
+<p>Activities are retried <b>by default</b>, with growing pauses and no limit on the number of tries. That is right for a service that is down for an hour. It is wrong for a mistake that will never fix itself.</p>
+<p>How long are these growing pauses? These are the rules of the default policy. Try what happens when a service is down for ten minutes:</p>
+<live-chart name="backoff" heading="Waiting a little longer each time"><noscript><p>Waiting a little longer each time: this chart needs JavaScript.</p></noscript></live-chart>
+<try-code name="temporal_errors" heading="An error that should not be retried"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.exceptions import ActivityError, ApplicationError
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def charge(card: str) -&gt; str:
+    print("  charging", card)
+    if card == "expired":
+        # Trying again cannot help, so say so.
+        raise ApplicationError("This card has expired", type="CardExpired", non_retryable=True)
+    return "paid"
+
+
+@workflow.defn
+class Payment:
+    @workflow.run
+    async def run(self, cards: list[str]) -&gt; str:
+        for card in cards:
+            try:
+                return await workflow.execute_activity(
+                    charge, card, start_to_close_timeout=timedelta(seconds=5)
+                )
+            except ActivityError as error:  # arrives only after retrying has ended
+                workflow.logger.info("Card failed: %s", error.cause)
+        return "ask for another card"
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="errors", workflows=[Payment], activities=[charge]):
+        for cards in (["expired", "good"], ["expired"]):
+            name = f"payment-{uuid.uuid4().hex[:6]}"
+            print(await client.execute_workflow(Payment.run, cards, id=name, task_queue="errors"))
+
+
+if __name__ == "__main__":
+    import logging
+
+    logging.disable(logging.WARNING)  # keep the output short
+    asyncio.run(main())</pre><p>Output</p><pre>charging expired
+  charging good
+paid
+  charging expired
+ask for another card</pre></noscript></try-code>
+<p>The Workflow sees an <code>ActivityError</code> only when retrying has ended. Its <code>cause</code> is the original error. Then ordinary <code>try/except</code> decides what to do.</p>
+<div class="table"><table>
+  <tr><th>What went wrong</th><th>Will waiting help?</th><th>So</th></tr>
+  <tr><td>Connection lost, service down, “too many requests”</td><td>Yes</td><td>Retry. This is the default</td></tr>
+  <tr><td>The card was refused, the order does not exist</td><td>No</td><td><code>ApplicationError(…, non_retryable=True)</code>, and decide in the Workflow</td></tr>
+  <tr><td>A bug in your code</td><td>Not by itself</td><td>Leave the retry on. Repair the code, start the Worker again, and the next attempt works</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a>, <a href="https://docs.temporal.io/demos/activity-retry-simulator">Try the retry simulator</a>, <a href="https://docs.temporal.io/develop/python/best-practices/error-handling">Error handling in Python</a></p>
+
+<h2 id="timeouts">Timeouts</h2>
+<p>How does the server know that a Worker has died? It cannot see your process. It only notices that no answer came. So every Activity needs a timeout.</p>
+<div class="table"><table>
+  <tr><th>Timeout</th><th>Limits</th><th>How to choose</th></tr>
+  <tr><td>Start-to-close</td><td>One attempt</td><td><b>Always set it.</b> A little longer than the slowest normal attempt</td></tr>
+  <tr><td>Schedule-to-close</td><td>All attempts together, with the pauses</td><td>When the result is useless after some time</td></tr>
+  <tr><td>Heartbeat</td><td>The silence between two signs of life</td><td>For Activities that take minutes or longer</td></tr>
+</table></div>
+<p>You must set at least one of the first two. If start-to-close is one hour, a crash may go unnoticed for up to an hour. Heartbeats solve this for long work, and can also carry a bookmark:</p>
+<try-code name="temporal_heartbeat" heading="Continue at book 6, not at the beginning"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.common import RetryPolicy
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def import_books(total: int) -&gt; str:
+    info = activity.info()
+    start = info.heartbeat_details[0] if info.heartbeat_details else 0
+    print(f"  attempt {info.attempt} starts at book {start}")
+    for done in range(start + 1, total + 1):
+        activity.heartbeat(done)  # "still alive, and this is how far I am"
+        await asyncio.sleep(0.05)
+        if info.attempt == 1 and done == 6:
+            raise ConnectionError("The connection dropped")
+    return f"{total} books imported"
+
+
+@workflow.defn
+class Import:
+    @workflow.run
+    async def run(self) -&gt; str:
+        return await workflow.execute_activity(
+            import_books,
+            10,
+            start_to_close_timeout=timedelta(hours=2),  # the whole import may be slow
+            heartbeat_timeout=timedelta(seconds=10),  # but silence means it is dead
+            retry_policy=RetryPolicy(initial_interval=timedelta(milliseconds=200)),
+        )
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="beat", workflows=[Import], activities=[import_books]):
+        name = f"import-{uuid.uuid4().hex[:6]}"
+        print(await client.execute_workflow(Import.run, id=name, task_queue="beat"))
+
+
+if __name__ == "__main__":
+    import logging
+
+    logging.disable(logging.WARNING)  # keep the output short
+    asyncio.run(main())</pre><p>Output</p><pre>attempt 1 starts at book 0
+  attempt 2 starts at book 6
+10 books imported</pre></noscript></try-code>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">Detecting failures</a>, <a href="https://docs.temporal.io/develop/python/activities/timeouts">Timeouts in Python</a></p>
+
+<h2 id="undo-what-was-done">Undo what was done</h2>
+<p>You cannot roll back a payment like a database transaction. You do the opposite: pay it back. For each step, remember how to undo it. If a later step fails, undo in reverse order. This pattern is called a <b>saga</b>.</p>
+<step-diagram name="saga" heading="Three steps forward, three steps back"><noscript><p><b>Three steps forward, three steps back</b></p><ol><li>Before each step, write down how to undo it.</li><li>The second step works too.</li><li>The third fails. No courier today, and trying again will not help.</li><li>Go back in reverse order. Cancel the courier first, although the booking failed: perhaps it arrived after all.</li><li>Release the book.</li><li>Give the money back. If the Worker dies here, Temporal goes on with the <b>undoing</b> as well.</li></ol></noscript></step-diagram>
+<try-code name="temporal_saga" heading="No courier, so give the money back"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.exceptions import ActivityError, ApplicationError
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def step(name: str) -&gt; None:
+    print("  ", name)
+    if name == "book the courier":
+        raise ApplicationError("No courier today", non_retryable=True)
+
+
+@workflow.defn
+class Order:
+    @workflow.run
+    async def run(self) -&gt; str:
+        async def do(name: str) -&gt; None:
+            await workflow.execute_activity(step, name, start_to_close_timeout=timedelta(seconds=5))
+
+        undo: list[str] = []
+        try:
+            for action, opposite in [
+                ("reserve the book", "put the book back"),
+                ("take the payment", "return the payment"),
+                ("book the courier", "cancel the courier"),
+            ]:
+                undo.append(opposite)  # first, in case the action works but its answer is lost
+                await do(action)
+            return "ordered"
+        except ActivityError:
+            for opposite in reversed(undo):
+                await do(opposite)
+            return "cancelled, and nothing is left half done"
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="saga", workflows=[Order], activities=[step]):
+        name = f"order-{uuid.uuid4().hex[:6]}"
+        print(await client.execute_workflow(Order.run, id=name, task_queue="saga"))
+
+
+if __name__ == "__main__":
+    import logging
+
+    logging.disable(logging.WARNING)  # keep the output short
+    asyncio.run(main())</pre><p>Output</p><pre>reserve the book
+   take the payment
+   book the courier
+   cancel the courier
+   return the payment
+   put the book back
+cancelled, and nothing is left half done</pre></noscript></try-code>
+<p>“Cancel the courier” ran although the booking failed. That is on purpose. A failed step may still have done its work, so undoing must be safe even when there is nothing to undo.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/design-patterns/saga-pattern">The saga pattern</a></p>
+
+<h2 id="the-job-that-stays-with-you">The job that stays with you</h2>
+<p>An Activity takes a payment. The payment works. Then the Worker dies, before it can report this. For the server, “done but not reported” looks exactly like “never done”. So it tries again, and the customer pays twice.</p>
+<step-diagram name="double-pay" heading="Paid, but not reported"><noscript><p><b>Paid, but not reported</b></p><ol><li>The server hands out the task “pay 20 euros”.</li><li>The Worker calls the payment service. The money moves.</li><li>Then the Worker dies, before it can report back.</li><li>For the server, there is only silence. After the timeout it must assume that the work was <b>not</b> done.</li><li>Another Worker gets the same task and pays again.</li><li><b>With a key.</b> Both attempts carry the same key: <code>refund-A17/pay</code>.</li><li>The second attempt arrives. The service knows this key, does nothing, and says “done”. That is <b>idempotency</b>.</li></ol></noscript></step-diagram>
+<div class="remember"><p><b>No framework can fix this.</b> An Activity may run more than once. Give every action that changes something an <b>idempotency key</b>, and let the receiving system ignore repeats.</p></div>
+<pre data-py>
+@activity.defn
+async def take_payment(order: str, cents: int) -> str:
+    info = activity.info()
+    key = f"{info.workflow_id}/{info.activity_id}"  # the same on every attempt
+    return await payments.charge(cents, idempotency_key=key)
+</pre>
+<p>Many payment services accept such a key. For your own database, use a unique column and ignore the second insert.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/activity-definition#idempotency">Idempotency</a></p>
+
+<quick-check><p>Your Activity may run for two hours. How do you notice a dead Worker within ten seconds?</p>
+<ul><li>A start-to-close timeout of ten seconds</li><li right>A heartbeat timeout of ten seconds, and regular heartbeats</li><li>More retries</li></ul>
+<div>A short start-to-close timeout would also stop healthy work.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/encyclopedia/retry-policies">Retry policies</a></li><li><a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">Detecting Activity failures</a></li><li><a href="https://docs.temporal.io/develop/python/activities/timeouts">Timeouts in Python</a></li><li><a href="https://docs.temporal.io/develop/python/best-practices/error-handling">Error handling</a></li><li><a href="https://docs.temporal.io/activity-definition#idempotency">Idempotency</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../temporal-basics/"><small>Back</small>Workflows, Activities, Workers</a><a class="next-link on" href="../temporal-messages/"><small>Next</small>Messages and long waits</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

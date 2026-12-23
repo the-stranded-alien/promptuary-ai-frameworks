@@ -1,5 +1,6 @@
 // <team-builder>: switch frameworks on and off, and see who does each job and what a crash costs.
 import { NAMES } from "./util.js";
+import { to } from "./kit/address.js";
 
 const ALL = ["pydantic_ai", "langchain", "langgraph", "temporal"], CLASS = { pydantic_ai: "p", langchain: "c", langgraph: "g", temporal: "t" };
 const JOBS = [["think", "Think", "Talk to the model, run tools"], ["check", "Check", "Is the answer in the right shape?"], ["guard", "Guard", "Limits, privacy, permissions"], ["route", "Route", "What comes next?"], ["remember", "Remember", "Survive waiting and crashes"]];
@@ -44,6 +45,6 @@ export class TeamBuilder extends HTMLElement {
     const picked = ALL.filter((k) => this.picked.has(k)), { jobs, crash, verdict } = team(picked), page = TEAM_PAGE[picked.join("+")];
     this.querySelectorAll("[data-k]").forEach((b) => b.setAttribute("aria-pressed", this.picked.has(b.dataset.k)));
     this.querySelector(".team-out").innerHTML = `<ul class="jobs">${JOBS.map(([key, name, what]) => { const [owners, note] = jobs[key]; return `<li><div><b>${name}</b><small>${what}</small></div><div>${owners.map((o) => `<span class="tag ${CLASS[o]}">${NAMES[o]}</span>`).join(" ")}${note ? `<small>${note}</small>` : ""}</div></li>`; }).join("")}</ul>
-      <p><b>If the computer dies:</b> ${crash}</p><p><b>Our view:</b> ${verdict}</p>${page ? `<p><a href="#${page}">See this team at work in the story</a></p>` : ""}`;
+      <p><b>If the computer dies:</b> ${crash}</p><p><b>Our view:</b> ${verdict}</p>${page ? `<p><a href="${to(page)}">See this team at work in the story</a></p>` : ""}`;
   }
 }

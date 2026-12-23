@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six shapes of AI work · AI Frameworks</title>
+<meta name="description" content="Almost every AI feature is built from six simple shapes. Learn to see them, and you will know what to build before you choose a framework. Press Play in each…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Six shapes of AI work · Promptuary AI Frameworks">
+<meta property="og:description" content="Almost every AI feature is built from six simple shapes. Learn to see them, and you will know what to build before you choose a framework. Press Play in each…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/patterns/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/patterns/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Six shapes of AI work","description":"Almost every AI feature is built from six simple shapes. Learn to see them, and you will know what to build before you choose a framework. Press Play in each drawing, or walk through it at your own speed.","url":"https://ai-frameworks.promptuary.in/patterns/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="patterns">
+<p class="facts" data-still><span>Foundations</span></p>
+<h1>Six shapes of AI work</h1>
+<p class="lead">Almost every AI feature is built from six simple shapes. Learn to see them, and you will know what to build before you choose a framework. Press Play in each drawing, or walk through it at your own speed.</p>
+<p>In all six, <b>your code</b> decides the order of the steps, even when a model chooses the path or the parts. Only inside a full <a href="../agent-basics/">agent</a> does the model decide. The more you leave to the model, the more flexible the feature is, and the harder it is to predict, test and pay for.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a>, <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: multi-agent applications</a>, <a href="https://docs.temporal.io/design-patterns">Temporal: design patterns</a></p>
+
+<h2 id="1-a-chain">1. A chain</h2>
+<step-diagram name="pattern-chain" heading="One step after another"><noscript><p><b>One step after another</b></p><ol><li>Cut a big task into small ones. Each model call has one thing to do.</li><li>Between them, ordinary code can check the work and stop early.</li><li>The next call builds on the result.</li><li>The steps are always the same, so this is <b>not</b> an agent. It is cheaper, and easier to test.</li></ol></noscript></step-diagram>
+<p><b>Use it</b> when you can write down the steps in advance. <b>Example:</b> read a review, take out the facts, translate them.</p>
+<p><b>Build it with</b> an ordinary function that calls two small agents. If the chain takes long or must not be lost, make it a <a href="../temporal-basics/">Temporal Workflow</a>.</p>
+
+<h2 id="2-a-route">2. A route</h2>
+<step-diagram name="pattern-route" heading="First sort, then handle"><noscript><p><b>First sort, then handle</b></p><ol><li>A message arrives. One small, cheap call decides only what <b>kind</b> it is.</li><li>“I want my money back” goes to the refund path, with its own prompt and tools.</li><li>“When do you open?” goes somewhere else. Each path stays simple, because it handles one kind.</li><li>An angry customer goes to a person. A route does not have to end at a model.</li></ol></noscript></step-diagram>
+<p><b>Use it</b> when your messages are of different kinds. One prompt for everything gets long, and every improvement for one kind damages another.</p>
+<p><b>Build it with</b> a typed answer, such as <code>Literal["refund", "question", "complaint"]</code>, and then an <code>if</code>. In LangGraph it is a <a href="../langgraph-state/">conditional edge</a>.</p>
+
+<h2 id="3-side-by-side">3. Side by side</h2>
+<step-diagram name="pattern-parallel" heading="Three checks at once"><noscript><p><b>Three checks at once</b></p><ol><li>Three questions that do not depend on each other.</li><li>Ask them at the same time. It costs the same, and takes only as long as the slowest.</li><li>Join the answers in code: publish only if all three say no. Or ask one question three times, and take the majority.</li></ol></noscript></step-diagram>
+<p><b>Use it</b> when the parts do not need each other’s results. You save time, not money.</p>
+<live-chart name="parallel" heading="How much time do you save?"><noscript><p>How much time do you save?: this chart needs JavaScript.</p></noscript></live-chart>
+<p><b>Build it with</b> <code>asyncio.gather</code>, with <a href="../langgraph-control/">parallel nodes</a> in LangGraph, or with <a href="../temporal-messages/">parallel Activities</a> in Temporal.</p>
+
+<h2 id="4-a-planner-and-workers">4. A planner and workers</h2>
+<step-diagram name="pattern-boss" heading="The parts are not known in advance"><noscript><p><b>The parts are not known in advance</b></p><ol><li>“Write a guide to Dune.” A planner reads the task and decides which parts are needed. You did not know that in advance.</li><li>Each part goes to a worker, with only what it needs to know.</li><li>A last call makes one text out of the parts. Set a limit for the number of workers, or a keen planner will order fifty.</li></ol></noscript></step-diagram>
+<p><b>Use it</b> when each task needs a different number of parts. This is the difference from shape 3: there, you know the parts. Here, a model decides them.</p>
+<p><b>Build it with</b> <a href="../langgraph-control/"><code>Send</code></a> in LangGraph, <a href="../temporal-messages/">child Workflows</a> in Temporal, or <a href="../pydantic-production/">agents that call agents</a>.</p>
+
+<h2 id="5-a-writer-and-a-critic">5. A writer and a critic</h2>
+<step-diagram name="pattern-critic" heading="Write, judge, improve"><noscript><p><b>Write, judge, improve</b></p><ol><li>One call writes. A second one judges, with a clear list of what counts as good.</li><li>Its criticism goes back to the writer.</li><li>Better. Use this only if you can say what “good” means, and if a second try really helps.</li><li>Always set a largest number of rounds. Two models can be polite to each other for a long time.</li></ol></noscript></step-diagram>
+<p><b>Use it</b> when a second look clearly improves the result, and you can list what “good” means. If a rule in code can judge, use code: it is free, and it never gets tired.</p>
+<p><b>Build it with</b> a <a href="../langgraph-control/">loop</a> in LangGraph. If the judge is code, an <a href="../pydantic-output/"><code>output_validator</code></a> in Pydantic AI is enough.</p>
+
+<h2 id="6-a-person-decides">6. A person decides</h2>
+<step-diagram name="pattern-person" heading="Prepare, ask, act"><noscript><p><b>Prepare, ask, act</b></p><ol><li>The agent collects the facts and proposes an action.</li><li>Because a person needs time, the work so far is saved, and the program may stop.</li><li>The person sees <b>exactly</b> what would happen: “Refund 900 euros to order B99”. Not just “Continue?”.</li><li>Only after a yes does anything happen in the real world.</li></ol></noscript></step-diagram>
+<p><b>Use it</b> before anything that costs money, cannot be undone, or that you would not let a new colleague do alone on the first day.</p>
+<p><b>Build it with</b> <a href="../langgraph-persistence/"><code>interrupt()</code></a>, a <a href="../temporal-messages/">Temporal Signal</a>, or tools that need approval in <a href="../pydantic-tools/">Pydantic AI</a> and <a href="../langchain-memory/">LangChain</a>.</p>
+
+<h2 id="choose-a-shape">Choose a shape</h2>
+<div class="table"><table>
+  <tr><th>Ask yourself</th><th>If yes</th></tr>
+  <tr><td>Can ordinary code do it?</td><td>Then no model at all</td></tr>
+  <tr><td>Is one model call enough?</td><td>One call, with a typed answer</td></tr>
+  <tr><td>Are the steps always the same?</td><td>A chain. Side by side, if they do not depend on each other</td></tr>
+  <tr><td>Are there clear kinds of input?</td><td>A route</td></tr>
+  <tr><td>Does the number of parts change each time?</td><td>A planner and workers</td></tr>
+  <tr><td>Can you say what “good” means?</td><td>A writer and a critic</td></tr>
+  <tr><td>Is it impossible to know the next step in advance?</td><td>An agent, with limits</td></tr>
+  <tr><td>Would a mistake hurt someone?</td><td>Add a person to any of these</td></tr>
+</table></div>
+<p>Shapes can be combined. A route can lead to a chain, and one step of the chain can be an agent. The refund example in this course is a chain with one agent, one route and one person.</p>
+
+<quick-check><p>Emails arrive in four kinds, and each kind has fixed rules. What do you build first?</p>
+<ul><li>An agent with forty tools</li><li right>A route: one small call that sorts, then four simple paths</li><li>A writer and a critic</li></ul>
+<div>You know the paths, so your code can own them. The model only has to answer one easy question.</div></quick-check>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../agent-basics/"><small>Back</small>How an agent works</a><a class="next-link on" href="../setup/"><small>Next</small>Set up your computer</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

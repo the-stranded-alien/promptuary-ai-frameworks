@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory, limits and tests · AI Frameworks</title>
+<meta name="description" content="What you need between a demo and something other people depend on.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Memory, limits and tests · Promptuary AI Frameworks">
+<meta property="og:description" content="What you need between a demo and something other people depend on.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-production/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-production/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Memory, limits and tests","description":"What you need between a demo and something other people depend on.","url":"https://ai-frameworks.promptuary.in/pydantic-production/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="pydantic-production">
+<p class="facts" data-still><span>Pydantic AI</span></p>
+<h1>Memory, limits, tests and larger systems</h1>
+<p class="lead">What you need between a demo and something other people depend on.</p>
+
+<h2 id="continue-a-conversation">Continue a conversation</h2>
+<step-diagram name="save-messages" heading="What “memory” really is"><noscript><p><b>What “memory” really is</b></p><ol><li>On Monday, a customer says: “I am Ada, and I like sea stories.”</li><li>After the run, <code>result.all_messages()</code> holds the conversation. You turn it into JSON and save it.</li><li>On Tuesday, the program is new, and the model has forgotten everything. You load the messages.</li><li>You pass them as <code>message_history=</code>. Old and new messages go to the model together.</li><li>It <b>looks</b> like memory. It is your database, sent again. That is why long conversations get expensive.</li></ol></noscript></step-diagram>
+<try-code name="pydantic_memory" heading="Save the messages, use them later"><noscript><pre>from pydantic_ai import Agent, ModelMessagesTypeAdapter
+
+from agency.practice import pretend_model
+
+agent = Agent(pretend_model("Hello Sam!", "You are Sam, and you like crime novels."))
+
+first = agent.run_sync("I am Sam and I like crime novels.")
+
+# An agent has no memory of its own. You keep the messages and pass them back in.
+saved = first.all_messages_json()
+print("Saved", len(saved), "bytes. You choose where to keep them.")
+
+history = ModelMessagesTypeAdapter.validate_json(saved)
+second = agent.run_sync("Who am I?", message_history=history)
+print(second.output)
+print("Messages so far:", len(second.all_messages()))</pre><p>Output</p><pre>Saved 1313 bytes. You choose where to keep them.
+You are Sam, and you like crime novels.
+Messages so far: 4</pre></noscript></try-code>
+<p>Long conversations cost more and can overflow the context window. Decide what to keep: the last few messages, a summary, or only the facts you need.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Messages and chat history</a>, <a href="https://pydantic.dev/docs/ai/capabilities/compaction/">Compaction</a></p>
+
+<p>To save it, use <code>result.conversation</code>. It holds the messages, the usage and any open question for a person, and turns into JSON and back. A <code>ConversationStore</code> does the saving for you, with SQLite, PostgreSQL or MongoDB.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/persistence/">What to save, and where</a>, <a href="https://pydantic.dev/docs/ai/harness/conversation-store/">Conversation stores</a></p>
+
+<h2 id="set-limits">Set limits</h2>
+<try-code name="pydantic_limits" heading="Stop a run that goes round and round"><noscript><pre>from pydantic_ai import Agent, UsageLimitExceeded, UsageLimits
+
+from agency.practice import call, pretend_model
+
+agent = Agent(pretend_model(call("search", text="Dune")))  # asks for the same search for ever
+
+
+@agent.tool_plain
+def search(text: str) -&gt; str:
+    """Search the shop."""
+    print("  searching for", text)
+    return "nothing found"
+
+
+try:
+    agent.run_sync("Find Dune", usage_limits=UsageLimits(request_limit=3, tool_calls_limit=10))
+except UsageLimitExceeded as error:
+    print("Stopped:", error)</pre><p>Output</p><pre>searching for Dune
+  searching for Dune
+  searching for Dune
+Stopped: The next request would exceed the request_limit of 3. Consider raising the limit, or see the docs on usage limits for budget-aware patterns: https://pydantic.dev/docs/ai/core-concepts/agent/#usage-limits</pre></noscript></try-code>
+<p>There is a default of 50 requests per run. Choose a lower one for most agents. You can also limit tool calls, tokens and cost. A <code>timeout</code> on the run limits the time.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Usage limits</a>, <a href="https://pydantic.dev/docs/ai/api/pydantic-ai/usage/">UsageLimits, all fields</a></p>
+
+<h2 id="test-without-a-model">Test without a model</h2>
+<p>Use two kinds of tests for two kinds of questions. <b>Does my code work?</b> Use <code>TestModel</code> or <code>FunctionModel</code>. They are fast and free, so run them on every change.</p>
+<try-code name="pydantic_testing" heading="Replace the model in a test"><noscript><pre>from pydantic import BaseModel
+from pydantic_ai import Agent, models
+from pydantic_ai.models.test import TestModel
+
+models.ALLOW_MODEL_REQUESTS = False  # no test can call a paid model by accident
+
+
+class Review(BaseModel):
+    title: str
+    stars: int
+
+
+agent = Agent("anthropic:claude-sonnet-5-6", output_type=Review, defer_model_check=True)
+
+
+@agent.tool_plain
+def find_book(title: str) -&gt; str:
+    return "Emma, by Jane Austen"
+
+
+def test_the_agent():
+    # Swap the model without touching the code that uses the agent.
+    with agent.override(model=TestModel()):
+        result = agent.run_sync("Summarise this review")
+    assert isinstance(result.output, Review)
+    print("TestModel called every tool and invented a valid review:", result.output)
+
+
+test_the_agent()</pre><p>Output</p><pre>TestModel called every tool and invented a valid review: title='a' stars=0</pre></noscript></try-code>
+<p><b>Does the agent answer well?</b> Only a real model can tell you. Collect examples with expected answers, and measure how many pass. This is called an evaluation.</p>
+<try-code name="pydantic_evaluation" heading="Three cases, one of them fails"><noscript><pre>from pydantic_ai import Agent
+from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.messages import ModelResponse, TextPart
+from pydantic_evals import Case, Dataset
+from pydantic_evals.evaluators import EqualsExpected
+
+
+def guess(messages, info):  # a very simple "model": it looks for one word
+    text = messages[-1].parts[-1].content
+    return ModelResponse(parts=[TextPart("refund" if "money" in text else "other")])
+
+
+agent = Agent(FunctionModel(guess), instructions="Answer with one word: refund or other.")
+
+
+async def classify(text: str) -&gt; str:
+    return (await agent.run(text)).output
+
+
+dataset = Dataset(
+    name="support messages",
+    cases=[
+        Case(name="clear", inputs="I want my money back", expected_output="refund"),
+        Case(name="unrelated", inputs="Do you sell maps?", expected_output="other"),
+        Case(name="polite", inputs="Could I return this book?", expected_output="refund"),
+    ],
+    evaluators=[EqualsExpected()],
+)
+
+report = dataset.evaluate_sync(classify, progress=False)
+for case in report.cases:
+    passed = all(a.value for a in case.assertions.values())
+    print("pass" if passed else "FAIL", "|", case.name, "|", case.output)</pre><p>Output</p><pre>pass | clear | refund
+pass | unrelated | other
+FAIL | polite | other</pre></noscript></try-code>
+<p>Here the “model” looks for a single word, so it misses the polite customer. With a real model, run the same cases before and after each change to a prompt or model.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/testing/">Testing</a>, <a href="https://pydantic.dev/docs/ai/evals/evals/">Pydantic Evals</a></p>
+
+<h2 id="more-than-one-agent">More than one agent</h2>
+<p>An agent can call another agent from a tool. Pass <code>usage=ctx.usage</code>, so that one limit covers both.</p>
+<try-code name="pydantic_delegation" heading="One agent asks another"><noscript><pre>from pydantic_ai import Agent, RunContext, UsageLimits
+
+from agency.practice import call, pretend_model
+
+translator = Agent(pretend_model("Votre colis arrive demain."), instructions="Translate into French.")
+
+support = Agent(
+    pretend_model(call("translate", text="Your parcel arrives tomorrow."), "Votre colis arrive demain."),
+    instructions="Answer in the customer's language.",
+)
+
+
+@support.tool
+async def translate(ctx: RunContext, text: str) -&gt; str:
+    """Translate a text into French."""
+    result = await translator.run(text, usage=ctx.usage)  # both agents count towards one total
+    return result.output
+
+
+result = support.run_sync("Où est mon colis ?", usage_limits=UsageLimits(request_limit=5))
+print(result.output)
+print("Requests, both agents together:", result.usage.requests)</pre><p>Output</p><pre>Votre colis arrive demain.
+Requests, both agents together: 3</pre></noscript></try-code>
+<p>From simple to complex: one agent, an agent that calls others as tools, your own Python that runs agents one after another, a graph, and finally an agent with a full harness. Move on only when the simpler way hurts. <code>SubAgents</code> from the harness does the second one for you: see <a href="../harness-helpers/">Plans, helpers and memory</a>.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a>, <a href="https://pydantic.dev/docs/ai/graph/graph/">Pydantic Graph</a></p>
+
+<h2 id="capabilities">Capabilities</h2>
+<p>A <b>capability</b> is a package of behaviour you add to an agent: tools, instructions, hooks and settings together. Examples are web search, thinking, and handling long histories. A second package, the <a href="../harness-intro/">harness</a>, has more than 90 of them.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Durable execution</a></p>
+
+<h2 id="survive-a-crash">Survive a crash</h2>
+<p>There are two levels. Choose by one question: is somebody there to start it again?</p>
+<div class="table"><table>
+  <tr><th>Level</th><th>What it does</th><th>Take it when</th></tr>
+  <tr><td><code>StepPersistence</code></td><td>Writes each finished step to a database. <b>You</b> start the run again, and it goes on from there</td><td>People watch: a chat, a tool for yourself</td></tr>
+  <tr><td>A durable engine</td><td>Does the same, and also restarts the work <b>by itself</b>. Temporal, DBOS, Prefect, Restate, Hatchet, AWS Lambda and more</td><td>Nobody watches: orders, payments, night jobs</td></tr>
+</table></div>
+<p>An engine is one more capability, such as <code>TemporalDurability</code>. The agent itself stays the same. <a href="../harness-build/">Build your own harness</a> shows the first level, and <a href="../project/">Build it yourself</a> the second.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/step-persistence/">Step persistence</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/backends/">Durable engines</a></p>
+
+<h2 id="see-what-happened">See what happened</h2>
+<p>Pydantic AI can send traces in the OpenTelemetry format. <code>logfire.instrument_pydantic_ai()</code> turns this on for Pydantic Logfire, and other tools that understand OpenTelemetry can be used too. Traces can contain what your customers wrote, so decide what may leave your system.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/integrations/logfire/">Logfire</a>, <a href="https://opentelemetry.io/docs/what-is-opentelemetry/">What is OpenTelemetry?</a></p>
+
+<h2 id="what-pydantic-ai-leaves-to-you">What Pydantic AI leaves to you</h2>
+<div class="table"><table>
+  <tr><th>It does</th><th>You do</th></tr>
+  <tr><td>Run the agent loop</td><td>Decide what happens after the agent</td></tr>
+  <tr><td>Check arguments and answers</td><td>Provide the database for conversations and steps</td></tr>
+  <tr><td>Send mistakes back to the model</td><td>Start again when the process dies, or add an engine that does</td></tr>
+  <tr><td>Limit usage</td><td>Make sure nothing is paid twice</td></tr>
+</table></div>
+
+<h2 id="before-production">Before production</h2>
+<ul class="ticks"><li>Every run has a usage limit and a timeout.</li><li>User and customer IDs come from <code>deps</code>, never from the model.</li><li>Tools that change something need approval, or are safe to repeat.</li><li><code>models.ALLOW_MODEL_REQUESTS = False</code> is set in your tests.</li><li>You have evaluation cases taken from real use.</li></ul>
+
+<quick-check><p>Your tests with <code>TestModel</code> all pass. What do you know?</p>
+<ul><li>The agent gives good answers</li><li right>Your tools, types and wiring work</li><li>The prompt is clear</li></ul>
+<div><code>TestModel</code> invents valid values. It says nothing about quality.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Messages and chat history</a></li><li><a href="https://pydantic.dev/docs/ai/guides/testing/">Testing</a></li><li><a href="https://pydantic.dev/docs/ai/evals/evals/">Pydantic Evals</a></li><li><a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a></li><li><a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a></li><li><a href="https://pydantic.dev/docs/ai/integrations/logfire/">Logfire</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../pydantic-output/"><small>Back</small>Typed output</a><a class="next-link on" href="../pydantic-deep/"><small>Next</small>Pydantic AI in full</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

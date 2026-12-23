@@ -1,5 +1,6 @@
 // <framework-chooser>: tick what is true, get a recommendation with reasons.
 import { esc, NAMES } from "./util.js";
+import { to } from "./kit/address.js";
 
 const QUESTIONS = [
   ["agent", "A language model has to choose tools or steps by itself"],
@@ -55,7 +56,7 @@ export function defineChooser() {
       const box = this.querySelector(".answer");
       if (!Object.keys(has).length) { box.innerHTML = "<h2>Plain Python</h2><p>If nothing here is true, you do not need any of these frameworks. That is a good result.</p>"; return; }
       const { picks, why } = recommend(has), chapter = CHAPTER[picks.join("+")];
-      box.innerHTML = `<h2>${picks.length ? picks.map((p) => NAMES[p]).join(" + ") : "Plain Python"}</h2><ul>${why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>${chapter ? `<p><a href="#${chapter}">See it in the story</a></p>` : ""}`;
+      box.innerHTML = `<h2>${picks.length ? picks.map((p) => NAMES[p]).join(" + ") : "Plain Python"}</h2><ul>${why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>${chapter ? `<p><a href="${to(chapter)}">See it in the story</a></p>` : ""}`;
     }
   });
 }

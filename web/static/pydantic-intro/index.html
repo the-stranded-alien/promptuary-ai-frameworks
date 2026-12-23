@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is Pydantic AI? · AI Frameworks</title>
+<meta name="description" content="A Python library for building agents: from one checked answer to an assistant with files, helpers and memory. This page explains the idea before the details…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="What is Pydantic AI? · Promptuary AI Frameworks">
+<meta property="og:description" content="A Python library for building agents: from one checked answer to an assistant with files, helpers and memory. This page explains the idea before the details…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-intro/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-intro/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"What is Pydantic AI?","description":"A Python library for building agents: from one checked answer to an assistant with files, helpers and memory. This page explains the idea before the details. You need to know what a Python function is, and nothing about AI.","url":"https://ai-frameworks.promptuary.in/pydantic-intro/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="pydantic-intro">
+<p class="facts" data-still><span>Pydantic AI</span></p>
+<h1>What is Pydantic AI?</h1>
+<p class="lead">A Python library for building agents: from one checked answer to an assistant with files, helpers and memory. This page explains the idea before the details. You need to know what a Python function is, and nothing about AI.</p>
+
+<h2 id="the-problem-it-solves">The problem it solves</h2>
+<p>Suppose a customer writes: “Please refund order B99, it cost 900 euros.” Your program needs two things from this sentence: the order number, as text, and the amount, as a number. You ask a language model, and it answers:</p>
+<pre data-text>Sure! The order is B99 and the amount is nine hundred euros. Let me know if you need anything else!</pre>
+<p>That is friendly, and useless for a program. You cannot compare “nine hundred euros” with 100. You could ask for a special format, but sometimes the model will forget it. Then your program crashes, or worse, does something wrong without noticing.</p>
+
+<h2 id="the-idea">The idea</h2>
+<p>You describe the answer you want as a Python class:</p>
+<pre data-py>
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
+class Refund(BaseModel):
+    order: str
+    euros: float
+
+agent = Agent("anthropic:claude-sonnet-5-6", output_type=Refund)
+result = agent.run_sync("Please refund order B99, it cost 900 euros.")
+
+result.output.order   # "B99"
+result.output.euros   # 900.0, a real number
+</pre>
+<p>Line by line:</p>
+<ol class="flow">
+  <li><b><code>class Refund(BaseModel)</code></b> is the form: two fields, each with a type. <code>BaseModel</code> comes from Pydantic, the library that checks data.</li>
+  <li><b><code>Agent(...)</code></b> joins a model with a form. Nothing is sent yet.</li>
+  <li><b><code>run_sync(...)</code></b> sends the text to the model and waits. If the answer does not fit the form, Pydantic AI tells the model what is wrong and asks again.</li>
+  <li><b><code>result.output</code></b> is a <code>Refund</code> object. If the model never manages it, you get an exception, not half an answer.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/overview/">Pydantic AI overview</a>, <a href="https://pydantic.dev/docs/validation/latest/get-started/">what Pydantic itself does</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/output/">output</a></p>
+
+<step-diagram name="form-check" heading="Nine hundred is not a number"><noscript><p><b>Nine hundred is not a number</b></p><ol><li>“Please refund order B99, it cost 900 euros.” The model gets the message and an empty form.</li><li>It fills in the form, but writes words where a number belongs.</li><li>Pydantic AI compares the form with your class. This is not a number, so it does <b>not</b> reach your code.</li><li>The mistake goes back to the model, in words: “euros must be a valid number”.</li><li>The model tries again.</li><li>Your code gets a <code>Refund</code> object. It never saw the first attempt.</li></ol></noscript></step-diagram>
+
+<h2 id="the-words-you-will-meet">The words you will meet</h2>
+<div class="table"><table>
+  <tr><th>Word</th><th>In plain words</th><th>Official page</th></tr>
+  <tr><td><b>Agent</b></td><td>The description of your assistant: which model, which instructions, which tools, which form</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></td></tr>
+  <tr><td><b>Instructions</b></td><td>What you tell the assistant before the customer speaks: “You work for a bookshop. Be brief.”</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></td></tr>
+  <tr><td><b>Tool</b></td><td>A function of yours that the model may ask for</td><td><a href="https://pydantic.dev/docs/ai/tools-toolsets/tools/">Tools</a></td></tr>
+  <tr><td><b>Dependencies</b>, <code>deps</code></td><td>Things your tools need and the model must not see, such as the database or the customer’s ID</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/">Dependencies</a></td></tr>
+  <tr><td><b>Output type</b></td><td>The form</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a></td></tr>
+  <tr><td><b>Run</b></td><td>One complete job: question in, form out. It may contain several calls to the model</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Agents</a></td></tr>
+  <tr><td><b><code>ModelRetry</code></b></td><td>“That was wrong because of this. Try again”</td><td><a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></td></tr>
+</table></div>
+
+<h2 id="what-it-takes-care-of-and-what-it-does-not">What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>Pydantic AI does</th><th>You, or another framework, do</th></tr>
+  <tr><td>Talks to many model providers in the same way</td><td>Pay the provider</td></tr>
+  <tr><td>Runs the loop: model, tool, model, answer</td><td>Write the tools</td></tr>
+  <tr><td>Checks what the model sends to your tools and what it answers</td><td>Decide what the answer means: refund, or ask a manager?</td></tr>
+  <tr><td>Stops a run that uses too much</td><td>Choose the limit</td></tr>
+  <tr><td>Turns a conversation into JSON and back, and has stores for it</td><td>Provide the database</td></tr>
+  <tr><td>Saves finished steps, if you add <code>StepPersistence</code></td><td>Start the program again, or add a durable engine that does</td></tr>
+  <tr><td>Lets you test without a model</td><td>Collect real examples, and measure the answers</td></tr>
+</table></div>
+
+<h2 id="much-more-than-checked-answers">Much more than checked answers</h2>
+<p>Pydantic AI is a family of packages today. You can build a whole product with it, without a second agent framework.</p>
+<div class="table"><table>
+  <tr><th>Part</th><th>What it adds</th><th>Read more</th></tr>
+  <tr><td><b>Pydantic AI</b></td><td>The agent, tools, checked answers, memory, MCP, web search, voice, web chat</td><td>The next lessons</td></tr>
+  <tr><td><b>Harness</b></td><td>Files, commands, sandboxes, plans, helpers, skills, memory, guardrails, budgets</td><td><a href="../harness-intro/">What is a harness?</a></td></tr>
+  <tr><td><b>Durable engines</b></td><td>Work that goes on after a crash, with Temporal, DBOS, Prefect, Restate and others</td><td><a href="../pydantic-temporal/">With Temporal</a></td></tr>
+  <tr><td><b>Pydantic Graph</b></td><td>Steps, branches and parallel work, checked by types</td><td><a href="https://pydantic.dev/docs/ai/graph/graph/">Official docs</a></td></tr>
+  <tr><td><b>Pydantic Evals</b></td><td>Measures how good the answers are</td><td><a href="../pydantic-production/">Memory, limits and tests</a></td></tr>
+</table></div>
+<p>Every feature, one after the other, is in <a href="../pydantic-deep/">Pydantic AI in full</a>.</p>
+
+<h2 id="when-to-choose-it">When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> for most agents in Python, from a single checked answer to a coding agent. It is at its best when other code uses the answer: a database, an API, an <code>if</code>.</li>
+  <li><b>Think again</b> if you need a ready-made connection or rule that only LangChain has, or if your product is written in TypeScript.</li>
+  <li><b>You may need nothing</b> if one simple question to a model is enough. The provider’s own library can do that.</li>
+</ul>
+
+<h2 id="the-way-through-this-guide">The way through this guide</h2>
+<ol>
+  <li><a href="../pydantic-agents/">Agents, models and instructions</a>: create one, run it, choose a model.</li>
+  <li><a href="../pydantic-tools/">Tools and dependencies</a>: let it use your functions, safely.</li>
+  <li><a href="../pydantic-output/">Typed output</a>: the form, and what happens when it is wrong.</li>
+  <li><a href="../pydantic-production/">Memory, limits and tests</a>: make it ready for other people.</li>
+  <li><a href="../pydantic-deep/">Pydantic AI in full</a>: every feature, to look things up.</li>
+  <li><a href="../harness-intro/">Build a harness</a>: files, helpers, memory and rules, in five lessons.</li>
+</ol>
+
+<quick-check><p>The model answers “nine hundred euros”, and your form has <code>euros: float</code>. What happens?</p>
+<ul><li>Your code gets the text “nine hundred euros”</li><li right>Pydantic AI sends the mistake back, and the model tries again</li><li>The amount becomes 0</li></ul>
+<div>Your code never sees the wrong answer. If the model still fails after the allowed number of tries, you get an exception.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/overview/">Documentation home</a></li><li><a href="https://pydantic.dev/docs/ai/overview/install/">Installation</a></li><li><a href="https://pydantic.dev/docs/ai/examples/setup/">Examples</a></li><li><a href="https://pydantic.dev/docs/ai/api/pydantic-ai/agent/">API reference</a></li><li><a href="https://github.com/pydantic/pydantic-ai">GitHub</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../glossary/"><small>Back</small>All the words</a><a class="next-link on" href="../pydantic-agents/"><small>Next</small>Agents, models and instructions</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

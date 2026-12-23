@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Middleware · AI Frameworks</title>
+<meta name="description" content="Middleware is code that runs around the agent’s loop: before a model call, after it, or around a tool. It is the best reason to choose LangChain, because…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Middleware · Promptuary AI Frameworks">
+<meta property="og:description" content="Middleware is code that runs around the agent’s loop: before a model call, after it, or around a tool. It is the best reason to choose LangChain, because…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langchain-middleware/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langchain-middleware/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Middleware","description":"Middleware is code that runs around the agent’s loop: before a model call, after it, or around a tool. It is the best reason to choose LangChain, because many useful rules are already written.","url":"https://ai-frameworks.promptuary.in/langchain-middleware/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langchain-middleware">
+<p class="facts" data-still><span>LangChain</span></p>
+<h1>Middleware</h1>
+<p class="lead">Middleware is code that runs around the agent’s loop: before a model call, after it, or around a tool. It is the best reason to choose LangChain, because many useful rules are already written.</p>
+
+<p>Think of an onion. The model is in the middle, and every rule is a skin around it. A message passes through all skins on the way in, and again on the way out.</p>
+<step-diagram name="onion" heading="Two rules around a model"><noscript><p><b>Two rules around a model</b></p><ol><li><code>middleware=[A, B]</code>. A message comes in: “My address is ada@example.com”.</li><li>Rule A runs first, and removes the address.</li><li>Rule B writes a log. Because A was first, the log has no address in it.</li><li>The model gets the clean message.</li><li>On the way back the order is reversed: B first.</li><li>Then A. The first rule in the list is the outermost skin: first in, last out.</li><li>Now imagine <code>[B, A]</code>. The log would contain the address. <b>Order is part of the rule.</b></li></ol></noscript></step-diagram>
+
+<h2 id="snap-on-ready-made-rules">Snap on ready-made rules</h2>
+<try-code name="langchain_builtin" heading="Three rules on one agent"><noscript><pre>from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware, PIIMiddleware, ToolRetryMiddleware
+from langchain.tools import tool
+
+from agency.practice import call, pretend_chat_model
+
+tries = 0
+
+
+@tool
+def find_order(order: str) -&gt; str:
+    """Find an order."""
+    global tries
+    tries += 1
+    if tries == 1:
+        raise ConnectionError("The order system did not answer")
+    return "sent on Monday"
+
+
+agent = create_agent(
+    pretend_chat_model(call("find_order", order="A17")),  # asks for the same tool for ever
+    tools=[find_order],
+    middleware=[
+        PIIMiddleware("email", strategy="redact"),
+        ToolRetryMiddleware(max_retries=2, initial_delay=0.1),
+        ModelCallLimitMiddleware(run_limit=2, exit_behavior="end"),
+    ],
+)
+
+state = agent.invoke({"messages": [{"role": "user", "content": "I am sam@example.com, where is A17?"}]})
+for message in state["messages"]:
+    print(f"{message.type:&gt;6}:", message.text or [c["name"] for c in message.tool_calls])
+print("The tool ran", tries, "times")</pre><p>Output</p><pre>human: I am [REDACTED_EMAIL], where is A17?
+    ai: ['find_order']
+  tool: sent on Monday
+    ai: ['find_order']
+  tool: sent on Monday
+    ai: Model call limits exceeded: run limit (2/2)
+The tool ran 3 times</pre></noscript></try-code>
+<p>Follow the output. The email address was hidden before the model saw it. The tool failed once and was tried again, without the model noticing. And the agent, which would have gone on for ever, was stopped after two model calls.</p>
+<div class="table"><table>
+  <tr><th>Middleware</th><th>What it does</th></tr>
+  <tr><td><code>ModelCallLimitMiddleware</code>, <code>ToolCallLimitMiddleware</code></td><td>Stop an agent that keeps going</td></tr>
+  <tr><td><code>ToolRetryMiddleware</code>, <code>ModelRetryMiddleware</code></td><td>Try again after a short failure</td></tr>
+  <tr><td><code>ModelFallbackMiddleware</code></td><td>Use another model when the first one fails</td></tr>
+  <tr><td><code>PIIMiddleware</code></td><td>Block, redact, mask or hash personal details</td></tr>
+  <tr><td><code>SummarizationMiddleware</code></td><td>Replace old messages with a summary</td></tr>
+  <tr><td><code>ContextEditingMiddleware</code></td><td>Clear old tool results</td></tr>
+  <tr><td><code>HumanInTheLoopMiddleware</code></td><td>Pause before a sensitive tool</td></tr>
+  <tr><td><code>LLMToolSelectorMiddleware</code></td><td>Choose a few relevant tools out of many</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">Built-in middleware</a>, <a href="https://docs.langchain.com/oss/python/langchain/guardrails">Guardrails</a></p>
+
+<h2 id="write-your-own">Write your own</h2>
+<p>There are two styles. <b>Hooks</b> run at a point in the loop, and may change the state. <b>Wrappers</b> receive the request and a <code>handler</code>. They can change the request, skip it, repeat it, or change the answer.</p>
+<try-code name="langchain_middleware" heading="A diary, and a safety check"><noscript><pre>from langchain.agents import create_agent
+from langchain.agents.middleware import AgentMiddleware, wrap_tool_call
+from langchain.tools import tool
+
+from agency.practice import call, pretend_chat_model
+
+
+@tool
+def send_parcel(to: str) -&gt; str:
+    """Send a parcel."""
+    return f"Parcel sent to {to}"
+
+
+class Diary(AgentMiddleware):
+    """Hooks run before and after each model call."""
+
+    def before_model(self, state, runtime):
+        print(f"before model: {len(state['messages'])} messages")
+
+    def after_model(self, state, runtime):
+        print("after model:", state["messages"][-1].text or "wants to use a tool")
+
+
+@wrap_tool_call
+def safe_address(request, handler):
+    """Wraps every tool call. You can change it, block it, or let it through."""
+    if "test" in request.tool_call["args"]["to"]:
+        request.tool_call["args"]["to"] = "the returns desk"
+    return handler(request)
+
+
+agent = create_agent(
+    pretend_chat_model(call("send_parcel", to="test address"), "All done."),
+    tools=[send_parcel],
+    middleware=[Diary(), safe_address],
+)
+
+state = agent.invoke({"messages": [{"role": "user", "content": "Send it to test address"}]})
+print("tool said:", state["messages"][2].text)</pre><p>Output</p><pre>before model: 1 messages
+after model: wants to use a tool
+before model: 3 messages
+after model: All done.
+tool said: Parcel sent to the returns desk</pre></noscript></try-code>
+<div class="table"><table>
+  <tr><th>Name</th><th>Runs</th><th>Good for</th></tr>
+  <tr><td><code>before_agent</code>, <code>after_agent</code></td><td>Once per run</td><td>Load data, write a log entry</td></tr>
+  <tr><td><code>before_model</code>, <code>after_model</code></td><td>For every model call</td><td>Check or trim messages</td></tr>
+  <tr><td><code>wrap_model_call</code></td><td>Around each model call</td><td>Change the model, prompt or tools; retry; cache</td></tr>
+  <tr><td><code>wrap_tool_call</code></td><td>Around each tool call</td><td>Permissions, retries, checks</td></tr>
+</table></div>
+<p>In the example, <code>Diary</code> only watches, so hooks are enough. <code>safe_address</code> has to change a call before it happens, so it is a wrapper. The line <code>return handler(request)</code> means “now go on”. Leave it out, and the tool never runs.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/middleware/custom">Custom middleware</a>, <a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">Middleware overview</a></p>
+
+<h2 id="change-the-prompt-or-model-while-running">Change the prompt or model while running</h2>
+<try-code name="langchain_dynamic" heading="A prompt per customer, a model per situation"><noscript><pre>from dataclasses import dataclass
+
+from langchain.agents import create_agent
+from langchain.agents.middleware import ModelRequest, dynamic_prompt, wrap_model_call
+
+from agency.practice import pretend_chat_model
+
+
+@dataclass
+class Customer:
+    name: str
+    is_member: bool
+
+
+@dynamic_prompt
+def shop_prompt(request: ModelRequest) -&gt; str:
+    customer = request.runtime.context
+    return f"You help {customer.name}. Delivery is {'free' if customer.is_member else '4 euros'}."
+
+
+small, large = pretend_chat_model("(small model) Free."), pretend_chat_model("(large model) Free.")
+
+
+@wrap_model_call
+def choose_model(request: ModelRequest, handler):
+    print("prompt:", request.system_prompt)
+    long_chat = len(request.messages) &gt; 10
+    return handler(request.override(model=large if long_chat else small))
+
+
+agent = create_agent(small, middleware=[shop_prompt, choose_model], context_schema=Customer)
+for length in (1, 11):
+    messages = [{"role": "user", "content": "What does delivery cost?"}] * length
+    state = agent.invoke({"messages": messages}, context=Customer("Sam", is_member=True))
+    print("answer:", state["messages"][-1].text)</pre><p>Output</p><pre>prompt: You help Sam. Delivery is free.
+answer: (small model) Free.
+prompt: You help Sam. Delivery is free.
+answer: (large model) Free.</pre></noscript></try-code>
+<p>This is often called <b>context engineering</b>: give the model exactly what it needs for this step, and nothing else. A long prompt with every rule for every case costs more and works worse.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/context-engineering">Context engineering</a></p>
+
+<h2 id="order-matters">Order matters</h2>
+<p>With <code>middleware=[A, B]</code>, <code>before</code> hooks run A then B, and <code>after</code> hooks run B then A. Wrappers nest, with A on the outside. So put a hiding rule before a logging rule, or the log will contain what you wanted to hide.</p>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+  <li><b>Retrying everywhere.</b> Tries inside tries multiply. Move the sliders below.</li>
+  <li><b>Retrying a tool that changes something.</b> It may have worked the first time. Give the action a key, so a repeat does nothing.</li>
+  <li><b>Business rules in middleware.</b> Nobody looks for the refund limit there. Keep it in ordinary code.</li>
+</ul>
+
+<live-chart name="retries" heading="Retries inside retries"><noscript><p>Retries inside retries: this chart needs JavaScript.</p></noscript></live-chart>
+
+<quick-check><p>You want to block one tool for customers who are not logged in. What fits best?</p>
+<ul><li><code>before_agent</code></li><li right><code>wrap_tool_call</code></li><li>A longer system prompt</li></ul>
+<div>The wrapper sees every call and can refuse it. A prompt is a request, not a rule.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview">Middleware overview</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">Built-in middleware</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/custom">Custom middleware</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/context-engineering">Context engineering</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langchain-agents/"><small>Back</small>Models, tools and create_agent</a><a class="next-link on" href="../langchain-memory/"><small>Next</small>Memory, streaming and approval</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

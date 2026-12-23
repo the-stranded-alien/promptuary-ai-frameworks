@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page not found · AI Frameworks</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',d=document.documentElement.classList;if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');if(t==='sepia')d.add('theme-sepia')}catch(e){}</script>
+<link rel="stylesheet" href="/promptuary.css">
+<link rel="stylesheet" href="/kit/kit.css">
+<link rel="stylesheet" href="/kit/calm.css">
+</head>
+<body>
+<main class="lost">
+  <a class="lockup" href="/"><img src="/favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  <h1>This page isn’t here</h1>
+  <p class="lead">The address may have a typing mistake, or the lesson has a new name.</p>
+  <div id="near" role="status"></div>
+  <p class="actions"><a class="button main" href="/">Go to the start</a></p>
+</main>
+<script type="module">
+import { PAGES } from "/course.js";
+import { near } from "/kit/text.js";
+const found = near(decodeURIComponent(location.pathname), PAGES);
+if (found.length) document.getElementById("near").innerHTML = "<p>Did you mean one of these?</p><ul>" + found.map((p) => '<li><a href="/' + (p.id === "welcome" ? "" : p.id + "/") + '">' + p.name + "</a></li>").join("") + "</ul>";
+</script>
+</body>
+</html>

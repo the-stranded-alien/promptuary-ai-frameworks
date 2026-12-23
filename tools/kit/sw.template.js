@@ -14,9 +14,9 @@ addEventListener("activate", (e) => e.waitUntil((async () => {
 // The network first, so a new version shows at once. The copy is for when there is no network.
 addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/api/")) return;
   e.respondWith(fetch(e.request).then((response) => {
     if (response.ok) { const copy = response.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
     return response;
-  }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === "navigate" ? caches.match("./") : Response.error())));
+  }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === "navigate" ? caches.match(url.pathname === new URL("./", location.href).pathname ? "./" : new URL("library/", location.href)) : Response.error())));
 });

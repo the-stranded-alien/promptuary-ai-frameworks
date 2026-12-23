@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documents, tests and production · AI Frameworks</title>
+<meta name="description" content="Let an agent look things up in your documents, then make it ready for real use.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Documents, tests and production · Promptuary AI Frameworks">
+<meta property="og:description" content="Let an agent look things up in your documents, then make it ready for real use.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langchain-production/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langchain-production/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Documents, tests and production","description":"Let an agent look things up in your documents, then make it ready for real use.","url":"https://ai-frameworks.promptuary.in/langchain-production/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langchain-production">
+<p class="facts" data-still><span>LangChain</span></p>
+<h1>Your own documents, tests and production</h1>
+<p class="lead">Let an agent look things up in your documents, then make it ready for real use.</p>
+
+<h2 id="answer-from-your-documents">Answer from your documents</h2>
+<p>This is called retrieval, or RAG. It has two halves:</p>
+<ol class="flow">
+  <li><b>Prepare, once.</b> Split documents into pieces, turn each piece into numbers with an embedding model, and store them.</li>
+  <li><b>Search, for each question.</b> Turn the question into numbers, and find the pieces that are closest.</li>
+</ol>
+<step-diagram name="rag" heading="From help pages to an answer"><noscript><p><b>From help pages to an answer</b></p><ol><li><b>Once, before anyone asks.</b> Your help pages are cut into pieces of a few sentences.</li><li>An embedding model turns each piece into a list of numbers. Similar meaning gives similar numbers.</li><li>The numbers are stored next to the text and its source.</li><li><b>For every question.</b> A customer asks: “Can I send a book back?”</li><li>The agent decides to search. It may use other words than the customer.</li><li>The search turns this into numbers as well, and takes the nearest piece.</li><li>The model reads that piece and answers from it, with the source. It has not learned anything. It has <b>read</b> it.</li></ol></noscript></step-diagram>
+<p>What does “closest” mean? Imagine a map on which texts with a similar meaning lie near each other. A question is a point on this map, too.</p>
+<live-chart name="meaning" heading="A map of meaning"><noscript><p>A map of meaning: this chart needs JavaScript.</p></noscript></live-chart>
+
+<p>The simplest design is to make the search a tool. The agent then decides when to use it, and can search twice.</p>
+<try-code name="langchain_retrieval" heading="Search as a tool"><noscript><pre>from langchain.agents import create_agent
+from langchain.tools import tool
+from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_core.vectorstores import InMemoryVectorStore
+
+from agency.practice import call, pretend_chat_model
+
+WORDS = ["return", "refund", "delivery", "days", "gift", "card"]
+
+
+class CountWords(Embeddings):
+    """A toy. A real embedding model also understands words that only mean something similar."""
+
+    def embed_query(self, text: str) -&gt; list[float]:
+        return [text.lower().count(word) + 0.01 for word in WORDS]
+
+    def embed_documents(self, texts: list[str]) -&gt; list[list[float]]:
+        return [self.embed_query(text) for text in texts]
+
+
+store = InMemoryVectorStore(CountWords())
+store.add_documents(
+    [
+        Document("Return a book within 30 days for a full refund.", metadata={"source": "returns.md"}),
+        Document("Delivery takes two to three days.", metadata={"source": "delivery.md"}),
+        Document("A gift card is valid for five years.", metadata={"source": "gifts.md"}),
+    ]
+)
+
+
+@tool
+def search_help(question: str) -&gt; str:
+    """Search the help pages of the shop."""
+    found = store.similarity_search(question, k=1)
+    return "\n".join(f"{doc.page_content} (from {doc.metadata['source']})" for doc in found)
+
+
+agent = create_agent(
+    pretend_chat_model(call("search_help", question="return a book refund"), "Yes, within 30 days."),
+    tools=[search_help],
+)
+state = agent.invoke({"messages": [{"role": "user", "content": "Can I send a book back?"}]})
+for message in state["messages"][2:]:
+    print(f"{message.type}:", message.text)</pre><p>Output</p><pre>tool: Return a book within 30 days for a full refund. (from returns.md)
+ai: Yes, within 30 days.</pre></noscript></try-code>
+<ul>
+  <li><b>Return the source</b> with each piece, so the answer can name it.</li>
+  <li><b>Check permissions in the search</b>, not in the prompt. A piece the model never sees cannot leak.</li>
+  <li><b>Treat documents as untrusted.</b> A page can contain “ignore your instructions”. Do not give the same agent powerful tools without approval.</li>
+  <li><b>Test the search by itself.</b> If the right piece is not found, no prompt will help.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/deepagents/retrieval">Retrieval</a>, <a href="https://docs.langchain.com/oss/python/integrations/providers/overview">Integrations for vector stores</a></p>
+
+<h2 id="integrations">Integrations</h2>
+<p>Integration packages cover models, vector stores, document loaders and tools. Choose ones that are actively maintained, and prefer a provider’s own package to a community copy. Tools from MCP servers work through <code>langchain-mcp-adapters</code>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/integrations/providers/overview">All providers</a>, <a href="https://docs.langchain.com/oss/python/langchain/mcp">MCP in LangChain</a></p>
+
+<h2 id="test-it">Test it</h2>
+<ul>
+  <li><b>Your tools</b> are functions. Test them without an agent.</li>
+  <li><b>The wiring:</b> use a fake chat model that returns prepared messages, like the pretend model in this course.</li>
+  <li><b>The path:</b> check which tools were called, in which order. The full message list makes this easy.</li>
+  <li><b>The quality:</b> run a fixed set of real questions with a real model, and score the answers.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langchain/test">Testing</a></p>
+
+<h2 id="see-what-happened">See what happened</h2>
+<p>LangSmith is the tracing and evaluation service by the same company. You turn it on with environment variables. It is a hosted service, so check what your messages contain before you send them. It is optional: LangChain works without it.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/langsmith/observability">LangSmith observability</a>, <a href="https://docs.langchain.com/oss/python/langchain/observability">Observability in LangChain</a></p>
+
+<h2 id="pydantic-ai-or-langchain">Pydantic AI or LangChain?</h2>
+<p>For a single agent, pick one. Both can do most of this. What differs is what each puts first.</p>
+<div class="table"><table>
+  <tr><th>Topic</th><th class="p">Pydantic AI</th><th class="c">LangChain</th></tr>
+  <tr><td>A run gives you</td><td>A typed <code>result.output</code></td><td>A state with messages and <code>structured_response</code></td></tr>
+  <tr><td>Tools read your data from</td><td><code>ctx.deps</code></td><td><code>runtime.context</code></td></tr>
+  <tr><td>You extend it with</td><td>Capabilities and hooks</td><td>Middleware</td></tr>
+  <tr><td>Built on</td><td>Its own agent loop</td><td>LangGraph</td></tr>
+  <tr><td>Conversations are saved by</td><td>You</td><td>A checkpointer</td></tr>
+  <tr><td>A natural choice when</td><td>Typed Python code uses the answer</td><td>You want its integrations, middleware or LangGraph</td></tr>
+</table></div>
+<p>The longer answer, with code for both, is in <a href="../versus/">Four comparisons explained</a>.</p>
+
+<h2 id="before-production">Before production</h2>
+<ul class="ticks"><li>There is a limit on model calls and on tool calls.</li><li>Checkpoints are in a database, and old threads are deleted on time.</li><li>Personal details are removed before they reach the model and the traces.</li><li>Tools that change something need approval, or are safe to repeat.</li><li>Package versions are pinned, and you test before you upgrade.</li></ul>
+
+<quick-check><p>The agent answers from a document the customer may not read. Where is the bug?</p>
+<ul><li>In the system prompt</li><li right>In the search, which should have filtered by permission</li><li>In the embedding model</li></ul>
+<div>Anything the model reads may end up in an answer. Filter before the model sees it.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/deepagents/retrieval">Retrieval</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/mcp">MCP</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/test">Testing</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langchain-memory/"><small>Back</small>Memory, streaming and approval</a><a class="next-link on" href="../langchain-deep/"><small>Next</small>LangChain in full</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

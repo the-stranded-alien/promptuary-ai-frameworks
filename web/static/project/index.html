@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build it yourself · AI Frameworks</title>
+<meta name="description" content="You have read about all the parts. Now put two frameworks together and build something complete: it reads a message, checks it, waits for a manager, pays…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Build it yourself · Promptuary AI Frameworks">
+<meta property="og:description" content="You have read about all the parts. Now put two frameworks together and build something complete: it reads a message, checks it, waits for a manager, pays…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/project/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/project/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Build it yourself","description":"You have read about all the parts. Now put two frameworks together and build something complete: it reads a message, checks it, waits for a manager, pays once, and survives a restart. About a hundred lines, in five steps.","url":"https://ai-frameworks.promptuary.in/project/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="project">
+<p class="facts" data-still><span>Compare and choose</span></p>
+<h1>Build it yourself: a refund desk</h1>
+<p class="lead">You have read about all the parts. Now put two frameworks together and build something complete: it reads a message, checks it, waits for a manager, pays once, and survives a restart. About a hundred lines, in five steps.</p>
+<p>You need to have read <a href="../pydantic-output/">Typed output</a> and <a href="../temporal-basics/">Workflows, Activities, Workers</a>. To follow on your computer, <a href="../setup/">set it up</a> first.</p>
+
+<h2 id="step-1-write-down-what-it-must-do">Step 1: write down what it must do</h2>
+<p>Do this before any code. Each sentence will become one part of the program.</p>
+<div class="table"><table>
+  <tr><th>It must…</th><th>So we need…</th><th>Owner</th></tr>
+  <tr><td>understand a message in any words</td><td>a model, and a form for the answer</td><td class="p">Pydantic AI</td></tr>
+  <tr><td>never show another customer’s order</td><td>the customer’s ID from the login, not from the model</td><td class="p">Pydantic AI: <code>deps</code></td></tr>
+  <tr><td>refund up to 100 euros alone</td><td>an <code>if</code></td><td>Your code</td></tr>
+  <tr><td>ask a manager about more, for days if needed</td><td>something that can wait</td><td class="t">Temporal: a Signal</td></tr>
+  <tr><td>continue after a restart</td><td>a diary</td><td class="t">Temporal: replay</td></tr>
+  <tr><td>never pay twice</td><td>a key</td><td>Your code</td></tr>
+</table></div>
+<p>There is no LangGraph in this table. The process is nearly a straight line, so it does not need a drawing. Leaving a framework out is a decision too.</p>
+
+<h2 id="step-2-the-agent-alone">Step 2: the agent alone</h2>
+<p>Start with the smallest part that can be tested. No server, no waiting.</p>
+<try-code name="project_agent" heading="Read the message, find the order"><noscript><pre>from dataclasses import dataclass
+
+from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry, RunContext, UsageLimits
+
+from agency.practice import call, pretend_model
+
+
+class Request(BaseModel):  # the form
+    order: str = Field(description="Looks like B99")
+    reason: str
+
+
+@dataclass
+class Shop:  # what the tools need, and the model must not choose
+    customer: str
+    orders: dict[str, tuple[str, int]]  # order: (customer, euros)
+
+
+reader = Agent(
+    pretend_model(
+        call("find_order", order="B9"),  # a typing mistake
+        call("find_order", order="B99"),
+        call("answer", order="B99", reason="arrived broken"),
+    ),
+    deps_type=Shop,
+    output_type=Request,
+    instructions="Find the order the customer means. Never promise a refund.",
+)
+
+
+@reader.tool
+def find_order(ctx: RunContext[Shop], order: str) -&gt; str:
+    """Look up one order of this customer."""
+    owner, euros = ctx.deps.orders.get(order, (None, 0))
+    if owner != ctx.deps.customer:
+        raise ModelRetry(f"This customer has no order {order}. Read the message again.")
+    return f"{order} cost {euros} euros"
+
+
+def needs_manager(euros: int) -&gt; bool:  # the policy: plain code, easy to test
+    return euros &gt; 100
+
+
+shop = Shop("ada", {"B99": ("ada", 900), "A17": ("ben", 20)})
+result = reader.run_sync(
+    "Hi! My order B99 arrived broken.", deps=shop, usage_limits=UsageLimits(request_limit=6)
+)
+request = result.output
+euros = shop.orders[request.order][1]  # the amount comes from your data, not from the model
+
+print(repr(request))
+print("Model requests:", result.usage.requests)
+print("Needs a manager:", needs_manager(euros))</pre><p>Output</p><pre>Request(order='B99', reason='arrived broken')
+Model requests: 3
+Needs a manager: True</pre></noscript></try-code>
+<p>What to notice:</p>
+<ul>
+  <li><b>The model made a mistake.</b> It asked for order B9. The tool answered with <a href="https://pydantic.dev/docs/ai/core-concepts/retries/"><code>ModelRetry</code></a>, and the model tried again. That is why there were three requests.</li>
+  <li><b>The tool checks the owner.</b> The customer comes from <a href="https://pydantic.dev/docs/ai/core-concepts/dependencies/"><code>ctx.deps</code></a>, so no message can open somebody else’s order.</li>
+  <li><b>The form has no amount.</b> The model could get it wrong. We take the amount from our own data.</li>
+  <li><b>The policy is a function.</b> <code>needs_manager</code> is two lines, and you can test it without a model.</li>
+  <li><b>There is a limit</b> of six requests, whatever happens. See <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">usage limits</a>.</li>
+</ul>
+
+<h2 id="step-3-put-it-into-a-workflow">Step 3: put it into a Workflow</h2>
+<p>Now everything around it. Read the <code>run</code> method first. It is the table from step 1, in Python.</p>
+<try-code name="project_refund" heading="The complete refund desk"><noscript><pre>import asyncio
+import uuid
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+with workflow.unsafe.imports_passed_through():
+    from pydantic import BaseModel
+    from pydantic_ai import Agent
+    from pydantic_ai_harness.temporal import PydanticAIPlugin, PydanticAIWorkflow, TemporalDurability
+
+    from agency.practice import call, pretend_model
+
+ORDERS = {"A17": 20, "B99": 900}  # your database
+PAID: dict[str, int] = {}  # the payment service remembers every key
+
+
+class Request(BaseModel):
+    order: str
+    reason: str
+
+
+reader = Agent(
+    pretend_model(call("find_order", order="B99"), call("answer", order="B99", reason="broken")),
+    name="refund_reader",  # part of the Activity names, so keep it
+    output_type=Request,
+    capabilities=[TemporalDurability()],  # each model request and tool call is written down
+)
+
+
+@reader.tool_plain
+async def find_order(order: str) -&gt; int:
+    """Find what an order cost."""
+    print("  looking up", order)
+    return ORDERS[order]
+
+
+@activity.defn
+async def get_total(order: str) -&gt; int:
+    return ORDERS[order]
+
+
+@activity.defn
+async def pay_back(order: str, euros: int) -&gt; str:
+    key = f"refund-{order}"  # the same on every attempt
+    if key not in PAID:
+        PAID[key] = euros
+        print(f"  paying {euros} euros")
+    return f"{euros} euros paid back for {order}"
+
+
+STEP = {"start_to_close_timeout": timedelta(seconds=10)}
+
+
+@workflow.defn
+class RefundDesk(PydanticAIWorkflow):
+    __pydantic_ai_agents__ = [reader]
+
+    def __init__(self) -&gt; None:
+        self.answer: bool | None = None
+        self.step = "reading"
+
+    @workflow.signal
+    def decide(self, approved: bool) -&gt; None:
+        self.answer = approved
+
+    @workflow.query
+    def status(self) -&gt; str:
+        return self.step
+
+    @workflow.run
+    async def run(self, message: str) -&gt; str:
+        request = (await reader.run(message)).output
+        euros = await workflow.execute_activity(get_total, request.order, **STEP)
+        if euros &gt; 100:
+            self.step = "waiting for a manager"
+            await workflow.wait_condition(lambda: self.answer is not None)
+            if not self.answer:
+                return f"{request.order}: the manager said no"
+        return await workflow.execute_activity(pay_back, args=[request.order, euros], **STEP)
+
+
+async def main():
+    client = await Client.connect("localhost:7233", plugins=[PydanticAIPlugin()])
+    queue = f"refund-desk-{uuid.uuid4().hex[:6]}"
+
+    def worker():
+        return Worker(client, task_queue=queue, workflows=[RefundDesk], activities=[get_total, pay_back])
+
+    print("Worker 1 starts")
+    async with worker():
+        handle = await client.start_workflow(
+            RefundDesk.run, "My order B99 arrived broken.", id=queue, task_queue=queue
+        )
+        while await handle.query(RefundDesk.status) == "reading":
+            await asyncio.sleep(0.1)
+        print("Status:", await handle.query(RefundDesk.status))
+    print("Worker 1 is gone")
+
+    await handle.signal(RefundDesk.decide, True)
+    print("The manager says yes, and nobody is listening")
+
+    print("Worker 2 starts")
+    async with worker():
+        print("Result:", await handle.result())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>Worker 1 starts
+  looking up B99
+Status: waiting for a manager
+Worker 1 is gone
+The manager says yes, and nobody is listening
+Worker 2 starts
+  paying 900 euros
+Result: 900 euros paid back for B99</pre></noscript></try-code>
+<p>Follow the output, line by line:</p>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow on Worker 1.</li>
+  <li><span class="tag p">Pydantic AI</span> reads the message. <code>looking up B99</code> is its tool at work.</li>
+  <li><span class="tag t">Temporal</span> records the model’s answers and the tool’s result, then the total: 900 euros.</li>
+  <li><span class="tag t">Temporal</span> waits. The Query <code>status</code> says so.</li>
+  <li><span class="tag you">You</span> stop Worker 1. No program of yours is running now.</li>
+  <li><span class="tag you">You</span> are the manager, and say yes. The server keeps the Signal.</li>
+  <li><span class="tag t">Temporal</span> gives the job to Worker 2, which replays the history. “Looking up” is <b>not</b> printed again.</li>
+  <li><span class="tag t">Temporal</span> runs <code>pay_back</code>, once.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI with Temporal</a>, <a href="https://docs.temporal.io/develop/python/workflows/message-passing">Signals and Queries</a>, <a href="https://docs.temporal.io/develop/python/workers/run-worker-process">running a Worker</a></p>
+
+<h2 id="step-4-look-at-it-from-outside">Step 4: look at it from outside</h2>
+<p>Open the <a href="../temporal-ui/">Temporal Web UI</a> and find the Workflow called <code>refund-desk-…</code>. You should see:</p>
+<ul>
+  <li>an Activity for each request to the model, and one for the tool,</li>
+  <li>the Signal <code>decide</code>, at a time when no Worker was running,</li>
+  <li><code>pay_back</code> after it, with 900 euros in its input.</li>
+</ul>
+
+<h2 id="step-5-break-it">Step 5: break it</h2>
+<p>You only trust a program after you have tried to destroy it. Change the file, save, and run it again.</p>
+<div class="table"><table>
+  <tr><th>Try this</th><th>What should happen</th></tr>
+  <tr><td>Let the manager say <code>False</code></td><td>No payment, and a clear result</td></tr>
+  <tr><td>Raise an error in <code>pay_back</code> <b>after</b> the money moved, the first time only</td><td>Temporal tries again, and the key stops a second payment</td></tr>
+  <tr><td>Remove the key, and do that again</td><td>The customer is paid twice. Now you have seen why it is there</td></tr>
+</table></div>
+
+<h2 id="from-here-to-real-use">From here to real use</h2>
+<ul class="ticks">
+  <li>Replace the pretend model with <a href="https://pydantic.dev/docs/ai/models/overview/">a real one</a>, and collect twenty real messages as <a href="https://pydantic.dev/docs/ai/evals/evals/">evaluation cases</a>.</li>
+  <li>Replace <code>ORDERS</code> with your database, and <code>PAID</code> with a payment service that accepts an <a href="https://docs.temporal.io/activity-definition#idempotency">idempotency key</a>.</li>
+  <li>Use the order as the Workflow ID, <code>refund-B99</code>. Then a second click cannot start a second refund.</li>
+  <li>Give the manager a page with two buttons. Each sends the Signal.</li>
+  <li>Add a <a href="https://docs.temporal.io/develop/python/workflows/timers">time limit</a> for the manager’s answer.</li>
+  <li>Test with the <a href="https://docs.temporal.io/develop/python/best-practices/testing-suite">time-skipping server</a>, so three days pass in a moment.</li>
+  <li>Hide personal details in the history with <a href="https://docs.temporal.io/production-deployment/data-encryption">encryption</a>.</li>
+</ul>
+
+<quick-check><p>Why does the form not contain the amount of the refund?</p>
+<ul><li>Models cannot write numbers</li><li right>Your own data knows it for certain, so there is no reason to trust a model with it</li><li>Temporal does not accept numbers</li></ul>
+<div>Let the model do what only a model can: understand the message. Take everything else from a place that cannot be wrong or be tricked.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/temporal/">Pydantic AI: Temporal</a></li><li><a href="https://docs.temporal.io/ai/cookbook/human-in-the-loop-python">Temporal cookbook: a person in the loop</a></li><li><a href="https://docs.temporal.io/design-patterns/approval">Temporal: the approval pattern</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../choose/"><small>Back</small>Which ones do I need?</a><a class="next-link on" href="../story/"><small>Next</small>The Dragon Adoption Agency</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

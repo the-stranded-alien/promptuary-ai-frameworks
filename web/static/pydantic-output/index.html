@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typed output · AI Frameworks</title>
+<meta name="description" content="This is the main reason to choose Pydantic AI. You name a type, and you get a valid object of that type or an exception. Nothing in between reaches your code.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Typed output · Promptuary AI Frameworks">
+<meta property="og:description" content="This is the main reason to choose Pydantic AI. You name a type, and you get a valid object of that type or an exception. Nothing in between reaches your code.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-output/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-output/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Typed output","description":"This is the main reason to choose Pydantic AI. You name a type, and you get a valid object of that type or an exception. Nothing in between reaches your code.","url":"https://ai-frameworks.promptuary.in/pydantic-output/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="pydantic-output">
+<p class="facts" data-still><span>Pydantic AI</span></p>
+<h1>Typed output</h1>
+<p class="lead">This is the main reason to choose Pydantic AI. You name a type, and you get a valid object of that type or an exception. Nothing in between reaches your code.</p>
+
+<h2 id="ask-for-a-type">Ask for a type</h2>
+<try-code name="pydantic_output" heading="Two mistakes, then a correct review"><noscript><pre>from pydantic import BaseModel, Field
+from pydantic_ai import Agent, ModelRetry
+
+from agency.practice import call, pretend_model
+
+
+class Review(BaseModel):
+    title: str
+    stars: int = Field(ge=0, le=5)
+
+
+agent = Agent(
+    pretend_model(
+        call("answer", title="Emma", stars="very"),  # wrong type
+        call("answer", title="emma", stars=5),  # right type, breaks our own rule
+        call("answer", title="Emma", stars=5),
+    ),
+    output_type=Review,
+    retries=3,
+)
+
+
+@agent.output_validator
+def titles_are_capitalised(review: Review) -&gt; Review:
+    if not review.title[0].isupper():
+        raise ModelRetry("Write the title with a capital letter.")
+    return review
+
+
+result = agent.run_sync("Summarise this review of Emma: loved it!")
+review = result.output
+
+print(repr(review))
+print("stars is an", type(review.stars).__name__)
+print("Tries needed:", result.usage.requests)</pre><p>Output</p><pre>Review(title='Emma', stars=5)
+stars is an int
+Tries needed: 3</pre></noscript></try-code>
+<step-diagram name="two-checks" heading="Three attempts at one review"><noscript><p><b>Three attempts at one review</b></p><ol><li>First attempt: <code>stars=&quot;very&quot;</code>.</li><li>The type is wrong, so your own rule is not even asked. The mistake goes back.</li><li>Second attempt: <code>stars=5</code>. The type is right now.</li><li>But your rule wants a capital letter in the title, and it says <code>emma</code>.</li><li>Your validator raises <code>ModelRetry</code> with a sentence the model can use.</li><li>Third attempt. Both checks pass.</li><li>Only this one reaches your code. The price: three requests to the model.</li></ol></noscript></step-diagram>
+
+<p>There were two layers of checking:</p>
+<ol>
+  <li><b>The type.</b> <code>stars</code> must be a whole number from 0 to 5. Pydantic checks this.</li>
+  <li><b>Your own rule.</b> The <code>output_validator</code> checks what a type cannot express. It can be async, and it can read <code>ctx.deps</code>, for example to look something up in a database.</li>
+</ol>
+<p>Each mistake goes back to the model as a message, and the model tries again. After the last retry the run ends with an exception. By default there is only one retry, so set <code>retries=</code> if your rules are strict.</p>
+<p>Field descriptions are sent to the model too. <code>Field(description="0 is awful, 5 is wonderful")</code> often helps more than another sentence in the instructions.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a>, <a href="https://pydantic.dev/docs/validation/latest/get-started/">Pydantic: models and validators</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/retries/">Retries</a></p>
+
+<h2 id="more-than-one-possible-answer">More than one possible answer</h2>
+<p>Often “I cannot do this yet” is a valid answer. Say so in the type. Otherwise the model has to invent the missing values.</p>
+<try-code name="pydantic_choices" heading="Refund, or ask a question"><noscript><pre>from pydantic import BaseModel
+from pydantic_ai import Agent, ToolOutput
+
+from agency.practice import pretend_model
+
+
+class Refund(BaseModel):
+    order: str
+    euros: float
+
+
+class Question(BaseModel):
+    """Something is missing, so ask the customer."""
+
+    text: str
+
+
+agent = Agent(
+    pretend_model(("ask", {"text": "Which order is it about?"}), ("refund", {"order": "A17", "euros": 20})),
+    output_type=[ToolOutput(Refund, name="refund"), ToolOutput(Question, name="ask")],
+)
+
+history = []
+for message in ["I want my money back", "Order A17"]:
+    result = agent.run_sync(message, message_history=history)
+    history = result.all_messages()
+    match result.output:  # your type checker knows there are exactly two cases
+        case Question(text=text):
+            print("Ask the customer:", text)
+        case Refund(order=order, euros=euros):
+            print(f"Refund {euros} euros for {order}")</pre><p>Output</p><pre>Ask the customer: Which order is it about?
+Refund 20.0 euros for A17</pre></noscript></try-code>
+
+<p>The code after the run now has to deal with both cases, and your editor reminds you if you forget one. This is much better than a refund with an empty order number.</p>
+
+<h2 id="what-output-type-accepts">What output_type accepts</h2>
+<div class="table"><table>
+  <tr><th>You pass</th><th>You get</th></tr>
+  <tr><td>Nothing</td><td>Text</td></tr>
+  <tr><td>A Pydantic model, dataclass or <code>TypedDict</code></td><td>An object of that type</td></tr>
+  <tr><td><code>bool</code>, <code>int</code>, <code>list[str]</code> and similar</td><td>That value</td></tr>
+  <tr><td>A list of types</td><td>One of them</td></tr>
+  <tr><td>A function</td><td>What the function returns. The model fills in its arguments, and the run ends there</td></tr>
+</table></div>
+
+<h2 id="how-the-shape-is-requested">How the shape is requested</h2>
+<div class="table"><table>
+  <tr><th>Mode</th><th>How it works</th><th>Choose it when</th></tr>
+  <tr><td><code>ToolOutput</code></td><td>The type is offered as a tool to call</td><td>You have no reason to change it. This is the usual default</td></tr>
+  <tr><td><code>NativeOutput</code></td><td>The provider’s own structured output</td><td>Your model supports it well</td></tr>
+  <tr><td><code>PromptedOutput</code></td><td>The schema is written into the instructions</td><td>The model supports neither of the others</td></tr>
+</table></div>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output modes</a></p>
+
+<h2 id="show-the-answer-as-it-arrives">Show the answer as it arrives</h2>
+<try-code name="pydantic_stream" heading="Stream text"><noscript><pre>import asyncio
+
+from pydantic_ai import Agent
+from pydantic_ai.models.test import TestModel
+
+agent = Agent(TestModel(custom_output_text="Your parcel left on Monday and arrives tomorrow."))
+
+
+async def main():
+    async with agent.run_stream("Where is my parcel?") as result:
+        async for piece in result.stream_text(delta=True, debounce_by=None):
+            print(repr(piece))
+    print("Requests:", result.usage.requests)
+
+
+asyncio.run(main())</pre><p>Output</p><pre>'Your '
+'parcel '
+'left '
+'on '
+'Monday '
+'and '
+'arrives '
+'tomorrow.'
+Requests: 1</pre></noscript></try-code>
+<p>With a typed output you can stream partial objects using <code>result.stream_output()</code>. Treat a partial object as a preview. It is only checked completely at the end.</p>
+
+<h2 id="design-a-good-form">Design a good form</h2>
+<ul>
+  <li><b>Few fields.</b> Ask only for what your code uses. Each extra field is one more thing to get wrong.</li>
+  <li><b>Closed choices.</b> <code>Literal["refund", "question"]</code> is safer than <code>str</code>, because your <code>if</code> then knows every case.</li>
+  <li><b>Room for “I don’t know”.</b> <code>order: str | None</code>, or a second output type. Otherwise the model must invent something.</li>
+  <li><b>No amounts you already know.</b> Look them up in your data instead.</li>
+  <li><b>A reason field,</b> if a person will read the result. It makes bad decisions easier to find.</li>
+</ul>
+
+<quick-check><p>A valid object can still be wrong. Which mistake can types not catch?</p>
+<ul><li>A number that arrives as a word</li><li>A missing field</li><li right>Five stars for a review that was clearly unhappy</li></ul>
+<div>Types check shape, not truth. For truth you need evaluations with a real model, which the next lesson introduces.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/core-concepts/output/">Output</a></li><li><a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Streaming and iterating</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../pydantic-tools/"><small>Back</small>Tools and dependencies</a><a class="next-link on" href="../pydantic-production/"><small>Next</small>Memory, limits and tests</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

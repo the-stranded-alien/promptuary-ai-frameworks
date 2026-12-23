@@ -1,8 +1,15 @@
 // What the tools in tools/kit/ need to know about this course.
 export default {
   id: 'ai-frameworks', site: 'web/static',
+  page: { // what search engines and shared links say
+    description: "Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.",
+    share: "Promptuary AI Frameworks: Pydantic AI, LangChain, LangGraph and Temporal",
+    header: `    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>\n`,
+    dialogs: '<dialog id="backend-dialog" aria-label="Backend"></dialog>\n',
+  },
   check: { // which lessons the browser check tries
-    done: 'temporal', next: ['agent-basics', 'patterns'], find: 'idempotency', drawing: 'agent-basics',
+    done: 'temporal', next: ['agent-basics', 'patterns'], find: 'idempotency', drawing: 'agent-basics', offline: 'langgraph-deep',
     expected: /api\/health/, // there is no backend while checking, and the page looks for one
     pictures: [['welcome', 1280], ['pydantic-tools', 1280], ['compare', 1280], ['story', 1280], ['temporal', 1280], ['welcome', 390], ['pydantic-tools', 390], ['story', 390]],
     /** What only this course has: recorded examples, lanes, the team builder, the backend dialog. */

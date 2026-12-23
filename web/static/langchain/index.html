@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangChain · AI Frameworks</title>
+<meta name="description" content="The same office with a different AI framework. This time you add the safety rules yourself, one at a time.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="LangChain · Promptuary AI Frameworks">
+<meta property="og:description" content="The same office with a different AI framework. This time you add the safety rules yourself, one at a time.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langchain/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langchain/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"LangChain","description":"The same office with a different AI framework. This time you add the safety rules yourself, one at a time.","url":"https://ai-frameworks.promptuary.in/langchain/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="langchain">
+<p class="facts" data-still><span>One framework</span></p>
+<h1>One framework: LangChain</h1>
+<p class="lead">The same office with a different AI framework. This time you add the safety rules yourself, one at a time.</p>
+
+<agency-demo arch="langchain" switches="bad_form runaway flaky_registry" rules="call_limit tool_retry redact_email"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Switch on “The model gets stuck in a loop”</b> and open a case. It goes round and round. Our script gives up after 14 turns. A real model might not.</li>
+  <li><b>Add <code>ModelCallLimitMiddleware</code></b> and open a new case. It stops after six calls.</li>
+  <li><b>Switch the loop off and “The dragon registry times out once” on.</b> The case fails.</li>
+  <li><b>Add <code>ToolRetryMiddleware</code>.</b> Now it works, and the AI never hears about the problem.</li>
+  <li><b>Read Greta’s letter.</b> It contains her email address. Add <code>PIIMiddleware</code>, open a new case, and look in the log at what the AI received.</li>
+</ol>
+
+<h2 id="what-happened">What happened</h2>
+<div class="table"><table>
+  <tr><th>Problem</th><th>Without the rule</th><th>With the rule</th></tr>
+  <tr><td>Endless loop</td><td>It keeps going</td><td>It is stopped</td></tr>
+  <tr><td>A check fails once</td><td>The case fails</td><td>Only that check is repeated</td></tr>
+  <tr><td>Private data</td><td>The AI sees the address</td><td>The AI sees <code>[REDACTED_EMAIL]</code></td></tr>
+  <tr><td>Power cut</td><td>The case is lost</td><td>The case is still lost</td></tr>
+</table></div>
+<p>Compare the retry with the last chapter. There, the AI was told and asked again. Here, the rule repeats the call quietly. That is cheaper when the AI could not have done anything about it.</p>
+
+<quick-check><p>The register is down for one second. Who should handle it?</p>
+<ul><li>The AI, by trying other words</li><li right>A retry rule around the tool</li><li>The boss</li></ul>
+<div>Tell the AI about mistakes it can fix. Repeat the others without it.</div></quick-check>
+<p>Read more in the guide: <a href="../langchain-middleware/">middleware</a>.</p>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../pydantic-ai/"><small>Back</small>Pydantic AI</a><a class="next-link on" href="../langgraph/"><small>Next</small>LangGraph</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

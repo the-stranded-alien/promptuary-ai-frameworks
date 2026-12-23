@@ -29,3 +29,9 @@ export function snippet(entry, query) {
   const word = plain(query).split(/\s+/)[0], text = entry.text.trim(), near = Math.max(0, plain(text).indexOf(word) - 40), at = near && text.indexOf(" ", near) + 1;
   return `${at ? "…" : ""}${text.slice(at, at + 110)}…`;
 }
+
+/** Lessons whose address or name is close to what somebody typed. */
+export function near(path, pages) {
+  const parts = slug(path.replace(/\.html?$/, "")).split("-").filter((w) => w.length > 2);
+  return pages.map((p) => ({ p, score: parts.filter((w) => `${p.id}-${slug(p.name)}`.split("-").some((x) => x.startsWith(w.slice(0, 5)))).length })).filter((x) => x.score).sort((a, b) => b.score - a.score).slice(0, 5).map((x) => x.p);
+}

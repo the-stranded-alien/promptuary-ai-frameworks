@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangGraph + Temporal · AI Frameworks</title>
+<meta name="description" content="The same steps as in the LangGraph office. Now each one is recorded by Temporal, so the case continues by itself after a power cut.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="LangGraph + Temporal · Promptuary AI Frameworks">
+<meta property="og:description" content="The same steps as in the LangGraph office. Now each one is recorded by Temporal, so the case continues by itself after a power cut.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langgraph-temporal/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langgraph-temporal/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"LangGraph + Temporal","description":"The same steps as in the LangGraph office. Now each one is recorded by Temporal, so the case continues by itself after a power cut.","url":"https://ai-frameworks.promptuary.in/langgraph-temporal/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="langgraph-temporal">
+<p class="facts" data-still><span>Two together</span></p>
+<h1>LangGraph + Temporal</h1>
+<p class="lead">The same steps as in the LangGraph office. Now each one is recorded by Temporal, so the case continues by itself after a power cut.</p>
+<p class="verdict">Verdict: good when you already think in graphs and the process must survive crashes and long waits.</p>
+
+<agency-demo arch="gt" applicant="milo" switches="flaky_registry crash_after_shipping idempotent_shipping"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Open Milo’s case and cut the power during the checks.</b> Turn it on, and do nothing. The case continues.</li>
+  <li><b>When the boss is asked, cut the power and answer while it is dark.</b> Temporal keeps the answer, and LangGraph receives it later.</li>
+</ol>
+
+<h2 id="who-does-what">Who does what</h2>
+<layer-stack layers="temporal langgraph"><i for="temporal">Runs each node as an Activity, records the result, retries, delivers the boss’s answer.</i><i for="langgraph">Decides which node comes next. Runs inside the Workflow.</i></layer-stack>
+
+<h3>Milo’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag t">Temporal</span> starts the Workflow, which starts the graph.</li>
+  <li><span class="tag g">LangGraph</span> says: the next box is <code>investigate</code>.</li>
+  <li><span class="tag t">Temporal</span> runs that box as an Activity, and records the result.</li>
+  <li><span class="tag g">LangGraph</span> reads it, and asks for a second look.</li>
+  <li><span class="tag t">Temporal</span> runs the box again. This is a new Activity.</li>
+  <li><span class="tag g">LangGraph</span> calls <code>interrupt()</code>: the boss must decide.</li>
+  <li><span class="tag t">Temporal</span> waits for a Signal.</li>
+  <li><span class="tag you">You</span> are the boss, and answer. The power may even be out.</li>
+  <li><span class="tag t">Temporal</span> hands your answer to the graph.</li>
+  <li><span class="tag g">LangGraph</span> goes on to shipping.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/integrations/langgraph">LangGraph integration</a>, <a href="https://docs.temporal.io/develop/python/workflows/message-passing">Message passing</a></p>
+
+<h2 id="how-you-code-it">How you code it</h2>
+<p>Temporal has an official plugin, <code>temporalio-langgraph</code>. The graph stays a graph. Each node says where it runs:</p>
+<pre data-py>
+g.add_node(
+    "investigate",
+    investigate,
+    metadata={
+        "execute_in": "activity",  # touches the outside world
+        "start_to_close_timeout": timedelta(seconds=15),
+        "retry_policy": RetryPolicy(maximum_attempts=5),
+    },
+)
+
+plugin = LangGraphPlugin(graphs={"adoption": build_graph()})   # given to the Worker
+
+# in the Workflow
+app = graph("adoption").compile(checkpointer=InMemorySaver())
+state = await app.ainvoke({"look": 0}, config, context=case)
+</pre>
+<div class="table"><table>
+  <tr><th>Runs in</th><th>Use it for</th></tr>
+  <tr><td><code>"activity"</code></td><td>Anything with a network, a file, a clock or chance, and nodes that call <code>interrupt()</code></td></tr>
+  <tr><td><code>"workflow"</code></td><td>Pure reshaping of data, and nodes that start other graphs</td></tr>
+  <tr><td>Always the Workflow</td><td>Conditional edges. Keep them deterministic</td></tr>
+</table></div>
+<from-docs href="https://docs.temporal.io/develop/python/integrations/langgraph" from="LangGraph integration">Every node must set <code>execute_in</code>. Use Temporal’s retry policy instead of LangGraph’s. An in-memory checkpointer is enough, because Temporal provides the durability.</from-docs>
+
+<h2 id="two-ways-of-waiting-joined-together">Two ways of waiting, joined together</h2>
+<p>LangGraph pauses with <code>interrupt()</code>. Temporal waits for a Signal. The Workflow connects them:</p>
+<pre data-py>
+if "__interrupt__" in state:                                         # the graph is asking
+    await workflow.wait_condition(lambda: self.decision is not None) # Temporal waits, for days if needed
+    state = await app.ainvoke(Command(resume=self.decision), config, context=case)
+</pre>
+<p>Why does an in-memory checkpointer survive a power cut? It does not. Temporal runs the Workflow again from the top, gives each node its recorded result, and the same memory is built up once more.</p>
+
+<h2 id="compared-with-langgraph-alone">Compared with LangGraph alone</h2>
+<p>Cut the power during the investigation, here and in the <a href="../langgraph/">LangGraph chapter</a>. There, you had to press a button to continue. Here, the Worker comes back and the case moves by itself. The price is a Temporal server and a Worker to run.</p>
+
+<h2 id="do-you-need-both">Do you need both?</h2>
+<p>Workflow code can branch, loop and wait without a graph. Compare this chapter’s code with <a href="../temporal/">Temporal alone</a>. Keep LangGraph when the graph itself is worth something to you: you want to draw it, reuse subgraphs, or already have it. Otherwise an <code>if</code> and a <code>while</code> will do.</p>
+
+<quick-check><p>Why is <code>InMemorySaver</code> safe here, but not with LangGraph alone?</p>
+<ul><li>The plugin secretly writes to SQLite</li><li right>Temporal rebuilds the memory by replaying recorded node results</li><li>It is not safe here either</li></ul>
+<div>The Event History is the source of truth. A second durable checkpointer would only give you two records that can disagree.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/integrations/langgraph">Temporal: LangGraph integration</a></li><li><a href="https://github.com/temporalio/samples-python/tree/main/langgraph_plugin">Samples for the plugin</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph: interrupts</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langchain-temporal/"><small>Back</small>LangChain + Temporal</a><a class="next-link on" href="../pydantic-langgraph-temporal/"><small>Next</small>Pydantic AI + LangGraph + Temporal</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

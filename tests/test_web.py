@@ -115,3 +115,9 @@ def test_the_page_can_live_in_a_subfolder():
 def test_backend_command_refuses_bad_options(args):
     done = subprocess.run([server.ROOT / "backend", *args], capture_output=True, text=True, timeout=10, check=False)
     assert done.returncode == 1 and done.stderr
+
+
+def test_every_lesson_has_an_address():
+    client = TestClient(server.app, base_url="http://localhost")
+    assert "<h1>" in client.get("/choose/").text
+    assert client.get("/no-such-lesson/").status_code == 404

@@ -1,9 +1,10 @@
 // <practice-quiz>: questions from all lessons, mixed. <flash-cards>: the glossary, one word at a time.
 import { GROUPS, PAGES } from "../course.js";
 import { readLessons } from "./saved.js";
+import { ROOT, to } from "./address.js";
 
 const shuffle = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const load = (name) => fetch(name).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+const load = (name) => fetch(new URL(name, ROOT)).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
 const SORRY = "<p>The questions couldn’t be loaded. Check your connection, then reload.</p>";
 
 export class PracticeQuiz extends HTMLElement {
@@ -37,14 +38,14 @@ export class PracticeQuiz extends HTMLElement {
       const ok = +button.dataset.n === q.right;
       this.right += ok; if (!ok) this.missed.push(q);
       this.querySelectorAll(".answer-button").forEach((b) => { b.disabled = true; if (+b.dataset.n === q.right) b.classList.add("right"); else if (b === button) b.classList.add("wrong"); });
-      this.querySelector(".why").innerHTML = `<p>${ok ? "Yes." : "Not quite."} ${q.why}</p><p><a href="#${q.lesson}">Lesson: ${page.name}</a></p><button class="btn main next-question">${i + 1 < this.set.length ? "Next question" : "See the result"}</button>`;
+      this.querySelector(".why").innerHTML = `<p>${ok ? "Yes." : "Not quite."} ${q.why}</p><p><a href="${to(q.lesson)}">Lesson: ${page.name}</a></p><button class="btn main next-question">${i + 1 < this.set.length ? "Next question" : "See the result"}</button>`;
       const next = this.querySelector(".next-question"); next.onclick = (x) => { x.stopPropagation(); this.ask(i + 1); }; next.focus({ preventScroll: true });
     };
   }
   finish() {
     this.onclick = null;
     const lessons = [...new Set(this.missed.map((q) => q.lesson))].map((id) => PAGES.find((p) => p.id === id));
-    this.innerHTML = `<p class="quiz-question" tabindex="-1">${this.right} of ${this.set.length} right.</p>${lessons.length ? `<p>Worth another look:</p><ul>${lessons.map((p) => `<li><a href="#${p.id}">${p.name}</a></li>`).join("")}</ul>` : "<p>Nothing to repeat. Try another module.</p>"}<button class="btn main">Practise again</button>`;
+    this.innerHTML = `<p class="quiz-question" tabindex="-1">${this.right} of ${this.set.length} right.</p>${lessons.length ? `<p>Worth another look:</p><ul>${lessons.map((p) => `<li><a href="${to(p.id)}">${p.name}</a></li>`).join("")}</ul>` : "<p>Nothing to repeat. Try another module.</p>"}<button class="btn main">Practise again</button>`;
     this.querySelector(".quiz-question").focus({ preventScroll: true });
     this.querySelector("button").onclick = () => this.start();
   }

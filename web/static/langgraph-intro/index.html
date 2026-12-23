@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is LangGraph? · AI Frameworks</title>
+<meta name="description" content="A library that runs a job you describe as boxes and arrows. It can branch, repeat, work in parallel, wait for a person, and save its place. No AI is needed…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="What is LangGraph? · Promptuary AI Frameworks">
+<meta property="og:description" content="A library that runs a job you describe as boxes and arrows. It can branch, repeat, work in parallel, wait for a person, and save its place. No AI is needed…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/langgraph-intro/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/langgraph-intro/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"What is LangGraph?","description":"A library that runs a job you describe as boxes and arrows. It can branch, repeat, work in parallel, wait for a person, and save its place. No AI is needed to understand it.","url":"https://ai-frameworks.promptuary.in/langgraph-intro/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="langgraph-intro">
+<p class="facts" data-still><span>LangGraph</span></p>
+<h1>What is LangGraph?</h1>
+<p class="lead">A library that runs a job you describe as boxes and arrows. It can branch, repeat, work in parallel, wait for a person, and save its place. No AI is needed to understand it.</p>
+
+<h2 id="the-problem-it-solves">The problem it solves</h2>
+<p>Here is the refund job of a small bookshop, in words: “Look up the order. If it cost up to 100 euros, refund it. If it cost more, ask a manager, and wait. If the manager says yes, refund it. Write to the customer in every case.”</p>
+<p>In plain Python this is a function with some <code>if</code> statements. That is fine, until:</p>
+<ul>
+  <li><b>The manager answers tomorrow.</b> Your function cannot stand still until then. The program will be restarted, and everything it knew is gone.</li>
+  <li><b>Step four fails.</b> You want to try step four again, not all of them.</li>
+  <li><b>Somebody asks “where is my refund now?”</b> The answer is hidden in the middle of a running function.</li>
+  <li><b>The job grows.</b> With fifteen branches, nobody can see the whole any more.</li>
+</ul>
+
+<h2 id="the-idea">The idea</h2>
+<p>You cut the job into boxes, and draw arrows between them:</p>
+<div class="boxes" role="img" aria-label="A flowchart. Look up the order leads to refund if the order is small, or to ask a manager if it is large. Ask a manager leads to refund on yes. Both end at write to the customer."><span>Look up the order</span><i>→</i><span class="q">Small or large?</span><i>→</i><span>Ask a manager</span><i>→</i><span>Refund</span><i>→</i><span>Write to the customer</span></div>
+<p>In LangGraph a box is called a <b>node</b> and is a normal Python function. An arrow is called an <b>edge</b>. All nodes share one dictionary, the <b>state</b>. Each node reads it and adds what it found out.</p>
+<pre data-py>
+from typing import TypedDict
+from langgraph.graph import START, END, StateGraph
+
+class State(TypedDict):           # what the job knows
+    order: str
+    euros: float
+    reply: str
+
+def look_up(state):               # a box
+    return {"euros": 20.0}
+
+def refund(state):                # another box
+    return {"reply": f"{state['order']} is refunded"}
+
+builder = StateGraph(State)
+builder.add_node(look_up)
+builder.add_node(refund)
+builder.add_edge(START, "look_up")    # arrows
+builder.add_edge("look_up", "refund")
+builder.add_edge("refund", END)
+graph = builder.compile()
+
+graph.invoke({"order": "A17"})
+# {'order': 'A17', 'euros': 20.0, 'reply': 'A17 is refunded'}
+</pre>
+<p>Now follow the state as it travels:</p>
+<div class="table"><table>
+  <tr><th>Moment</th><th>What the state contains</th></tr>
+  <tr><td>Start</td><td><code>order: A17</code></td></tr>
+  <tr><td>After <code>look_up</code></td><td><code>order: A17</code>, <code>euros: 20.0</code></td></tr>
+  <tr><td>After <code>refund</code></td><td><code>order: A17</code>, <code>euros: 20.0</code>, <code>reply: A17 is refunded</code></td></tr>
+</table></div>
+<p>Between the boxes, the job is only a dictionary and the name of the next box. That is easy to save. So the job can stop there for a day, and continue from the saved dictionary. Everything special about LangGraph follows from this.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/quickstart">quickstart</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">thinking in LangGraph</a></p>
+
+<p>Here is the complete refund job. Watch the state while a small and a large order go through it.</p>
+<step-diagram name="refund-graph" heading="Two orders, one graph"><noscript><p><b>Two orders, one graph</b></p><ol><li><b>A small order.</b> The state starts with one entry.</li><li>The node <code>look_up</code> returns only what is new. LangGraph adds it to the state.</li><li>The edge reads the state. 20 is not more than 100, so the arrow “no” is taken.</li><li><code>refund</code> runs. <code>ask_manager</code> is never started.</li><li>Then the reply, and the end.</li><li><b>A large order.</b> The same graph, with another state.</li><li>Now the edge says yes.</li><li>The graph stops here. The state is saved. The manager may take a day.</li><li>The answer arrives, and the graph goes on from exactly this box.</li></ol></noscript></step-diagram>
+
+<h2 id="where-is-the-ai">Where is the AI?</h2>
+<p>Inside a box, if you want it. One node may call a language model, another may run a whole agent, and the next may only add two numbers. LangGraph does not care. This mix is its purpose: <b>fixed steps where you know the way, and AI where you do not.</b></p>
+
+<h2 id="the-words-you-will-meet">The words you will meet</h2>
+<div class="table"><table>
+  <tr><th>Word</th><th>In plain words</th><th>Official page</th></tr>
+  <tr><td><b>State</b></td><td>The shared notes of one job</td><td><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></td></tr>
+  <tr><td><b>Node</b>, <b>edge</b></td><td>A box, and an arrow</td><td><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></td></tr>
+  <tr><td><b>Conditional edge</b></td><td>An arrow with a question on it: “small or large?”</td><td><a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Using the Graph API</a></td></tr>
+  <tr><td><b>Reducer</b></td><td>The rule for joining two notes that arrive at the same time</td><td><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API</a></td></tr>
+  <tr><td><b>Checkpoint</b></td><td>A photo of the state after a step</td><td><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></td></tr>
+  <tr><td><b>Thread</b></td><td>All photos of one job, under one name. It has nothing to do with threads in an operating system</td><td><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></td></tr>
+  <tr><td><b>Interrupt</b></td><td>“Stop here until a person answers”</td><td><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></td></tr>
+</table></div>
+
+<h2 id="what-it-takes-care-of-and-what-it-does-not">What it takes care of, and what it does not</h2>
+<div class="table"><table>
+  <tr><th>LangGraph does</th><th>You, or another framework, do</th></tr>
+  <tr><td>Runs the boxes in the right order, some at the same time</td><td>Write what is in each box</td></tr>
+  <tr><td>Saves the state after each step, if you add a checkpointer</td><td>Provide the database, and notice jobs that stopped</td></tr>
+  <tr><td>Waits for a person, and continues with the answer</td><td>Tell the person, and send their answer back</td></tr>
+  <tr><td>Tries a box again when it fails</td><td>Make sure a repeated payment is not paid twice</td></tr>
+  <tr><td>Draws the job as a picture</td><td>Check that the AI’s answers make sense</td></tr>
+</table></div>
+
+<h2 id="when-to-choose-it">When to choose it</h2>
+<ul>
+  <li><b>Choose it</b> when the job has branches, loops, parallel parts or pauses, and you want to see and save it.</li>
+  <li><b>Think again</b> if it is a straight line of three steps. A function is easier to read.</li>
+  <li><b>If you use Pydantic AI</b>, look at what it has first: plain Python between agents, <a href="../harness-helpers/">helpers</a>, tools that wait for a yes, and Pydantic Graph. LangGraph is worth a second framework when you want its saved state, pauses inside the process, and time travel.</li>
+  <li><b>Look at Temporal as well</b> if jobs run for weeks, or must continue by themselves after a crash. The two are <a href="../versus/">compared here</a>.</li>
+</ul>
+
+<h2 id="the-way-through-this-guide">The way through this guide</h2>
+<ol>
+  <li><a href="../langgraph-state/">State, nodes and edges</a>: build a graph that decides.</li>
+  <li><a href="../langgraph-control/">Branches, loops and subgraphs</a>: every shape a job can have.</li>
+  <li><a href="../langgraph-persistence/">Checkpoints and pauses</a>: save, wait, continue, go back.</li>
+  <li><a href="../langgraph-production/">Streaming, retries and production</a>: make it ready for other people.</li>
+</ol>
+
+<quick-check><p>Why can a LangGraph job wait until tomorrow, when a normal function cannot?</p>
+<ul><li>LangGraph keeps your program awake</li><li right>Between two boxes, the whole job is one dictionary, which can be saved and loaded</li><li>The language model remembers it</li></ul>
+<div>The program may end. Tomorrow, another one loads the state and continues with the next box.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/overview">Overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/quickstart">Quickstart</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-langgraph">Thinking in LangGraph</a></li><li><a href="https://github.com/langchain-ai/langgraph">GitHub</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langchain-deep/"><small>Back</small>LangChain in full</a><a class="next-link on" href="../langgraph-state/"><small>Next</small>State, nodes and edges</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

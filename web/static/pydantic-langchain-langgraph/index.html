@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pydantic AI + LangChain + LangGraph · AI Frameworks</title>
+<meta name="description" content="Pydantic AI does the checks. LangChain writes the letter. LangGraph passes the case from one to the other.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Pydantic AI + LangChain + LangGraph · Promptuary AI Frameworks">
+<meta property="og:description" content="Pydantic AI does the checks. LangChain writes the letter. LangGraph passes the case from one to the other.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/pydantic-langchain-langgraph/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/pydantic-langchain-langgraph/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Pydantic AI + LangChain + LangGraph","description":"Pydantic AI does the checks. LangChain writes the letter. LangGraph passes the case from one to the other.","url":"https://ai-frameworks.promptuary.in/pydantic-langchain-langgraph/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="story" data-at="pydantic-langchain-langgraph">
+<p class="facts" data-still><span>Three together</span></p>
+<h1>Pydantic AI + LangChain + LangGraph</h1>
+<p class="lead">Pydantic AI does the checks. LangChain writes the letter. LangGraph passes the case from one to the other.</p>
+<p class="verdict">Verdict: fine for short processes where each agent framework is there for a reason.</p>
+
+<agency-demo arch="pcg" applicant="milo" switches="bad_form flaky_registry"></agency-demo>
+
+<h2 id="try-it">Try it</h2>
+<ol>
+  <li><b>Open Milo’s case</b> and look at the names in the log. Pydantic AI checks, LangGraph asks the boss, LangChain writes.</li>
+  <li><b>Read what the letter writer receives.</b> It gets the decision, not the conversation of the other agent.</li>
+</ol>
+
+<h2 id="who-does-what">Who does what</h2>
+<layer-stack layers="langgraph pydantic_ai langchain"><i for="langgraph">Moves the case from one agent to the next.</i><i for="pydantic_ai">Investigates. Its typed form decides the route.</i><i for="langchain">Writes the letter. Middleware removes the email address first.</i></layer-stack>
+
+<h3>Milo’s case, step by step</h3>
+<ol class="trace">
+  <li><span class="tag g">LangGraph</span> starts the case.</li>
+  <li><span class="tag p">Pydantic AI</span> investigates, and returns a checked form.</li>
+  <li><span class="tag g">LangGraph</span> stores the facts, and asks for a second look.</li>
+  <li><span class="tag p">Pydantic AI</span> looks again.</li>
+  <li><span class="tag g">LangGraph</span> saves the case, and waits for the boss.</li>
+  <li><span class="tag you">You</span> are the boss, and answer.</li>
+  <li><span class="tag g">LangGraph</span> ships the dragon, and passes on the decision. Not the conversation.</li>
+  <li><span class="tag c">LangChain</span> writes the letter from these facts.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a>, <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a></p>
+
+<h2 id="how-you-code-it">How you code it</h2>
+<p>Look at the first code tab. It has almost no new code: one node comes from the Pydantic AI chapter and one from the LangChain chapter. That is the benefit of plain state between them.</p>
+<pre data-py>
+graph.add_node("investigate", investigate)    # Pydantic AI inside
+graph.add_node("write_letter", write_letter)  # LangChain inside
+</pre>
+<h3>Agree on the state, not on the messages</h3>
+<p>The two frameworks store conversations in different message classes. Do not try to share a conversation between them. Pass <b>facts</b>: the form, the decision, the letter. The letter writer has no need to know how the investigation went.</p>
+
+<h2 id="ask-whether-it-is-worth-it">Ask whether it is worth it</h2>
+<p>A second agent framework means a second set of model settings, traces, upgrades and habits. Good reasons to accept that:</p>
+<ul><li>Two teams each own an agent that already works.</li><li>You need one particular middleware or integration for one step.</li><li>You are moving from one to the other.</li></ul>
+<p>“Each is best at something” is usually too weak a reason. Pydantic AI could have written this letter.</p>
+
+<h2 id="break-it">Break it</h2>
+<p>Cut the power while the boss is thinking, turn it on and answer. That works. Now cut it during the investigation. The case is saved, but it waits for you to continue it. Add Temporal if nobody will be there to press the button.</p>
+
+<quick-check><p>What should pass between the two agents?</p>
+<ul><li>The full message history</li><li right>Plain facts in the graph state</li><li>The first agent object</li></ul>
+<div>Each framework has its own message types. Facts are simple to save, check and test.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a></li><li><a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: multi-agent patterns</a></li><li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain: built-in middleware</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../langchain-langgraph-temporal/"><small>Back</small>LangChain + LangGraph + Temporal</a><a class="next-link on" href="../pydantic-langchain-temporal/"><small>Next</small>Pydantic AI + LangChain + Temporal</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

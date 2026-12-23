@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /chapters/
 
 Sitemap: https://ai-frameworks.promptuary.in/sitemap.xml

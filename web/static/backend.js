@@ -1,6 +1,7 @@
 // The page is complete without a backend. This file finds one, connects to it, and says so when there is none.
 import { api, backend, esc, live } from "./util.js";
 import { KEYS } from "./config.js";
+import { ROOT } from "./kit/address.js";
 import { get, set } from "./kit/saved.js";
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
@@ -39,7 +40,7 @@ function paint() {
   dispatchEvent(new Event("agency-live"));
 }
 
-const here = () => new URL(".", location.href).href.replace(/\/$/, "");
+const here = () => ROOT.href.replace(/\/$/, "");
 
 function disconnect() {
   clearTimeout(retry);

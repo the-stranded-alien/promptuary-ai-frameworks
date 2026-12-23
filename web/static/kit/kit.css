@@ -335,3 +335,7 @@ math{font-family:"STIX Two Math",math;font-size:1.08em;font-style:normal}
 .empty{padding:16px 18px;border:1px dashed var(--border-strong);border-radius:var(--radius-md);color:var(--text-2)}
 .restoring{display:grid;gap:10px;margin:8px 0;padding:14px 16px;border:var(--line);border-left:4px solid var(--accent);border-radius:var(--radius-md);background:var(--surface-2)}.restoring p{margin:0}.restoring div{display:flex;gap:8px}.restoring label{display:flex;align-items:center;gap:8px;cursor:pointer}
 @media print{.done-row,.save{display:none}}
+
+/* Until the script is there: no flash of what it is about to draw */
+.js :is(quick-check,practice-quiz,flash-cards):not(:defined){visibility:hidden}
+.lost{max-width:720px;margin:0 auto;padding:clamp(40px,12vh,120px) 24px}.lost .lockup{margin-bottom:40px}

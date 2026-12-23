@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How an agent works · AI Frameworks</title>
+<meta name="description" content="An agent is a language model in a loop, with functions it may ask for. You can write one in thirty lines. Do that once, and every framework is easier to…">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="How an agent works · Promptuary AI Frameworks">
+<meta property="og:description" content="An agent is a language model in a loop, with functions it may ask for. You can write one in thirty lines. Do that once, and every framework is easier to…">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/agent-basics/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/agent-basics/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"How an agent works","description":"An agent is a language model in a loop, with functions it may ask for. You can write one in thirty lines. Do that once, and every framework is easier to understand.","url":"https://ai-frameworks.promptuary.in/agent-basics/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="agent-basics">
+<p class="facts" data-still><span>Foundations</span></p>
+<h1>How an agent works</h1>
+<p class="lead">An agent is a language model in a loop, with functions it may ask for. You can write one in thirty lines. Do that once, and every framework is easier to understand.</p>
+
+<h2 id="the-loop">The loop</h2>
+<ol class="flow">
+  <li><b>You send messages</b> to the model, with a list of tools it may use.</li>
+  <li><b>The model answers</b> with text, or asks for a tool: a name and some arguments.</li>
+  <li><b>Your code runs the tool.</b> The model cannot run anything itself.</li>
+  <li><b>The result is added</b> to the messages, and everything is sent again.</li>
+  <li><b>It ends</b> when the model gives a final answer, or when your limit stops it.</li>
+</ol>
+<step-diagram name="agent-loop" heading="The loop, one step at a time"><noscript><p><b>The loop, one step at a time</b></p><ol><li>A question comes in. The list of messages has one entry.</li><li><b>Turn 1.</b> The whole list goes to the model, with a description of each tool.</li><li>The model does not answer yet. It asks for a tool: a name and some arguments.</li><li>Your code checks the request. Does this tool exist? Are the arguments right? This is where you can refuse.</li><li>Then your function runs. The model waits outside.</li><li>The result becomes one more message.</li><li><b>Turn 2.</b> The model remembers nothing, so <b>all</b> messages are sent again.</li><li>No tool this time, but text. That ends the loop. A limit on turns would end it too.</li></ol></noscript></step-diagram>
+<p>And here is the same thing as a program. The model is a pretend one, so that you can read what it “decides”.</p>
+
+<try-code name="basics_loop" heading="An agent without a framework"><noscript><pre>"""An agent with no framework, so you can see every part."""
+
+import json
+
+
+def count_copies(title: str) -&gt; int:
+    return {"Dune": 3, "Emma": 1}[title]
+
+
+TOOLS = {"count_copies": count_copies}
+
+
+def model(messages: list[dict]) -&gt; dict:
+    """Stands in for a language model. It only ever sees the messages, and only ever returns data."""
+    if messages[-1]["role"] == "user":
+        return {"tool": "count_copies", "args": {"title": "Dune"}}
+    return {"text": f"We have {messages[-1]['content']} copies of Dune."}
+
+
+messages = [{"role": "user", "content": "Do you have Dune?"}]
+
+for turn in range(5):  # a limit, so that it always ends
+    answer = model(messages)
+    messages.append({"role": "assistant", "content": json.dumps(answer)})
+    if "text" in answer:  # no tool wanted: this is the final answer
+        break
+    result = TOOLS[answer["tool"]](**answer["args"])  # your code runs the tool, not the model
+    messages.append({"role": "tool", "content": str(result)})
+
+for message in messages:
+    print(f"{message['role']:&gt;9}: {message['content']}")</pre><p>Output</p><pre>user: Do you have Dune?
+assistant: {"tool": "count_copies", "args": {"title": "Dune"}}
+     tool: 3
+assistant: {"text": "We have 3 copies of Dune."}</pre></noscript></try-code>
+<p>Three facts follow from this, and they explain most of what frameworks do:</p>
+<ul>
+  <li><b>The model has no memory.</b> It sees only the messages you send. “Memory” means keeping messages and sending them again.</li>
+  <li><b>The model’s answer is untrusted input.</b> A tool name can be wrong, and a number can arrive as a word. Check it like a form from the internet.</li>
+  <li><b>Each turn costs time and money.</b> The conversation grows, so later turns cost more than early ones.</li>
+</ul>
+<p>The third fact surprises people when the first bill comes. Move the sliders:</p>
+<live-chart name="tokens" heading="Why long conversations get expensive"><noscript><p>Why long conversations get expensive: this chart needs JavaScript.</p></noscript></live-chart>
+<p>This is the plain sum. Many providers charge less for text they have just seen, which is called prompt caching. The shape of the curve stays the same.</p>
+
+<h2 id="words-you-will-meet">Words you will meet</h2>
+<div class="table"><table>
+  <tr><th>Word</th><th>Meaning</th></tr>
+  <tr><td>Message</td><td>One entry in the conversation: from the user, the model or a tool</td></tr>
+  <tr><td>Instructions, system prompt</td><td>Text from you that tells the model how to behave</td></tr>
+  <tr><td>Tool</td><td>A function the model may ask your code to run</td></tr>
+  <tr><td>Tool call</td><td>The model’s request: a tool’s name and arguments</td></tr>
+  <tr><td>Structured output</td><td>An answer with a fixed shape, such as an object with three fields</td></tr>
+  <tr><td>Token</td><td>A piece of a word. Models count and charge in tokens</td></tr>
+  <tr><td>Context window</td><td>The most tokens a model can read at once</td></tr>
+  <tr><td>Human in the loop</td><td>A person must agree before something happens</td></tr>
+  <tr><td>Checkpoint</td><td>Saved state that a process can continue from</td></tr>
+  <tr><td>Durable execution</td><td>Code that carries on after its process has died</td></tr>
+  <tr><td>Idempotent</td><td>Safe to do twice: the second time changes nothing</td></tr>
+</table></div>
+
+<h2 id="two-different-problems">Two different problems</h2>
+<p>Once the loop works, two kinds of questions remain. Keep them apart, because different frameworks answer them.</p>
+<div class="table"><table>
+  <tr><th>Inside the agent</th><th>Around the agent</th></tr>
+  <tr><td>Is the answer valid?</td><td>What happens after the agent?</td></tr>
+  <tr><td>Which tools may it use?</td><td>Who has to approve, and what if they answer on Monday?</td></tr>
+  <tr><td>How do I stop it going round for ever?</td><td>What if the server restarts halfway?</td></tr>
+  <tr><td class="p">Pydantic AI <span class="c">or LangChain</span></td><td class="g">LangGraph <span class="t">or Temporal</span></td></tr>
+</table></div>
+
+<h2 id="do-you-need-an-agent-at-all">Do you need an agent at all?</h2>
+<p>Take the simplest thing that works:</p>
+<ol>
+  <li><b>Ordinary code</b>, if you can write down the rules.</li>
+  <li><b>One model call</b>, to read, sort, summarise or rewrite something.</li>
+  <li><b>A fixed chain of calls</b>, if the steps are always the same.</li>
+  <li><b>An agent</b>, if the model has to choose the steps while it works.</li>
+</ol>
+<p>Keep decisions you can write as a rule in code. Let the model collect and judge facts, and let an <code>if</code> decide about money.</p>
+<p>Between “one call” and “an agent” there are several useful shapes. <a href="../patterns/">Six shapes of AI work</a> shows them.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a>, <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">LangGraph: workflows and agents</a></p>
+
+<quick-check><p>Who runs a tool when the model asks for it?</p>
+<ul><li>The model’s provider, always</li><li right>Your code, which then sends the result back</li><li>The model itself</li></ul>
+<div>For your own functions, the model only returns a name and arguments. That is why you can check, refuse or change every call. Some providers also offer tools they run themselves, such as web search.</div></quick-check>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../plain-words/"><small>Back</small>The four in plain words</a><a class="next-link on" href="../patterns/"><small>Next</small>Six shapes of AI work</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

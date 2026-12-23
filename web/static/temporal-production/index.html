@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-facet="amber">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing, changes and production · AI Frameworks</title>
+<meta name="description" content="A Workflow can run for months. During that time you will change its code. That is the new skill Temporal asks of you.">
+<meta name="application-name" content="AI Frameworks">
+<meta name="apple-mobile-web-app-title" content="AI Frameworks">
+<meta property="og:site_name" content="Promptuary AI Frameworks">
+<meta property="og:title" content="Testing, changes and production · Promptuary AI Frameworks">
+<meta property="og:description" content="A Workflow can run for months. During that time you will change its code. That is the new skill Temporal asks of you.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://ai-frameworks.promptuary.in/temporal-production/">
+<meta property="og:image" content="https://ai-frameworks.promptuary.in/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Promptuary AI Frameworks: logo and address">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ai-frameworks.promptuary.in/temporal-production/">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),e=document.documentElement,d=e.classList;d.add('js');
+if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
+if(localStorage.getItem('ai-frameworks-look')==='bold')e.dataset.look='bold';
+if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))e.dataset[k]=r[k]}catch(e){}</script>
+<link rel="stylesheet" href="../promptuary.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../kit/calm.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Testing, changes and production","description":"A Workflow can run for months. During that time you will change its code. That is the new skill Temporal asks of you.","url":"https://ai-frameworks.promptuary.in/temporal-production/","inLanguage":"en","isAccessibleForFree":true,"learningResourceType":"Lesson","dateModified":"2026-12-23","isPartOf":{"@type":"Course","@id":"https://ai-frameworks.promptuary.in/#course","name":"Promptuary AI Frameworks","url":"https://ai-frameworks.promptuary.in/","description":"Learn Pydantic AI, LangChain, LangGraph and Temporal with short examples you can run. Then see them work together in one simple story.","provider":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}},"publisher":{"@type":"Organization","name":"Promptuary","url":"https://promptuary.in/"}}</script>
+</head>
+<body>
+<a class="skip" href="#page">Skip to content</a>
+<header class="top">
+  <div class="top-start">
+    <button id="menu-button" class="pr-icon-btn" aria-label="Lessons" data-tooltip="Lessons" aria-expanded="false" aria-controls="menu"></button>
+    <a class="lockup" href="../"><img src="../favicon.svg" alt="" width="28" height="28"><b>Promptuary</b><span>AI Frameworks</span></a>
+  </div>
+  <div class="top-middle"><button id="search-button" class="search-button" aria-haspopup="dialog"></button></div>
+  <div class="top-end">
+    <div class="lamps" id="lamps" role="status" hidden><span id="lamp-office" class="lamp">Office</span><span id="lamp-temporal" class="lamp">Temporal</span></div>
+    <button id="backend-button" aria-haspopup="dialog">Connect</button>
+    <button id="search-icon" class="pr-icon-btn" aria-label="Search" data-tooltip="Search" aria-haspopup="dialog"></button>
+    <button id="theme-button" class="pr-icon-btn"></button>
+    <button id="settings-button" class="pr-icon-btn" aria-label="Settings" data-tooltip="Settings" aria-haspopup="dialog"></button>
+    <button id="help-button" class="pr-icon-btn" aria-label="Help" data-tooltip="Help" aria-haspopup="dialog"></button>
+  </div>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Lessons"></nav>
+  <main id="page" tabindex="-1" class="guide" data-at="temporal-production">
+<p class="facts" data-still><span>Temporal</span></p>
+<h1>Testing, changing code and production</h1>
+<p class="lead">A Workflow can run for months. During that time you will change its code. That is the new skill Temporal asks of you.</p>
+
+<h2 id="test-it">Test it</h2>
+<try-code name="temporal_testing" heading="Thirty days, without a real email"><noscript><pre>import asyncio
+from datetime import timedelta
+
+from temporalio import activity, workflow
+from temporalio.runtime import Runtime, TelemetryConfig
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Worker
+
+
+@activity.defn
+async def send_email(to: str) -&gt; str:
+    raise RuntimeError("A test must never send a real email")
+
+
+@workflow.defn
+class Reminder:
+    @workflow.run
+    async def run(self, to: str) -&gt; str:
+        await workflow.sleep(timedelta(days=30))
+        return await workflow.execute_activity(
+            send_email, to, start_to_close_timeout=timedelta(seconds=5)
+        )
+
+
+@activity.defn(name="send_email")  # the same name, so the Workflow does not notice
+async def pretend_send_email(to: str) -&gt; str:
+    return f"pretended to write to {to}"
+
+
+async def test_reminder():
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        async with Worker(
+            env.client, task_queue="test", workflows=[Reminder], activities=[pretend_send_email]
+        ):
+            result = await env.client.execute_workflow(
+                Reminder.run, "sam@example.com", id="test", task_queue="test"
+            )
+    assert result == "pretended to write to sam@example.com"
+    print("Passed. 30 days went by in a moment.")
+
+
+if __name__ == "__main__":
+    Runtime.set_default(Runtime(telemetry=TelemetryConfig(logging=None)))  # keep the output short
+    asyncio.run(test_reminder())</pre><p>Output</p><pre>Passed. 30 days went by in a moment.</pre></noscript></try-code>
+<ul>
+  <li><b>Activities</b> are functions. Test them directly, or with <code>ActivityEnvironment</code> if they use heartbeats.</li>
+  <li><b>Workflows:</b> use the time-skipping server and pretend Activities, as above.</li>
+  <li><b>Replay:</b> save real histories, and run <code>Replayer</code> on them before each release. It finds changes that would break open Workflows.</li>
+</ul>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/best-practices/testing-suite">Testing in Python</a></p>
+
+<h2 id="change-code-while-workflows-are-open">Change code while Workflows are open</h2>
+<p>An open Workflow replays its old history with your <b>new</b> code. If the new code asks for other Activities, or in another order, replay fails with a <code>NondeterminismError</code>.</p>
+<div class="table"><table>
+  <tr><th>Change</th><th>Safe for open Workflows?</th></tr>
+  <tr><td>Anything inside an Activity</td><td>Yes</td></tr>
+  <tr><td>Retry policies and timeouts</td><td>Yes</td></tr>
+  <tr><td>Adding, removing or reordering Activities, timers or child Workflows</td><td><b>No</b></td></tr>
+  <tr><td>Renaming an Activity or Workflow type</td><td><b>No</b></td></tr>
+</table></div>
+<p>There are two ways to make an unsafe change. The first is a <b>patch</b>: old Workflows keep the old path, new ones take the new path.</p>
+<step-diagram name="patch" heading="Old and new, side by side"><noscript><p><b>Old and new, side by side</b></p><ol><li>You add a step: check for fraud before the payment. But 200 Workflows from last week are still open.</li><li>An old one replays with your new code. Its history has <b>no</b> fraud check. So <code>workflow.patched(…)</code> says no.</li><li>It takes the old way. History and code agree.</li><li>A new one asks the same question. It gets yes, and that answer goes into <b>its</b> history.</li><li>It takes the new way. When the last old Workflow has finished, you can remove the question.</li></ol></noscript></step-diagram>
+<pre data-py>
+if workflow.patched("check-fraud-first"):
+    await workflow.execute_activity(check_fraud, order, start_to_close_timeout=limit)
+await workflow.execute_activity(take_payment, order, start_to_close_timeout=limit)
+</pre>
+<p>When no old Workflows are left, replace it with <code>workflow.deprecate_patch(...)</code>, and remove that later. The second way is <b>Worker Versioning</b>: old Workflows stay on Workers with the old code until they finish.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/versioning">Versioning in Python</a>, <a href="https://docs.temporal.io/worker-versioning">Worker Versioning</a></p>
+
+<h2 id="very-long-workflows">Very long Workflows</h2>
+<p>A history cannot grow for ever. Temporal warns you as it gets long, and stops a Workflow at 51,200 events or 50 MB. A loop that never ends should <b>continue as new</b>: same ID, empty history.</p>
+<step-diagram name="continue-new" heading="A story in several volumes"><noscript><p><b>A story in several volumes</b></p><ol><li>A subscription sends a book every month, for ever. Each month adds events.</li><li>Replay reads the whole history. A long one gets slow, and there is a hard limit.</li><li>So the Workflow ends itself with <code>continue_as_new</code>, and hands over the few facts that matter.</li><li>It has the same Workflow ID, so nobody outside notices. The history is short again.</li></ol></noscript></step-diagram>
+<try-code name="temporal_continue" heading="A subscription that starts afresh"><noscript><pre>import asyncio
+import uuid
+
+from temporalio import workflow
+from temporalio.client import Client
+from temporalio.worker import Worker
+
+
+@workflow.defn
+class Subscription:
+    @workflow.run
+    async def run(self, month: int = 1) -&gt; str:
+        for _ in range(3):  # three months in one run, to keep each history short
+            await workflow.sleep(0.05)  # a month, in real life
+            if month == 6:
+                return f"ended after {month} months"
+            month += 1
+        # Start again with an empty history. Only the arguments come along.
+        workflow.continue_as_new(month)
+
+
+async def main():
+    client = await Client.connect("localhost:7233")
+    async with Worker(client, task_queue="long", workflows=[Subscription]):
+        name = f"subscription-{uuid.uuid4().hex[:6]}"
+        first = await client.start_workflow(Subscription.run, id=name, task_queue="long")
+        print(await first.result())  # follows the chain to its end
+        last = await client.get_workflow_handle(name).describe()
+        print("Same ID, a different run:", first.result_run_id != last.run_id)
+        print("Events in the last run:", last.history_length)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre><p>Output</p><pre>ended after 6 months
+Same ID, a different run: True
+Events in the last run: 20</pre></noscript></try-code>
+<p>You do not have to count. <code>workflow.info().is_continue_as_new_suggested()</code> tells you when it is time.</p>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/develop/python/workflows/continue-as-new">Continue-as-new</a>, <a href="https://docs.temporal.io/workflow-execution/limits">Limits</a></p>
+
+<h2 id="temporal-and-ai">Temporal and AI</h2>
+<ul>
+  <li><b>A model call is an Activity.</b> It uses the network, it is slow, and its answer differs each time. Recorded, it is replayed for free.</li>
+  <li><b>Whole agent or single steps?</b> One Activity for the whole agent is simple. One for each model and tool call repeats less after a crash. The <a href="../pydantic-temporal/">story</a> compares both.</li>
+  <li><b>Turn off other retries.</b> Provider clients retry as well, and the numbers multiply.</li>
+  <li><b>Prompts and answers are stored in the history.</b> Encrypt them with a payload codec if they are private.</li>
+</ul>
+<live-chart name="crash" heading="One record for the run, or one for each call?"><noscript><p>One record for the run, or one for each call?: this chart needs JavaScript.</p></noscript></live-chart>
+<p class="docs">Official docs: <a href="https://docs.temporal.io/ai">Temporal for AI</a>, <a href="https://docs.temporal.io/ai/cookbook">AI cookbook</a>, <a href="https://docs.temporal.io/production-deployment/data-encryption">Encryption</a></p>
+
+<h2 id="what-it-costs">What it costs</h2>
+<p>You run a Temporal server or pay for Temporal Cloud, you run Workers, and your team learns the rules above. For a job that takes two seconds and may simply be started again, that is too much.</p>
+
+<h2 id="before-production">Before production</h2>
+<ul class="ticks"><li>Every Activity has a start-to-close timeout.</li><li>Every action that changes something has an idempotency key.</li><li>Errors that will never fix themselves are not retried.</li><li>Replay tests run before each release.</li><li>Long loops continue as new.</li><li>Private data in the history is encrypted.</li><li>You get an alert when Workflows fail, or when tasks wait in the queue.</li></ul>
+
+<quick-check><p>You add an Activity in the middle of a Workflow while old ones are still open. What do you need?</p>
+<ul><li>Nothing</li><li right>A patch, or Worker Versioning</li><li>A longer timeout</li></ul>
+<div>The old histories do not contain the new Activity, so replaying them with the new code would fail.</div></quick-check>
+
+<h2 id="official-docs">Official docs</h2>
+<ul class="links"><li><a href="https://docs.temporal.io/develop/python/best-practices/testing-suite">Testing</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/versioning">Versioning</a></li><li><a href="https://docs.temporal.io/worker-versioning">Worker Versioning</a></li><li><a href="https://docs.temporal.io/develop/python/workflows/continue-as-new">Continue-as-new</a></li><li><a href="https://docs.temporal.io/workflow-execution/limits">Limits</a></li><li><a href="https://docs.temporal.io/production-deployment/data-encryption">Encryption</a></li></ul>
+<nav class="next" aria-label="Previous and next lesson" data-still><a class="next-link back" href="../temporal-messages/"><small>Back</small>Messages and long waits</a><a class="next-link on" href="../temporal-ui/"><small>Next</small>A tour of the Web UI</a></nav>
+</main>
+</div>
+<dialog id="search-dialog" class="palette" aria-label="Search"></dialog>
+<dialog id="settings-dialog" class="settings" aria-labelledby="settings-title"></dialog>
+<dialog id="help-dialog" aria-labelledby="help-title"></dialog>
+<dialog id="backend-dialog" aria-label="Backend"></dialog>
+<div id="toast" class="toast-area" role="status"></div>
+<noscript><style>.top-middle,.top-end,#menu{display:none}step-diagram,live-chart,try-code{display:block;padding:4px 20px}.frame{display:block}</style></noscript>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

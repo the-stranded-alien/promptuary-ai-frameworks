@@ -45,7 +45,8 @@ async function open(hash = '', { width = 1280, height = 820, storage = {}, schem
   await page.locator('main h1').waitFor()
   return page
 }
-const go = async (page, id) => { await page.evaluate((h) => { location.hash = h }, id); await page.waitForFunction((x) => document.querySelector('#menu [aria-current]')?.hash === `#${x}`, id); await page.waitForFunction((x) => document.querySelector('main .next') && document.querySelector('main').dataset.at === x, id) }
+const at = (page, id) => page.waitForFunction((x) => document.querySelector('#menu [aria-current]')?.dataset.id === x && document.querySelector('main').dataset.at === x && document.querySelector('main .next'), id)
+const go = async (page, id) => { await page.evaluate(([kit, x]) => import(kit).then((m) => m.go(x)), [`${BASE}kit/address.js`, id]); await at(page, id) }
 async function axe(page, where) {
   if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(AXE)
   // Reduced motion leaves a 0.01 ms transition, so a new colour is there one frame later.
@@ -54,16 +55,16 @@ async function axe(page, where) {
   for (const v of found) problems.add(`axe, ${where}: ${v}`)
 }
 /** Opens every lesson and measures how much it sticks out. All inside the page, which is ten times faster than one call each. */
-const tooWide = (page) => page.evaluate(async (ids) => {
-  const found = []
+const tooWide = (page) => page.evaluate(async ([kit, ids]) => {
+  const found = [], { go } = await import(kit)
   for (const id of ids) {
-    if (document.querySelector('main').dataset.at !== id) location.hash = id
+    if (document.querySelector('main').dataset.at !== id) go(id)
     for (const end = Date.now() + 20000; document.querySelector('main').dataset.at !== id || !document.querySelector('main .next'); await new Promise((r) => setTimeout(r, 4))) if (Date.now() > end) return [...found, [id, 'did not open']]
     const over = document.documentElement.scrollWidth - innerWidth
     if (over > 0) found.push([id, `${over}px too wide`])
   }
   return found
-}, PAGES.map((p) => p.id))
+}, [`${BASE}kit/address.js`, PAGES.map((p) => p.id)])
 
 const only = option('--only')?.split(','), on = (name) => !only || only.includes(name) // look1 to look11, sizes, use
 const PARTS = 2, share = (n) => PAGES.filter((_, i) => i % PARTS === n), parts = [...Array(PARTS).keys()]
@@ -146,14 +147,14 @@ const readings = (on('sizes') ? [[320, 'serif'], [390, 'atkinson'], [1280, 'grot
 }))
 
 const behaviour = !on('use') ? [] : [job(async () => {
-  const page = await open('', { storage: { [KEYS.read]: JSON.stringify(['welcome', lesson.done]) } }), at = (id) => page.waitForFunction((x) => document.querySelector('#menu [aria-current]').hash === `#${x}`, id)
+  const page = await open('', { storage: { [KEYS.read]: JSON.stringify(['welcome', lesson.done]) } })
   want((await page.locator('#menu a .done').count()) === 2, 'progress is not kept')
-  await go(page, lesson.next[0]); await page.click('.next .on'); await at(lesson.next[1])
+  await go(page, lesson.next[0]); await page.click('.next .on'); await at(page, lesson.next[1])
   want((await page.locator('#menu a .done').count()) === 3, 'Next does not mark a lesson as done')
-  await page.keyboard.press('['); await at(lesson.next[0])
+  await page.keyboard.press('['); await at(page, lesson.next[0])
   const code = await page.locator(':is(.example, .codebox, try-code) .code').first().textContent(); await page.locator('.copy').first().click(); await page.getByText('Copied.').waitFor(); want((await page.evaluate(() => navigator.clipboard.readText())).trim() === code.trim(), 'copy')
   await page.keyboard.press('Control+k'); await page.fill('#search-dialog input', lesson.find); await page.locator('#results span').first().waitFor(); await page.keyboard.press('Enter')
-  await page.waitForFunction(() => location.hash.includes('/')); await page.waitForFunction(() => { const y = document.getElementById(location.hash.split('/')[1])?.getBoundingClientRect().top; return y > 0 && y < innerHeight }).catch(() => problems.add('search does not scroll to the section'))
+  await page.waitForFunction(() => location.hash); await page.waitForFunction(() => { const y = document.getElementById(location.hash.slice(1))?.getBoundingClientRect().top; return y > 0 && y < innerHeight }).catch(() => problems.add('search does not scroll to the section'))
   if (PAGES.some((p) => p.id === 'paths')) { await go(page, 'paths'); want((await page.locator('.path .is-done').count()) > 0, 'paths show no ticks') }
   await page.click('#settings-button'); await page.click('[data-section=storage]')
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=backup]')])
@@ -205,12 +206,31 @@ const safe = !on('use') ? [] : [job(async () => {
   want((await full.locator('#menu a .done').count()) === 1, 'progress that could not be saved disappears from the screen')
 })()]
 
+// Every address: the real page, the old links, Back and Forward, a wrong address, and the page without JavaScript.
+const addresses = !on('use') ? [] : [job(async () => {
+  const [a, b] = lesson.next, name = (id) => PAGES.find((p) => p.id === id).name, page = await open(), h1 = () => page.locator('main h1').innerText()
+  const section = await page.evaluate(async ([base, id]) => { const { slug } = await import(`${base}kit/text.js`), d = new DOMParser().parseFromString(await (await fetch(`${base}chapters/${id}.html`)).text(), 'text/html'); return slug([...d.querySelectorAll('h2')].at(-1).textContent) }, [BASE, a])
+  for (const [link, id, part] of [[`#${a}`, a], [`#${a}/${section}`, a, section], ['#welcome', 'welcome'], ['#library', 'library'], [`index.html#${b}`, b], [`${a}/#${section}`, a, section], [`${b}/index.html`, b], ['', 'welcome']]) {
+    await page.goto(`${BASE}robots.txt`); await page.goto(BASE + link); await at(page, id)
+    want(new URL(page.url()).pathname === new URL(id === 'welcome' ? '' : `${id}/`, BASE).pathname || link.endsWith('index.html'), `${link} ends at ${page.url()}`)
+    if (part) want(await page.evaluate((s) => { const y = document.getElementById(s)?.getBoundingClientRect().top; return location.hash === `#${s}` && (y < innerHeight) }, part), `${link} does not scroll to the section`)
+  }
+  await go(page, a); await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(350); await page.click(`#menu a[data-id="${b}"]`); await at(page, b); want((await page.evaluate(() => scrollY)) === 0, 'a new lesson does not begin at the top')
+  await page.goBack(); await at(page, a); want(Math.abs((await page.evaluate(() => scrollY)) - 600) < 5, 'Back forgets the place'); await page.goForward(); await at(page, b); want((await h1()) === name(b), 'Forward')
+  want((await page.getAttribute('link[rel=canonical]', 'href')).endsWith(`/${b}/`), 'canonical')
+  want((await (await fetch(BASE + 'sitemap.xml')).text()).split('<loc>').length - 1 === PAGES.length, 'the sitemap is not complete')
+  const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(), wrong = []
+  for (const { id } of PAGES) { const html = await (await fetch(`${BASE}${id === 'welcome' ? '' : `${id}/`}`)).text(); if (!html.includes('<h1') || !html.includes('application/ld+json') || /href="#(?!page")/.test(html)) wrong.push(id) }
+  want(!wrong.length, `pages with something missing: ${wrong.slice(0, 5)}`)
+  await plain.goto(`${BASE}${a}/`); want((await plain.locator('main').innerText()).length > 800, 'nothing to read without JavaScript'); await plain.click('.next-link.on'); want(plain.url().endsWith(`/${b}/`), 'Next without JavaScript')
+})()]
+
 // Your library: save, mark as done, where you stopped, and the same in another tab.
 const library = !on('use') ? [] : [job(async () => {
   const page = await open(`#${lesson.next[0]}`), other = await page.context().newPage(), id = lesson.next[0], text = (p) => p.locator('main').innerText()
   page.setDefaultTimeout(15000); other.setDefaultTimeout(15000)
   await other.goto(`${BASE}#library`); await other.getByText('Press Save at the top').waitFor(); await axe(other, 'the empty library')
-  await page.bringToFront(); await page.click('.save'); want((await page.getAttribute('.save', 'aria-pressed')) === 'true', 'Save'); await other.locator(`.shelf a[href="#${id}"]`).waitFor().catch(() => problems.add('a saved lesson does not show in another tab'))
+  await page.bringToFront(); await page.click('.save'); want((await page.getAttribute('.save', 'aria-pressed')) === 'true', 'Save'); await other.locator(`.shelf a[href$="/${id}/"]`).waitFor().catch(() => problems.add('a saved lesson does not show in another tab'))
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight / 2)); await page.waitForTimeout(100); await go(page, 'library'); want(/\d+% read, today/.test(await text(page)), 'Continue is empty')
   await go(page, id); await page.click('[data-done]'); want(/You have done this lesson/.test(await text(page)), 'Mark as done'); want((await page.locator('#menu a .done').count()) === 1, 'Mark as done shows no tick'); await axe(page, 'a lesson that is done and saved')
   await go(page, 'library'); want(!/% read/.test(await text(page)) && /1 of \d+ lessons/.test(await text(page)), 'a lesson that is done is still under Continue'); await axe(page, 'library')
@@ -218,7 +238,7 @@ const library = !on('use') ? [] : [job(async () => {
   await page.click('[data-unsave]'); want(/Press Save at the top/.test(await text(page)), 'Remove'); await page.click('.toast button'); want((await page.locator('[data-unsave]').count()) === 1, 'Remove has no Undo')
   await page.click('[data-backup]'); await page.click('[data-act=deleteHistory]'); await page.click('#settings-button'); await page.click('#settings-dialog nav [data-section=storage]'); want(await page.isDisabled('[data-act=deleteHistory]'), 'the history is not deleted'); await page.keyboard.press('Escape'); await page.click('.toast button').catch(() => problems.add('Undo after deleting the history'))
   await go(page, id); await page.click('[data-done]'); want(!(await page.locator('#menu a .done').count()), 'Mark as not done')
-  await page.setViewportSize({ width: 320, height: 700 }); await page.evaluate(() => { location.hash = 'library' }); await page.locator('[data-unsave]').waitFor(); want(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the library is too wide at 320px')
+  await page.setViewportSize({ width: 320, height: 700 }); await go(page, 'library'); await page.locator('[data-unsave]').waitFor(); want(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the library is too wide at 320px')
 })()]
 
 // Every setting does what it says, is still there after a reload, and can be taken back. Nothing flashes: the page is right before its first script.
@@ -243,17 +263,18 @@ const settings = !on('use') ? [] : [job(async () => {
 // The service worker keeps the course for reading without a connection.
 const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
   const page = await open(), context = page.context()
-  await page.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready))
+  await page.evaluate((b) => navigator.serviceWorker.register(`${b}sw.js`).then(() => navigator.serviceWorker.ready), BASE)
   await page.click('#settings-button'); await page.click('[data-section=storage]'); await page.click('[data-act=offline]'); await page.getByText('Every lesson is on this device now.').waitFor({ timeout: 60000 }).catch(() => problems.add('offline: the lessons are not stored')); await page.keyboard.press('Escape')
   await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller)
   await context.setOffline(true); await page.reload(); await page.locator('main h1').waitFor(); await go(page, lesson.offline)
   want(!/couldn’t be loaded/.test(await page.locator('main').innerText()), 'offline: a lesson is missing')
+  await page.goto(`${BASE}${lesson.next[1]}/`); await page.locator('main .next').waitFor(); want((await page.locator('main h1').innerText()) === PAGES.find((p) => p.id === lesson.next[1]).name, 'offline: the address of a lesson does not open')
 })()]
 
 const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => ['light', 'dark'].map(job(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) }))) : []
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
-const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...settings, ...library, ...offline, ...pictures])
+const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...settings, ...library, ...addresses, ...offline, ...pictures])
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
 console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks, 3 themes and high contrast, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
