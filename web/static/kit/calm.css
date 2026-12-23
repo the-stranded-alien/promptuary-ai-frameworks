@@ -3,20 +3,22 @@
 html:not([data-look=bold]){
   &{--bg-app:#FAFAF8;--surface:#FFFFFF;--surface-2:#F6F6F3;--surface-3:#EFEEEA;--code-bg:#F7F7F4;--text-1:#25232C;--text-2:#54515E;--text-3:#6B6875;--ink-line:#DEDCD5;--draw:#8B8894;--line:1px solid var(--ink-line);--thick:1px solid var(--ink-line);--hard:transparent;--shadow-sm:none;--shadow-md:none;--shadow-lg:0 8px 28px rgb(20 18 30/.10);--shadow-xl:0 18px 60px rgb(20 18 30/.20)}
   &.dark{--bg-app:#17161B;--surface:#1D1C22;--surface-2:#232229;--surface-3:#2B2A32;--code-bg:#1B1A20;--text-1:#DDDBE3;--text-2:#B0ADBA;--text-3:#95929F;--ink-line:#35333D;--draw:#85828F;--shadow-xl:0 18px 60px rgb(0 0 0/.5)}
+  &.theme-sepia{--bg-app:#F3ECDC;--surface:#FBF7EE;--surface-2:#F6EFE0;--surface-3:#ECE2CB;--code-bg:#F1E9D6;--ink-line:#DDD0B4;--draw:#8A7552;--edge:#DDD0B4}&.theme-sepia:not(.high-contrast){--text-1:#2B1E0E;--text-2:#47361F;--text-3:#5E4A33}
+  .segments label:has(:checked){background:var(--accent-soft);color:var(--text-1);box-shadow:inset 0 0 0 1px var(--accent-ink)}
   body{background-image:none}
   main,.reading-preview{--fs-lg:calc(17px*var(--s));--lh:1.7}
   .top{background:var(--surface)}.top::before{display:none}
   #menu{background:var(--bg-app)}
   h1{font-size:calc(clamp(28px,3.4vw,38px)*var(--s,1));font-weight:750;line-height:1.15}
   h2{font-size:calc(23px*var(--s,1));font-weight:700}
-  main .lead{color:var(--text-2)}main>:is(p,ul,ol):not(.path,.map,.trace){max-width:70ch}main>.lead{max-width:62ch}
+  main .lead{color:var(--text-2)}main>:is(p,ul,ol):not(.path,.map,.trace){max-width:var(--measure,70ch)}main>.lead{max-width:min(var(--measure,62ch),62ch)}
   .hl{margin:0;padding:0;background:none;color:inherit;border:0;border-radius:0;box-shadow:none;transform:none;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.14em}
   :is(.button,.btn,.actions button,dialog form button){font-weight:600;box-shadow:none}
   :is(.button,.btn,.actions button,dialog form button):not(:disabled):is(:hover,:active){transform:none;box-shadow:none}
   .actions .button{min-height:44px;border-width:1px}button.main.main,.button.main{border-color:transparent}
   .pr-icon-btn:hover{background:var(--surface-3);--ip-mc-stroke:var(--mark);--ip-mc-fill:var(--accent);--ip-mc-inner-stroke:var(--mark-in)}
   .card,&.dark .card{--ink-line:inherit;border:1px solid var(--edge);background:var(--surface);color:var(--text-1);border-radius:var(--radius-md);box-shadow:none}
-  &{--edge:#DEDCD5;--mark:color-mix(in srgb,var(--accent) 45%,#14102a);--mark-in:#fff}
+  &:not(.theme-sepia){--edge:#DEDCD5}&{--mark:color-mix(in srgb,var(--accent) 45%,#14102a);--mark-in:#fff}
   &.dark{--edge:#35333D;--mark:color-mix(in srgb,var(--accent) 35%,#fff);--mark-in:#17161B}
   .card b::before{content:"";display:inline-block;width:11px;height:11px;margin-right:9px;border-radius:3px;background:var(--fill)}.card b{font-size:calc(18px*var(--s,1));font-weight:700}.card small{color:var(--text-2);font-weight:450}
   .card:hover,.next-link:hover{transform:none;box-shadow:none;background:var(--surface-2)}

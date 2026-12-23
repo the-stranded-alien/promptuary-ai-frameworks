@@ -50,6 +50,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["look1,look2,look3", "look4,look5,look6", "look7,look8,look9", "look10,look11", "sizes", "use"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
@@ -60,9 +64,9 @@ jobs:
       - name: Check every lesson in Chrome
         run: |
           npx playwright-core install --with-deps chrome
-          node tools/kit/check.mjs --all
+          node tools/kit/check.mjs --all --only ${{ matrix.part }}
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && matrix.part == 'use' # one part is enough
         with:
           path: web/static
 

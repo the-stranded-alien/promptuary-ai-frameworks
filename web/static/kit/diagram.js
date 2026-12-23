@@ -4,9 +4,9 @@ import { icon } from "../icons.js";
 import { SCENES } from "../scenes.js";
 import { COURSE } from "../config.js";
 import { esc } from "./text.js";
+import { still } from "./saved.js";
 
 const PITCH_X = 184, PITCH_Y = 126, BOX_X = 138, BOX_Y = 74, PAD_X = 12, PAD_TOP = 26, PAD_BOTTOM = 14;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rich = (text) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*([^*]+)\*/g, "<b>$1</b>");
 const KINDS = COURSE.kinds;
 

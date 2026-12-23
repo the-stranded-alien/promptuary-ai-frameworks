@@ -4,7 +4,7 @@ import { CHECKED, GROUPS, PAGES } from "../course.js";
 import { icon } from "../icons.js";
 import { LiveChart } from "./charts.js";
 import { StepDiagram } from "./diagram.js";
-import { readLessons, saveLessons } from "./saved.js";
+import { readLessons, readSpeech, saveLessons } from "./saved.js";
 import { setUpShell, toast } from "./shell.js";
 import { esc, slug } from "./text.js";
 
@@ -54,13 +54,25 @@ function drawMenu() {
   <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><p><a href="https://github.com/the-stranded-alien/${COURSE.app}" target="_blank" rel="noopener">Code on GitHub</a></p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
 }
 
+/** The button that reads a lesson aloud, where the browser can. */
+export const listenButton = () => ("speechSynthesis" in window ? `<button class="listen">${icon("Speak", 16)}<b>Listen</b></button>` : "");
+
 const LEVELS = ["", "Beginner", "Intermediate", "Advanced"];
 /** Which lesson this is, how hard, how long, and when it was checked. */
 function facts(info) {
   if (extra.facts) return extra.facts(info, page);
   const { group, level, needs = [] } = info, date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), name = (id) => esc(PAGES.find((p) => p.id === id).name);
-  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${info.minutes} min</span><span>Checked on ${date}</span>` : ""}${"speechSynthesis" in window ? `<button class="listen">${icon("Speak", 16)}<b>Listen</b></button>` : ""}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="#${id}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
+  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${info.minutes} min</span><span>Checked on ${date}</span>` : ""}${listenButton()}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="#${id}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
 }
+
+function say(text, done) {
+  const speech = new SpeechSynthesisUtterance(text), { voice, rate } = readSpeech(), voices = speechSynthesis.getVoices(), here = voices.filter((v) => v.localService && /^en/.test(v.lang));
+  // Some voices send the text to a server. Without a choice, take one that works on the device.
+  speech.voice = voices.find((v) => v.voiceURI === voice) ?? here.find((v) => v.default) ?? here[0] ?? null;
+  speech.lang = speech.voice?.lang ?? "en"; speech.rate = rate; speech.onend = speech.onerror = done;
+  speechSynthesis.speak(speech);
+}
+addEventListener("read-aloud", (e) => { stopReading(); say(e.detail); }); // "Try it", in Settings
 
 /** Reads the lesson aloud, one paragraph after another. Code, formulas and drawings are left out. */
 let reading = 0;
@@ -77,8 +89,7 @@ page.addEventListener("click", (e) => {
     const el = mine === reading && parts.shift();
     if (!el) { if (mine === reading) stopReading(); return; }
     const words = el.cloneNode(true); words.querySelectorAll("math").forEach((m) => m.replaceWith(m.children.length < 3 && m.textContent.length < 4 ? m.textContent : " formula "));
-    const speech = new SpeechSynthesisUtterance(words.textContent); speech.lang = "en"; speech.onend = speech.onerror = next;
-    el.classList.add("being-read"); speechSynthesis.speak(speech);
+    el.classList.add("being-read"); say(words.textContent, next);
   };
   next();
 });

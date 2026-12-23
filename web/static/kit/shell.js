@@ -2,7 +2,7 @@
 import { APP_VERSION, COURSE, KEYS, RELEASES } from "../config.js";
 import { icon } from "../icons.js";
 import { PAGES } from "../course.js";
-import { get, isDamaged, makeBackup, openBackup, READING, readLessons, readReading, saveLessons, set, unreadable } from "./saved.js";
+import { get, isDamaged, makeBackup, openBackup, RATES, READING, readLessons, readReading, readSpeech, saveLessons, set, still, unreadable } from "./saved.js";
 import { esc, makeIndex, rank, slug, snippet } from "./text.js";
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +23,7 @@ export function toast(text, action) {
 
 // --- theme ---
 
-const theme = () => (["light", "dark"].includes(get(KEYS.theme)) ? get(KEYS.theme) : "system");
+const theme = () => (["light", "dark", "sepia"].includes(get(KEYS.theme)) ? get(KEYS.theme) : "system");
 const isDark = () => theme() === "dark" || (theme() === "system" && asks("(prefers-color-scheme: dark)"));
 const isHigh = () => (get(KEYS.contrast) ? get(KEYS.contrast) === "high" : asks("(prefers-contrast: more)"));
 
@@ -33,6 +33,7 @@ const look = () => (get(KEYS.look) === "bold" ? "bold" : "calm");
 function paintLook() {
   const root = document.documentElement, dark = isDark();
   root.classList.toggle("dark", dark);
+  root.classList.toggle("theme-sepia", theme() === "sepia");
   root.classList.toggle("high-contrast", isHigh());
   root.dataset.look = look();
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--surface").trim();
@@ -40,15 +41,23 @@ function paintLook() {
   button.innerHTML = icon(dark ? "Sun" : "Moon");
   button.ariaLabel = button.dataset.tooltip = label;
 }
+function keepSetting(key, value) { if (!set(key, value)) toast("This browser won’t save settings, so this lasts until you close the page."); }
 function changeLook(key, value) {
-  if (!set(key, value)) toast("This browser won’t save settings, so this lasts until you close the page.");
-  if (document.startViewTransition && !asks("(prefers-reduced-motion: reduce)")) document.startViewTransition(paintLook);
+  keepSetting(key, value);
+  if (document.startViewTransition && !still()) document.startViewTransition(paintLook);
   else paintLook();
+}
+
+/** The styles for less movement follow the device. This makes them follow the reader when the reader has chosen. */
+let motionRules;
+function paintMotion() {
+  motionRules ??= [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((rule) => rule.media?.mediaText.includes("prefers-reduced-motion")).map((rule) => [rule.media, rule.media.mediaText]);
+  for (const [media, own] of motionRules) media.mediaText = get(KEYS.motion) ? (still() ? "all" : "not all") : own;
 }
 
 function changeReading(change) {
   const next = change ? { ...readReading(), ...change } : null;
-  if (!set(KEYS.reading, next && JSON.stringify(next))) toast("This browser won’t save settings, so this lasts until you close the page.");
+  keepSetting(KEYS.reading, next && JSON.stringify(next));
   paintReading(next || undefined);
 }
 const paintReading = (reading = readReading()) => Object.keys(READING).forEach((k) => (document.documentElement.dataset[k] = reading[k] ?? READING[k][0][0]));
@@ -64,23 +73,36 @@ const title = (id, text, note = "") => `<header class="dialog-title"><div><h2 id
 
 // --- Settings ---
 
-const SECTIONS = [["appearance", "Appearance", "Appearance"], ["reading", "Reading", "Reading"], ["storage", "Storage", "Storage"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
+const SECTIONS = [["appearance", "Appearance", "Appearance"], ["accessibility", "Accessibility", "Accessibility"], ["reading", "Reading", "Reading"], ..."speechSynthesis" in window ? [["features", "Features", "Features"]] : [], ["storage", "Storage", "Storage"], ["app", "App", "App"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
 const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
+/** Two to four choices side by side. The first one of `choices` that equals `now` is pressed. */
+const segments = (name, label, now, choices) => `<div class="segments" role="radiogroup" aria-label="${label}">${choices.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}" ${value === now ? "checked" : ""}>${text}</label>`).join("")}</div>`;
+const themeCards = (name, now, list) => list.map(([id, label, ic, hint]) => `
+      <label class="theme-card"><input type="radio" name="${name}" value="${id}" ${now === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${ic ? icon(ic, 16) : ""}${label}</span>${hint ? `<small>${hint}</small>` : ""}</label>`).join("");
 const PANELS = {
-  appearance: () => `<fieldset class="themes two"><legend>Look</legend>${[["calm", "Calm", "Easy on the eyes, for long reading"], ["bold", "Bold", "Thick lines and strong colours"]].map(([id, label, hint]) => `
-      <label class="theme-card"><input type="radio" name="look" value="${id}" ${look() === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${label}</span><small>${hint}</small></label>`).join("")}</fieldset>
-    <fieldset class="themes"><legend>Theme</legend>${[["system", "System", "SystemTheme"], ["light", "Light", "Sun"], ["dark", "Dark", "Moon"]].map(([id, label, ic]) => `
-      <label class="theme-card"><input type="radio" name="theme" value="${id}" ${theme() === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${icon(ic, 16)}${label}</span></label>`).join("")}</fieldset>
-    <p class="hint">System follows your device, and changes when it does.</p>
-    <label class="set-row"><div><b>High contrast</b><p>Stronger text and borders. Works with light and dark.</p></div><input type="checkbox" role="switch" class="switch" id="contrast" ${isHigh() ? "checked" : ""}></label>`,
+  appearance: () => `<fieldset class="themes two"><legend>Look</legend>${themeCards("look", look(), [["calm", "Calm", "", "Easy on the eyes, for long reading"], ["bold", "Bold", "", "Thick lines and strong colours"]])}</fieldset>
+    <fieldset class="themes four"><legend>Theme</legend>${themeCards("theme", theme(), [["system", "System", "SystemTheme"], ["light", "Light", "Sun"], ["dark", "Dark", "Moon"], ["sepia", "Sepia", "Sepia"]])}</fieldset>
+    <p class="hint">System follows your device, and changes when it does.</p>`,
+  accessibility: () => `<p class="hint">System follows the setting of your device.</p>
+    ${row("High contrast", "Stronger text and borders. Works with every theme.", segments("contrast", "High contrast", get(KEYS.contrast) ?? "", [["", "System"], ["high", "On"], ["normal", "Off"]]))}
+    ${row("Reduce motion", "Drawings, charts and buttons change without moving.", segments("motion", "Reduce motion", get(KEYS.motion) ?? "", [["", "System"], ["less", "On"], ["full", "Off"]]))}
+    <p class="hint">Text size, spacing and a font made for easy reading are in Reading.</p><button class="btn" data-section="reading">Open Reading</button>`,
   reading: () => {
-    const now = readReading(), order = { size: ["small", "normal", "large", "larger"], spacing: ["tight", "normal", "loose"] };
+    const now = readReading(), order = { size: ["small", "normal", "large", "larger"], spacing: ["tight", "normal", "loose"], width: ["narrow", "normal", "wide"] };
     const choices = (k) => (order[k] ? order[k].map((id) => READING[k].find((c) => c[0] === id)) : READING[k]);
     const group = (k, legend, sample) => `<fieldset class="choices ${sample ? "fonts" : ""}"><legend>${legend}</legend>${choices(k).map(([id, name]) => `<label class="choice"><input type="radio" name="${k}" value="${id}" data-reading ${now[k] === id ? "checked" : ""}>${sample ? `<span class="sample" data-font="${id}" aria-hidden="true">${sample}</span>` : ""}<span>${name}</span></label>`).join("")}</fieldset>`;
     return `<p class="hint">For the lessons and their code. Buttons and menus stay the same.</p>
       <div class="reading-preview" aria-hidden="true"><p>${COURSE.sample.text}</p><pre>${COURSE.sample.code}</pre></div>
-      ${group("text", "Text font", "Ag")}${group("code", "Code font", "{}")}${group("size", "Text size")}${group("spacing", "Line spacing")}
+      ${group("text", "Text font", "Ag")}${group("code", "Code font", "{}")}${group("size", "Text size")}${group("spacing", "Line spacing")}${group("width", "Column width")}
+      <label class="set-row"><div><b>Justify text</b><p>Straight edges on both sides, with hyphens.</p></div><input type="checkbox" role="switch" class="switch" id="justify" ${now.justify === "on" ? "checked" : ""}></label>
       <button class="btn" data-act="reading">Use the normal settings</button>`;
+  },
+  features: () => {
+    const now = readSpeech(), voices = speechSynthesis.getVoices().filter((v) => /^en/.test(v.lang));
+    return `<p class="hint">“Listen” at the top of a lesson reads it aloud with a voice of your device.</p>
+      ${row("Voice", "", `<select id="voice" aria-label="Voice"><option value="">Your device’s own</option>${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === now.voice ? "selected" : ""}>${esc(v.name)}${v.localService ? "" : ", uses the internet"}</option>`).join("")}</select>`)}
+      ${row("Speed", "", segments("rate", "Speed", now.rate, RATES.map((x) => [x, `${x}×`])))}
+      <button class="btn" data-act="try">${icon("Speak", 16)}Try it</button>`;
   },
   storage: () => {
     const done = readLessons().size, last = get(KEYS.backup), used = Object.values(KEYS).reduce((n, k) => n + (get(k)?.length || 0), 0);
@@ -92,8 +114,12 @@ const PANELS = {
     ${row("Back up", last ? `Last backup: ${day(last)}.` : "Saves your progress to one file on your device.", `<button class="btn" data-act="backup">${icon("Download", 16)}Back up</button>`)}
     ${row("Restore", "Adds the lessons from a backup to what’s here. Nothing is removed.", `<button class="btn" data-act="restore">${icon("Upload", 16)}Restore…</button><input type="file" accept=".json,application/json" hidden aria-label="Backup file">`)}
     <p class="hint" id="storage-says" role="status"></p>
+    ${row("Reset my settings", "Look, theme, fonts and the rest go back to normal. Your progress stays.", `<button class="btn" data-act="reset">Reset my settings</button>`)}
     ${row("Delete my progress", "Marks every lesson as not done. Your settings stay.", `<button class="btn danger" data-act="delete" ${done ? "" : "disabled"}>${icon("Trash", 16)}Delete my progress</button>`)}`;
   },
+  app: () => `<p class="hint">Installed, ${COURSE.called} opens in its own window, from your dock or home screen.${COURSE.offline ? " Lessons you have opened work without a connection either way." : ""}</p>
+    <div class="set-row"><img src="icon-192.png" alt="" width="42" height="42"><div style="flex:1"><b>${COURSE.name}</b><p>Version ${APP_VERSION}</p></div>${installed ? '<span class="chip">Installed</span>' : offer ? '<button class="btn main" data-act="install">Install</button>' : ""}</div>
+    ${installed || offer ? "" : `<p class="hint">This browser doesn’t offer installing from here. In Chrome or Edge, use the install icon in the address bar. In Safari, choose File, Add to Dock on a Mac, or Share, Add to Home Screen on iPhone and iPad.</p>`}`,
   versions: () => RELEASES.map((r) => `<div class="release"><h4>${r.version}</h4><time datetime="${r.date}">${day(r.date)}</time><ul>${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul>${r.open ? `<button class="btn" data-section="${r.open[0]}">${r.open[1]}</button>` : ""}</div>`).join(""),
   about: () => `<div class="about"><img src="favicon.svg" alt="" width="48" height="48"><h4>Promptuary ${COURSE.name} <span class="chip">Version ${APP_VERSION}</span></h4>
     <p>${COURSE.about}</p>
@@ -101,6 +127,12 @@ const PANELS = {
     <p class="hint">${COURSE.credit}</p>
     <a class="btn" href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`,
 };
+
+// Chrome and Edge say when the course can be installed. Until then there is nothing to press.
+let offer, installed = asks("(display-mode: standalone)");
+const redrawApp = () => { if ($("settings-dialog").querySelector("nav [aria-current]")?.dataset.section === "app") showSection("app"); };
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); offer = e; redrawApp(); });
+addEventListener("appinstalled", () => { installed = true; offer = undefined; redrawApp(); });
 
 function showSection(id) {
   const dialog = $("settings-dialog"), [, label] = SECTIONS.find((s) => s[0] === id);
@@ -125,6 +157,15 @@ function download(name, text) {
 
 const ACTIONS = {
   reading() { changeReading(null); showSection("reading"); },
+  async install() { const asked = offer; offer = undefined; await asked?.prompt(); redrawApp(); },
+  try() { dispatchEvent(new CustomEvent("read-aloud", { detail: COURSE.sample.text })); },
+  reset() {
+    const names = [KEYS.look, KEYS.theme, KEYS.contrast, KEYS.motion, KEYS.reading, KEYS.speech], before = names.map(get);
+    const put = (values) => { names.forEach((k, i) => set(k, values[i] ?? null)); paintLook(); paintReading(); paintMotion(); };
+    put([]);
+    $("settings-dialog").close();
+    toast("Your settings are back to normal.", { label: "Undo", run: () => put(before) });
+  },
   async keep(say) {
     const yes = await navigator.storage?.persist?.().catch(() => false);
     say(yes ? "Protected. The browser won’t clear your progress by itself." : "The browser said no for now. Keep a backup instead.");
@@ -165,7 +206,11 @@ function setUpSettings() {
     if (e.target.name === "look") changeLook(KEYS.look, e.target.value);
     if (e.target.name === "theme") changeLook(KEYS.theme, e.target.value === "system" ? null : e.target.value);
     if ("reading" in e.target.dataset) changeReading({ [e.target.name]: e.target.value });
-    if (e.target.id === "contrast") changeLook(KEYS.contrast, e.target.checked ? "high" : "normal");
+    if (e.target.name === "contrast") changeLook(KEYS.contrast, e.target.value || null);
+    if (e.target.name === "motion") { keepSetting(KEYS.motion, e.target.value || null); paintMotion(); }
+    if (e.target.id === "justify") changeReading({ justify: e.target.checked ? "on" : "off" });
+    if (e.target.id === "voice") keepSetting(KEYS.speech, JSON.stringify({ ...readSpeech(), voice: e.target.value }));
+    if (e.target.name === "rate") keepSetting(KEYS.speech, JSON.stringify({ ...readSpeech(), rate: Number(e.target.value) }));
     if (e.target.type !== "file" || !e.target.files[0]) return;
     try {
       const backup = openBackup(await e.target.files[0].text());
@@ -237,8 +282,10 @@ export function setUpShell({ step }) {
   $("help-button").innerHTML = icon("Help");
   paintLook();
   paintReading();
+  paintMotion();
+  if ("speechSynthesis" in window) speechSynthesis.getVoices(); // Chrome loads the list after the first time it is asked
   for (const query of ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"]) matchMedia(query).addEventListener("change", paintLook);
-  addEventListener("storage", (e) => { if ([KEYS.look, KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
+  addEventListener("storage", (e) => { if ([KEYS.look, KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.motion, null].includes(e.key)) paintMotion(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
   let told = false; // once is enough: every lesson would say it again
   addEventListener("not-saved", () => { if (!told) toast("Your progress couldn’t be saved: this browser’s storage is full or turned off.", { label: "Back up", run: () => ACTIONS.backup(() => {}) }); told = true; });
   if (isDamaged()) toast("Some of your progress couldn’t be read. It is kept safe.", { label: "Show me", run: () => openSettings("storage") });

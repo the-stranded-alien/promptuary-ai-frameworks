@@ -34,7 +34,7 @@ Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/serve
 
 ## Look
 
-- Two looks, for every theme: **Calm** (the default, `kit/calm.css`: thin lines, no shadows, made for long reading) and **Bold** (`kit/kit.css`: ink lines, flat fills, hard shadows), chosen in Settings, Appearance. Check both after a change.
+- Two looks, for every theme: **Calm** (the default, `kit/calm.css`: thin lines, no shadows, made for long reading) and **Bold** (`kit/kit.css`: ink lines, flat fills, hard shadows), chosen in Settings, Appearance. Check both after a change. Sepia works with both.
 - Settings, Reading changes the fonts, size and spacing of the lessons only (`READING` in `kit/saved.js`, `[data-text]`, `[data-code]`, `[data-size]` and `[data-spacing]` in `kit/kit.css`). Header, menus and dialogs stay in Inter. In `main`, sizes must use the `--fs-*` tokens or `calc(… * var(--s, 1))`, or they won't follow the size setting.
 - Fonts are self-hosted and all under the OFL: see `web/static/fonts/LICENSES.txt`.
 

@@ -24,9 +24,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>try{var t=localStorage.getItem('ai-frameworks-theme')||'system',c=localStorage.getItem('ai-frameworks-contrast'),d=document.documentElement.classList;
 if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))d.add('dark');
+if(t==='sepia')d.add('theme-sepia');
 if(localStorage.getItem('ai-frameworks-look')==='bold')document.documentElement.dataset.look='bold';
 if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
-var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing)$/.test(k))document.documentElement.dataset[k]=r[k]}catch(e){}</script>
+var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing|width|justify)$/.test(k))document.documentElement.dataset[k]=r[k]}catch(e){}</script>
 <link rel="stylesheet" href="promptuary.css">
 <link rel="stylesheet" href="kit/kit.css">
 <link rel="stylesheet" href="style.css">

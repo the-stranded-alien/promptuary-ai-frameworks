@@ -1,6 +1,7 @@
 // <live-chart name="…" heading="…">: a chart with sliders. Every number is worked out here, from the rule the text explains.
 import { CHARTS } from "../chart-list.js";
 import { esc } from "./text.js";
+import { still } from "./saved.js";
 
 
 let made = 0;
@@ -36,6 +37,6 @@ export class LiveChart extends HTMLElement {
   draw() {
     const { option, says } = this.spec.draw(this.values);
     this.querySelector(".says").textContent = says;
-    this.chart?.setOption({ ...option, animation: !matchMedia("(prefers-reduced-motion: reduce)").matches, animationDuration: 300, animationDurationUpdate: 200, textStyle: { fontFamily: getComputedStyle(this).fontFamily } }, { notMerge: !!this.spec.choices });
+    this.chart?.setOption({ ...option, animation: !still(), animationDuration: 300, animationDurationUpdate: 200, textStyle: { fontFamily: getComputedStyle(this).fontFamily } }, { notMerge: !!this.spec.choices });
   }
 }

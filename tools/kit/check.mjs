@@ -2,8 +2,8 @@
 // Opens the published page in real Chrome and checks every lesson.
 // Several pages share the lessons, so all of it runs at the same time.
 // What is special about a course (which lessons to try, extra checks) is in tools/course.mjs.
-//   node tools/kit/check.mjs [--only look1,…,look8,sizes,use] [--all]
-// Looks 1 to 4 are Calm in four themes, 5 to 8 are Bold. Bold is checked on every third lesson, or on every lesson with --all, as in CI. [--shots <folder>]      needs Chrome
+//   node tools/kit/check.mjs [--only look1,…,look11,sizes,use] [--all]
+// Looks 1 to 4 are Calm in four themes, 5 to 8 are Bold, 9 to 11 are Sepia. From 5 on, every third lesson is checked, or on every lesson with --all, as in CI. [--shots <folder>]      needs Chrome
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -39,7 +39,7 @@ async function open(hash = '', { width = 1280, height = 820, storage = {}, schem
   const page = await context.newPage()
   page.setDefaultTimeout(process.env.CI ? 30000 : 15000); page.setDefaultNavigationTimeout(40000)
   page.on('pageerror', (e) => problems.add(`page error: ${e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error' && !lesson.expected?.test(m.location().url)) problems.add(`console: ${m.text()} ${m.location().url}`) })
+  page.on('console', (m) => { if (m.type() === 'error' && !lesson.expected?.test(m.location().url) && !/ERR_FAILED/.test(m.text())) problems.add(`console: ${m.text()} ${m.location().url}`) })
   page.on('request', (r) => { if (!r.url().startsWith(BASE) && !/^(data|blob):/.test(r.url())) problems.add(`outside request: ${r.url()}`) })
   await page.goto(BASE + hash)
   await page.locator('main h1').waitFor()
@@ -65,10 +65,12 @@ const tooWide = (page) => page.evaluate(async (ids) => {
   return found
 }, PAGES.map((p) => p.id))
 
-const only = option('--only')?.split(','), on = (name) => !only || only.includes(name) // look1, look2, look3, look4, sizes, use
+const only = option('--only')?.split(','), on = (name) => !only || only.includes(name) // look1 to look11, sizes, use
 const PARTS = 2, share = (n) => PAGES.filter((_, i) => i % PARTS === n), parts = [...Array(PARTS).keys()]
 const THEMES = [['light', {}], ['dark', { [KEYS.theme]: 'dark' }], ['light high contrast', { [KEYS.contrast]: 'high' }], ['dark high contrast', { [KEYS.theme]: 'dark', [KEYS.contrast]: 'high' }]]
 const LOOKS = ['calm', 'bold'].flatMap((look) => THEMES.map(([name, storage]) => [`${look}, ${name}`, { ...storage, [KEYS.look]: look }]))
+const SEPIA = { [KEYS.theme]: 'sepia' }
+LOOKS.push(['calm, sepia', SEPIA], ['calm, sepia high contrast', { ...SEPIA, [KEYS.contrast]: 'high' }], ['bold, sepia', { ...SEPIA, [KEYS.look]: 'bold' }])
 
 /** Clicks through every drawing and moves every slider of the lesson. */
 const play = (page) => page.evaluate(async () => {
@@ -117,7 +119,7 @@ const everyLesson = LOOKS.flatMap(([look, storage], n) => !on(`look${n + 1}`) ? 
   if (part) return
   for (const name of ['settings', 'help']) {
     await page.click(`#${name}-button`)
-    if (name === 'settings') for (const s of ['appearance', 'reading', 'storage', 'versions', 'about']) { await page.click(`[data-section=${s}]`); await axe(page, `Settings ${s}, ${look}`) }
+    if (name === 'settings') for (const s of ['appearance', 'accessibility', 'reading', 'features', 'storage', 'app', 'versions', 'about']) { await page.click(`[data-section=${s}]`); await axe(page, `Settings ${s}, ${look}`) }
     else await axe(page, `Help, ${look}`)
     if (shots && name === 'settings') { await page.click('[data-section=reading]'); await page.waitForTimeout(300) }
     if (shots) await page.screenshot({ path: join(shots, `${name}-${look.replaceAll(' ', '-')}.png`) })
@@ -201,6 +203,25 @@ const safe = !on('use') ? [] : [job(async () => {
   want((await full.locator('#menu a .done').count()) === 1, 'progress that could not be saved disappears from the screen')
 })()]
 
+// Every setting does what it says, is still there after a reload, and can be taken back. Nothing flashes: the page is right before its first script.
+const settings = !on('use') ? [] : [job(async () => {
+  const page = await open(`#${lesson.next[0]}`), root = async (f) => { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return page.evaluate(f) }, // see axe()
+    section = (id) => page.click(`#settings-dialog nav [data-section=${id}]`), pick = (name, value) => page.check(`#settings-dialog input[name=${name}][value="${value}"]`, { force: true })
+  await page.click('#settings-button'); await pick('theme', 'sepia'); const paper = await root(() => getComputedStyle(document.body).backgroundColor); want(paper === 'rgb(243, 236, 220)', `sepia is ${paper}`)
+  await section('accessibility'); await pick('contrast', 'high'); want(await root(() => document.documentElement.classList.contains('high-contrast')), 'high contrast'); await pick('contrast', ''); want(!(await root(() => document.documentElement.classList.contains('high-contrast'))), 'high contrast does not follow the system again')
+  const still = () => root(() => parseFloat(getComputedStyle(document.querySelector('.next-link')).transitionDuration) < 0.001); want(await still(), 'the device asks for less movement'); await pick('motion', 'full'); want(!(await still()), 'Reduce motion, Off'); await pick('motion', 'less'); want(await still(), 'Reduce motion, On')
+  const width = () => root(() => document.querySelector('main > p:not(.lead, .facts, .needs)').getBoundingClientRect().width), normal = await width()
+  await section('reading'); await pick('width', 'narrow'); want((await width()) < normal - 20, 'Column width, Narrow'); await page.check('#justify'); want(await root(() => getComputedStyle(document.querySelector('main > p:not(.lead, .facts, .needs)')).textAlign === 'justify'), 'Justify text')
+  await section('features'); await pick('rate', '1.25')
+  await page.route('**/app.js', (r) => r.abort()); await page.reload({ waitUntil: 'load' })
+  want(await root(() => { const d = document.documentElement; return d.classList.contains('theme-sepia') && d.dataset.width === 'narrow' && d.dataset.justify === 'on' }), 'the page flashes the normal settings first')
+  await page.unroute('**/app.js'); await page.reload(); await page.locator('main h1').waitFor(); want(await still(), 'motion is not remembered')
+  await page.click('#settings-button'); await section('features'); want(await page.isChecked('input[name=rate][value="1.25"]'), 'speed is not remembered')
+  await section('storage'); await page.click('[data-act=reset]'); want(await root(() => { const d = document.documentElement; return !d.classList.contains('theme-sepia') && d.dataset.width === 'normal' }), 'Reset my settings')
+  await page.click('.toast button'); want(await root(() => { const d = document.documentElement; return d.classList.contains('theme-sepia') && d.dataset.width === 'narrow' }), 'Reset my settings has no Undo')
+  await page.click('#settings-button'); await section('app'); await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { document.title = 'asked' }; dispatchEvent(e) }); await page.click('[data-act=install]'); want((await page.title()) === 'asked', 'Install does nothing')
+})()]
+
 // The service worker keeps the course for reading without a connection.
 const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
   const page = await open(), context = page.context()
@@ -214,9 +235,9 @@ const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
 const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => ['light', 'dark'].map(job(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) }))) : []
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
-const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...offline, ...pictures])
+const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...settings, ...offline, ...pictures])
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
-console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks in 4 themes, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
+console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks, 3 themes and high contrast, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
 if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page
 process.exit(problems.size ? 1 : 0)

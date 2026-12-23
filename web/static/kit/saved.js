@@ -12,11 +12,24 @@ export const READING = {
   code: [["jetbrains", "JetBrains Mono"], ["fira", "Fira Code"], ["source", "Source Code Pro"]],
   size: [["normal", "Normal"], ["small", "Small"], ["large", "Large"], ["larger", "Largest"]],
   spacing: [["normal", "Normal"], ["tight", "Tight"], ["loose", "Loose"]],
+  width: [["normal", "Normal"], ["narrow", "Narrow"], ["wide", "Wide"]],
+  justify: [["off", "Off"], ["on", "On"]],
 };
 export function readReading() {
   let saved = {};
   try { saved = JSON.parse(get(KEYS.reading) || "{}") || {}; } catch { /* damaged: use the defaults */ }
   return Object.fromEntries(Object.entries(READING).map(([k, choices]) => [k, choices.some(([id]) => id === saved[k]) ? saved[k] : choices[0][0]]));
+}
+
+/** Should things stand still? The reader's own choice wins, then the device's. */
+export const still = () => { const chosen = get(KEYS.motion); return chosen ? chosen === "less" : matchMedia("(prefers-reduced-motion: reduce)").matches; };
+
+/** The voice and the speed for reading aloud. */
+export const RATES = [0.85, 1, 1.25, 1.5];
+export function readSpeech() {
+  let saved = {};
+  try { saved = JSON.parse(get(KEYS.speech) || "{}") || {}; } catch { /* damaged: use the defaults */ }
+  return { voice: typeof saved.voice === "string" ? saved.voice : "", rate: RATES.includes(saved.rate) ? saved.rate : 1 };
 }
 
 // --- progress ---
@@ -55,7 +68,7 @@ export function saveLessons(lessons) {
 
 export const makeBackup = () => JSON.stringify({
   app: COURSE.app, version: 1, appVersion: APP_VERSION, createdAt: new Date().toISOString(), counts: { lessons: readLessons().size },
-  lessons: [...readLessons()], settings: { look: get(KEYS.look), theme: get(KEYS.theme), contrast: get(KEYS.contrast), ...(KEYS.backend ? { backend: get(KEYS.backend) } : {}), reading: readReading() },
+  lessons: [...readLessons()], settings: { look: get(KEYS.look), theme: get(KEYS.theme), contrast: get(KEYS.contrast), motion: get(KEYS.motion), speech: readSpeech(), ...(KEYS.backend ? { backend: get(KEYS.backend) } : {}), reading: readReading() },
 }, null, 1);
 
 /** Checks a backup before anything changes. Throws an Error with words for the reader. */

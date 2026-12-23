@@ -22,7 +22,7 @@ test('the names in the browser are the ones people already have', () => { for (c
 test('progress and settings of an earlier version are read', () => {
   for (const [k, v] of Object.entries(old.browser)) store.set(k, v)
   assert.deepEqual([...saved.readLessons()], old.lessons)
-  assert.deepEqual(saved.readReading(), old.reading)
+  for (const [k, v] of Object.entries(old.reading)) assert.equal(saved.readReading()[k], v)
   assert.equal(saved.get(KEYS.theme), 'dark')
 })
 test('a backup of an earlier version opens', () => assert.deepEqual(saved.openBackup(JSON.stringify(old.backup)).lessons, old.lessons))
@@ -83,6 +83,13 @@ test('a damaged list that cannot be put aside is not written over', () => {
 test('damaged settings fall back to the normal ones', () => {
   const normal = saved.readReading()
   for (const broken of ['{"text"', 'null', '7', '{"text":"comic","size":3}']) { store.set(KEYS.reading, broken); assert.deepEqual(saved.readReading(), normal) }
+})
+
+test('a damaged choice of voice falls back too, and a backup holds every setting', () => {
+  for (const broken of ['{"voice"', 'null', '7', '{"voice":5,"rate":99}']) { store.set(KEYS.speech, broken); assert.deepEqual(saved.readSpeech(), { voice: '', rate: 1 }) }
+  store.set(KEYS.speech, '{"voice":"x","rate":1.25}'); store.set(KEYS.motion, 'less')
+  const { settings } = JSON.parse(saved.makeBackup())
+  assert.deepEqual([settings.speech, settings.motion, settings.reading.width], [{ voice: 'x', rate: 1.25 }, 'less', 'normal'])
 })
 
 test('versions: the same number everywhere, newest first, at most four notes', () => {
