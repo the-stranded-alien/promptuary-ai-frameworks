@@ -5,6 +5,7 @@ import { PAGES } from "../course.js";
 import { SIZE } from "../built.js";
 import { go as open, ROOT } from "./address.js";
 import { addBackup, get, isDamaged, isRemembering, makeBackup, openBackup, RATES, READING, readLessons, readLibrary, readReading, readSpeech, saveLessons, saveLibrary, set, SETTING_KEYS, still, unreadable } from "./saved.js";
+import { canAI, isAI, language, LANGUAGES } from "./reader.js";
 import { esc, makeIndex, rank, slug, snippet } from "./text.js";
 
 const $ = (id) => document.getElementById(id);
@@ -101,9 +102,11 @@ const PANELS = {
   },
   features: () => {
     const remember = `<label class="set-row"><div><b>Remember what I read</b><p>Shows where you stopped, in Your library. Turning it off keeps what is there: delete that in Storage.</p></div><input type="checkbox" role="switch" class="switch" id="remember" ${isRemembering() ? "checked" : ""}></label>`;
-    if (!("speechSynthesis" in window)) return remember;
+    const { summarise, translate } = canAI(), ai = isAI();
+    const smart = summarise || translate ? `<label class="set-row"><div><b>Hide AI features</b><p>Removes Summarise and Translate from the lessons. They use the AI in your browser, and nothing is sent anywhere.</p></div><input type="checkbox" role="switch" class="switch" id="hide-ai" ${ai ? "" : "checked"}></label>${ai && translate ? row("Translate into", "", `<select id="language" aria-label="Translate into">${LANGUAGES.map(([code, name]) => `<option value="${code}" ${language()[0] === code ? "selected" : ""}>${name}</option>`).join("")}</select>`) : ""}` : row("Summarise and translate", "This browser has no AI of its own. A recent Chrome or Edge on a computer can do both on your device.", "");
+    if (!("speechSynthesis" in window)) return remember + smart;
     const now = readSpeech(), voices = speechSynthesis.getVoices().filter((v) => /^en/.test(v.lang));
-    return `${remember}<p class="hint">“Listen” at the top of a lesson reads it aloud with a voice of your device.</p>
+    return `${remember}${smart}<p class="hint">“Listen” at the top of a lesson reads it aloud with a voice of your device.</p>
       ${row("Voice", "", `<select id="voice" aria-label="Voice"><option value="">Your device’s own</option>${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === now.voice ? "selected" : ""}>${esc(v.name)}${v.localService ? "" : ", uses the internet"}</option>`).join("")}</select>`)}
       ${row("Speed", "", segments("rate", "Speed", now.rate, RATES.map((x) => [x, `${x}×`])))}
       <button class="btn" data-act="try">${icon("Speak", 16)}Try it</button>`;
@@ -164,7 +167,7 @@ function download(name, text) {
 /** Sets every setting at once: what is missing goes back to normal. Gives back a way to undo it. */
 function putSettings(values) {
   const before = Object.fromEntries(SETTING_KEYS.map((k) => [k, get(k)]));
-  SETTING_KEYS.forEach((k) => set(k, values[k] ?? null)); paintLook(); paintReading(); paintMotion();
+  SETTING_KEYS.forEach((k) => set(k, values[k] ?? null)); paintLook(); paintReading(); paintMotion(); dispatchEvent(new Event("reader"));
   return () => putSettings(before);
 }
 /** Empties one list of the library, with Undo. */
@@ -242,6 +245,9 @@ function setUpSettings() {
     if (e.target.name === "contrast") changeLook(KEYS.contrast, e.target.value || null);
     if (e.target.name === "motion") { keepSetting(KEYS.motion, e.target.value || null); paintMotion(); }
     if (e.target.id === "remember") keepSetting(KEYS.remember, e.target.checked ? null : "off");
+    if (e.target.id === "hide-ai") { keepSetting(KEYS.ai, e.target.checked ? "off" : null); showSection("features"); $("hide-ai").focus(); }
+    if (e.target.id === "language") keepSetting(KEYS.language, e.target.value);
+    if (["hide-ai", "language"].includes(e.target.id)) dispatchEvent(new Event("reader"));
     if (e.target.id === "justify") changeReading({ justify: e.target.checked ? "on" : "off" });
     if (e.target.id === "voice") keepSetting(KEYS.speech, JSON.stringify({ ...readSpeech(), voice: e.target.value }));
     if (e.target.name === "rate") keepSetting(KEYS.speech, JSON.stringify({ ...readSpeech(), rate: Number(e.target.value) }));

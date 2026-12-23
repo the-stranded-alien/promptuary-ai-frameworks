@@ -10,6 +10,9 @@ const known = (id) => id === "library" || PAGES.some((p) => p.id === id);
 /** The address of a lesson, or of one section of it. The first page has the address of the course. */
 export const to = (id, section) => `${ROOT.pathname}${id === "welcome" ? "" : `${id}/`}${section ? `#${section}` : ""}`;
 
+/** The address to share, also from a copy on your own computer. */
+export const publicAddress = (id) => new URL(id === "welcome" ? "/" : `/${id}/`, document.querySelector("link[rel=canonical]").href).href;
+
 /** Which lesson and section an address means, or null when it is not one of ours. */
 export function read(address) {
   const { origin, pathname, hash } = new URL(address, location.href);

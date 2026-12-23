@@ -12,7 +12,7 @@ const when = (at) => { const days = Math.round((new Date().setHours(0, 0, 0, 0) 
 // --- on a lesson: Save, and Mark as done ---
 
 const paint = { save(button, on) { button.setAttribute("aria-pressed", on); button.innerHTML = `${icon("Bookmark", 16)}<b>${on ? "Saved" : "Save"}</b>`; } };
-export const saveButton = (id) => `<button class="listen save" data-id="${id}"></button>`;
+export const saveButton = (id) => `<button class="tool save" data-id="${id}"></button>`;
 export const doneRow = (id) => `<p class="done-row" data-id="${id}"></p>`;
 /** Shows what is saved and done, after it changed here or in another tab. */
 export function paintButtons() {

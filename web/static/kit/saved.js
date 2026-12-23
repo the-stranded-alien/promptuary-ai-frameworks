@@ -89,7 +89,7 @@ export function recordProgress(id, progress) {
 
 /** The settings a backup holds, by name. The address of your backend is not one: a file must not decide what a page connects to. */
 const SETTINGS = {
-  look: (v) => v === "bold" || v === "calm", theme: (v) => ["light", "dark", "sepia"].includes(v), contrast: (v) => v === "high" || v === "normal", motion: (v) => v === "less" || v === "full", remember: (v) => v === "off",
+  look: (v) => v === "bold" || v === "calm", theme: (v) => ["light", "dark", "sepia"].includes(v), contrast: (v) => v === "high" || v === "normal", motion: (v) => v === "less" || v === "full", remember: (v) => v === "off", ai: (v) => v === "off", language: (v) => /^[a-z]{2}$/.test(v),
 };
 export const SETTING_KEYS = [...Object.keys(SETTINGS), "reading", "speech"].map((k) => KEYS[k]);
 

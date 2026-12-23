@@ -2,11 +2,12 @@
 import { COURSE } from "../config.js";
 import { CHECKED, GROUPS, PAGES } from "../course.js";
 import { icon } from "../icons.js";
-import { go, read, ROOT, to } from "./address.js";
+import { go, publicAddress, read, ROOT, to } from "./address.js";
 import { LiveChart } from "./charts.js";
 import { StepDiagram } from "./diagram.js";
-import { doneRow, libraryPage, paintButtons, saveButton } from "./library.js";
-import { readLessons, readSpeech, recordProgress, saveLessons } from "./saved.js";
+import { doneRow, libraryPage, paintButtons } from "./library.js";
+import { leaveReader, paintLine, paintReader, readerBar } from "./reader.js";
+import { readLessons, recordProgress, saveLessons } from "./saved.js";
 import { openSettings, setUpShell, toast } from "./shell.js";
 import { esc, slug } from "./text.js";
 
@@ -39,7 +40,7 @@ class QuickCheck extends HTMLElement {
 // --- pages ---
 
 let current;
-let extra = {}; // what only this course does: facts(info, page) and draw(page, id)
+let extra = {}; // what only this course does: checked(info), which says what a lesson was checked with, and draw(page, id)
 const place = () => read(location.href) ?? { id: "welcome" };
 
 function drawMenu() {
@@ -56,45 +57,19 @@ function drawMenu() {
   <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><p><a href="https://github.com/the-stranded-alien/${COURSE.app}" target="_blank" rel="noopener">Code on GitHub</a></p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
 }
 
-/** The buttons beside the facts: read aloud, where the browser can, and save. */
-export const lessonButtons = ({ id }) => saveButton(id) + ("speechSynthesis" in window ? `<button class="listen">${icon("Speak", 16)}<b>Listen</b></button>` : "");
-
 const LEVELS = ["", "Beginner", "Intermediate", "Advanced"];
 /** Which lesson this is, how hard, how long, and when it was checked. */
 function facts(info) {
-  if (extra.facts) return extra.facts(info, page);
-  const { group, level, needs = [] } = info, date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), name = (id) => esc(PAGES.find((p) => p.id === id).name);
-  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${info.minutes} min</span><span>Checked on ${date}</span>` : ""}${lessonButtons(info)}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="${to(id)}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
+  const { group, level, minutes, needs = [] } = info, name = (id) => esc(PAGES.find((p) => p.id === id).name), checked = extra.checked?.(info) ?? (level ? "Checked" : "");
+  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${minutes} min</span>` : ""}${checked ? `<span>${checked} on ${day(CHECKED)}</span>` : ""}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="${to(id)}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
 }
+const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-function say(text, done) {
-  const speech = new SpeechSynthesisUtterance(text), { voice, rate } = readSpeech(), voices = speechSynthesis.getVoices(), here = voices.filter((v) => v.localService && /^en/.test(v.lang));
-  // Some voices send the text to a server. Without a choice, take one that works on the device.
-  speech.voice = voices.find((v) => v.voiceURI === voice) ?? here.find((v) => v.default) ?? here[0] ?? null;
-  speech.lang = speech.voice?.lang ?? "en"; speech.rate = rate; speech.onend = speech.onerror = done;
-  speechSynthesis.speak(speech);
+/** At the end: what was corrected in this lesson, and a way to tell us about a mistake. */
+function corrections({ id, name }) {
+  const list = COURSE.corrections?.[id] ?? [], title = encodeURIComponent(`Mistake in: ${name}`), body = encodeURIComponent(`Lesson: ${document.querySelector("link[rel=canonical]").href}\n\nWhat is wrong:\n\n`);
+  return `<div class="mistakes">${list.map(([date, what]) => `<p><b>Corrected on ${day(date)}:</b> ${esc(what)}</p>`).join("")}<p><a href="https://github.com/the-stranded-alien/${COURSE.app}/issues/new?title=${title}&body=${body}">Report a mistake</a> on GitHub.</p></div>`;
 }
-addEventListener("read-aloud", (e) => { stopReading(); say(e.detail); }); // "Try it", in Settings
-
-/** Reads the lesson aloud, one paragraph after another. Code, formulas and drawings are left out. */
-let reading = 0;
-function stopReading() { reading++; window.speechSynthesis?.cancel(); page.querySelector(".being-read")?.classList.remove("being-read"); const b = page.querySelector(".listen b"); if (b) b.textContent = "Listen"; }
-page.addEventListener("click", (e) => {
-  const button = e.target.closest(".listen");
-  if (!button) return;
-  if (button.textContent === "Stop") return stopReading();
-  stopReading();
-  const mine = reading, parts = [...page.querySelectorAll(":scope > :is(h1,h2,h3,p,ul,ol):not(.facts,.needs,.links)")].flatMap((el) => (/^[UO]L$/.test(el.tagName) ? [...el.children] : [el]));
-  button.querySelector("b").textContent = "Stop";
-  const next = () => {
-    page.querySelector(".being-read")?.classList.remove("being-read");
-    const el = mine === reading && parts.shift();
-    if (!el) { if (mine === reading) stopReading(); return; }
-    const words = el.cloneNode(true); words.querySelectorAll("math").forEach((m) => m.replaceWith(m.children.length < 3 && m.textContent.length < 4 ? m.textContent : " formula "));
-    el.classList.add("being-read"); say(words.textContent, next);
-  };
-  next();
-});
 
 function contents() {
   const heads = [...page.querySelectorAll("h2")].filter((h) => !h.closest("quick-check, practice-quiz, flash-cards, agency-demo, .chooser"));
@@ -143,12 +118,12 @@ export async function show({ again = false, y = 0 } = {}) {
   closeMenu();
   if (id === current && !again) { if (!jump(section)) scrollTo(0, y); return; }
   leave();
-  if (id === "library") { visit = null; stopReading(); current = id; page.className = "guide"; page.dataset.at = id; delete page.dataset.fw; drawLibrary(); drawMenu(); document.title = `Your library · ${COURSE.name}`; scrollTo(0, 0); if (!first) page.focus({ preventScroll: true }); return; }
+  if (id === "library") { visit = null; leaveReader(); current = id; page.className = "guide"; page.dataset.at = id; delete page.dataset.fw; drawLibrary(); drawMenu(); paintLine(); document.title = `Your library · ${COURSE.name}`; scrollTo(0, 0); if (!first) page.focus({ preventScroll: true }); return; }
   const here = ready?.id === id ? ready.html : null; ready = null;
   const response = here ? null : await fetch(new URL(`chapters/${id}.html`, ROOT), { cache: "no-cache" }).catch(() => ({ ok: false }));
   const html = here ?? (response.ok ? await response.text() : `<h1>${PAGES[i].name}</h1><p class="lead">This page couldn’t be loaded. Check your connection, then reload.</p>`);
   if (id !== place().id) return; // you have already gone somewhere else
-  stopReading();
+  leaveReader();
   current = id;
   drawMenu();
   const link = (p, side) => (p ? `<a class="next-link ${side}" href="${to(p.id)}"><small>${side === "back" ? "Back" : "Next"}</small>${p.name}</a>` : "<span></span>");
@@ -156,7 +131,12 @@ export async function show({ again = false, y = 0 } = {}) {
   page.className = story ? "story" : "guide"; page.dataset.at = id;
   if (colour) { page.dataset.fw = colour; page.style.setProperty("--fw", COURSE.colour(colour)); } else delete page.dataset.fw;
   page.innerHTML = html + (id === "welcome" ? "" : doneRow(id)) + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
-  if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
+  document.querySelector("link[rel=canonical]").href = publicAddress(id);
+  if (id !== "welcome") {
+    page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
+    page.querySelector("h1 + .lead, h1").insertAdjacentHTML("afterend", readerBar(id, PAGES[i].level > 0));
+    if (PAGES[i].level) page.querySelector(".done-row").insertAdjacentHTML("afterend", corrections(PAGES[i]));
+  }
   // In the files, a link to a lesson is "#raft" or "#raft/how-it-works", and a picture is in "img/".
   page.querySelectorAll('a[href^="#"]').forEach((a) => { const [lesson, part] = a.getAttribute("href").slice(1).split("/"); if (PAGES.some((p) => p.id === lesson)) a.href = to(lesson, part); });
   page.querySelectorAll('img[src^="img/"]').forEach((img) => { img.src = new URL(img.getAttribute("src"), ROOT); });
@@ -165,9 +145,8 @@ export async function show({ again = false, y = 0 } = {}) {
   offerNext();
   page.querySelectorAll(".example figcaption").forEach((c) => c.insertAdjacentHTML("beforeend", COPY));
   [...page.querySelectorAll(".table")].forEach((box, n) => { if (box.closest("agency-demo")) return; box.tabIndex = 0; box.setAttribute("role", "region"); box.ariaLabel = `Table ${n + 1}`; });
-  markRead(); paintButtons();
+  markRead(); paintButtons(); paintReader();
   page.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
-  document.querySelector('link[rel=canonical]').href = to(id);
   document.title = id === "welcome" ? COURSE.name : `${PAGES[i].name} · ${COURSE.name}`;
   const before = JSON.parse(sessionStorage.getItem("place") || "null");
   sessionStorage.removeItem("place");
@@ -175,7 +154,7 @@ export async function show({ again = false, y = 0 } = {}) {
   else if (y || !jump(section)) scrollTo(0, y);
   if (!first) page.focus({ preventScroll: true });
   page.querySelector(".next .on")?.addEventListener("click", () => saveLessons(readLessons().add(id)));
-  arrive(id);
+  arrive(id); paintLine();
 }
 
 const drawLibrary = () => { page.innerHTML = `${libraryPage()}<nav class="next" hidden></nav>`; };
@@ -207,6 +186,7 @@ history.scrollRestoration = "manual"; // the page is drawn after the browser wou
 let resting; // how far down you are goes with the address, for Back and Forward
 addEventListener("scroll", () => { clearTimeout(resting); resting = setTimeout(() => history.replaceState({ y: scrollY }, ""), 200); }, { passive: true });
 addEventListener("popstate", (e) => { clearTimeout(resting); show({ y: e.state?.y }); });
+addEventListener("reader", () => { const bar = page.querySelector(".reader"); if (!bar) return; leaveReader(); bar.nextElementSibling.remove(); bar.outerHTML = readerBar(current, PAGES.find((p) => p.id === current).level > 0); paintButtons(); paintReader(); }); // a feature was switched on or off
 addEventListener("address", () => { clearTimeout(resting); show(); });
 document.addEventListener("click", (e) => {
   const a = e.target.closest?.("a[href]");
@@ -216,13 +196,13 @@ document.addEventListener("click", (e) => {
 });
 document.querySelector(".skip").onclick = (e) => { e.preventDefault(); page.focus(); };
 addEventListener("progress", () => { drawMenu(); markRead(); paintButtons(); if (current === "library") drawLibrary(); });
-addEventListener("pagehide", () => { leave(); stopReading(); });
+addEventListener("pagehide", () => { leave(); leaveReader(); });
 setUpShell({ step(by) { const at = PAGES.findIndex((p) => p.id === current), next = PAGES[at + by]; if (at >= 0 && next) go(next.id); } });
 
 /** Remembers how far down you are, for the next time this page is drawn. */
 export const keepPlace = () => sessionStorage.setItem("place", JSON.stringify({ id: current, y: scrollY }));
 
-/** Starts the course. `more` can hold facts(info, page), draw(page, id) and elements: { "tag-name": Class }. */
+/** Starts the course. `more` can hold checked(info), draw(page, id) and elements: { "tag-name": Class }. */
 export async function start(more = {}) {
   extra = more;
   if (page.dataset.at) { page.querySelectorAll("[data-still]").forEach((e) => e.remove()); ready = { id: page.dataset.at, html: page.innerHTML }; }

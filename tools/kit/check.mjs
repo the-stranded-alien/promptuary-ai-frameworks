@@ -211,7 +211,7 @@ const addresses = !on('use') ? [] : [job(async () => {
   const [a, b] = lesson.next, name = (id) => PAGES.find((p) => p.id === id).name, page = await open(), h1 = () => page.locator('main h1').innerText()
   const section = await page.evaluate(async ([base, id]) => { const { slug } = await import(`${base}kit/text.js`), d = new DOMParser().parseFromString(await (await fetch(`${base}chapters/${id}.html`)).text(), 'text/html'); return slug([...d.querySelectorAll('h2')].at(-1).textContent) }, [BASE, a])
   for (const [link, id, part] of [[`#${a}`, a], [`#${a}/${section}`, a, section], ['#welcome', 'welcome'], ['#library', 'library'], [`index.html#${b}`, b], [`${a}/#${section}`, a, section], [`${b}/index.html`, b], ['', 'welcome']]) {
-    await page.goto(`${BASE}robots.txt`); await page.goto(BASE + link); await at(page, id)
+    await page.route('**/elsewhere', (r) => r.fulfill({ contentType: 'text/html', body: '<link rel=icon href="data:,"><title>Elsewhere</title>' })); await page.goto(`${BASE}elsewhere`); await page.goto(BASE + link); await at(page, id)
     want(new URL(page.url()).pathname === new URL(id === 'welcome' ? '' : `${id}/`, BASE).pathname || link.endsWith('index.html'), `${link} ends at ${page.url()}`)
     if (part) want(await page.evaluate((s) => { const y = document.getElementById(s)?.getBoundingClientRect().top; return location.hash === `#${s}` && (y < innerHeight) }, part), `${link} does not scroll to the section`)
   }
@@ -260,6 +260,31 @@ const settings = !on('use') ? [] : [job(async () => {
   await page.click('#settings-button'); await section('app'); await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { document.title = 'asked' }; dispatchEvent(e) }); await page.click('[data-act=install]'); want((await page.title()) === 'asked', 'Install does nothing')
 })()]
 
+// The reading tools. The browser's own AI is played by a stand-in here: what matters is what the page does with it.
+const reader = !on('use') ? [] : [job(async () => {
+  const page = await open(), id = lesson.next[0]
+  await page.context().addInitScript(() => {
+    window.said = []
+    const speech = { getVoices: () => [], speak(u) { window.said.push(u); }, cancel() { window.said.length = 0 }, pause() { window.paused = true }, resume() { window.paused = false }, addEventListener() {} }
+    Object.defineProperty(window, 'speechSynthesis', { value: speech, configurable: true })
+    window.Summarizer = { availability: async () => 'available', create: async () => ({ summarize: async () => '* First point\n* Second <b>point</b>' }) }
+    window.Translator = { availability: async () => 'available', create: async () => ({ translate: async (t) => `«${t}»` }) }
+  })
+  await page.goto(`${BASE}${id}/`); await at(page, id); const tool = (name) => page.locator(`.reader [data-tool=${name}]`), lead = () => page.locator('main .lead').innerText(), before = await lead(), code = await page.locator('.code').first().innerText()
+  await axe(page, 'the reading tools')
+  await tool('listen').click(); want((await page.evaluate(() => window.said.length)) === 1 && /Pause/.test(await tool('listen').innerText()), 'Listen'); await page.evaluate(() => window.said[0].onend()); want((await page.evaluate(() => window.said.length)) === 2, 'Listen stops after one paragraph')
+  await tool('listen').click(); want(await page.evaluate(() => window.paused), 'Pause'); await tool('listen').click(); want(!(await page.evaluate(() => window.paused)), 'Go on'); await tool('stop').click(); want(/Listen/.test(await tool('listen').innerText()) && !(await page.locator('.being-read').count()), 'Stop')
+  await tool('summarise').click(); await page.locator('.summary li').first().waitFor(); want((await page.locator('.summary li').allInnerTexts()).join('|') === 'First point|Second <b>point</b>', 'Summarise'); await axe(page, 'a summary'); await page.click('[data-tool=close]')
+  await tool('translate').click(); await page.getByText('Translated on your device').waitFor(); want((await lead()).startsWith('«'), 'Translate'); want((await page.locator('.code').first().innerText()) === code && !(await page.locator('main code, main math, main step-diagram, main quick-check').allTextContents()).some((t) => t.includes('«')), 'code, a formula, a drawing or a question was translated')
+  await tool('translate').click(); want((await lead()) === before, 'Show the original'); want((await page.getAttribute('main', 'lang')) === null, 'the language of the page is still another one')
+  await tool('share').click(); await page.getByText('The link is copied').waitFor(); want((await page.evaluate(() => navigator.clipboard.readText())).endsWith(`promptuary.in/${id}/`), 'Share')
+  want((await page.getAttribute('.mistakes a', 'href')).includes('/issues/new?title=Mistake'), 'Report a mistake')
+  await page.evaluate(() => scrollTo(0, 1e6)); await page.waitForTimeout(100); want(/scaleX\((1|0\.9)/.test(await page.getAttribute('.read-line', 'style')), 'the line does not show how far you have read')
+  await page.click('#settings-button'); await page.click('#settings-dialog nav [data-section=features]'); await axe(page, 'Settings features with AI'); await page.selectOption('#language', 'ja'); want(/Japanese/.test(await tool('translate').innerText()), 'Translate into'); await page.check('#hide-ai'); want(!(await page.locator('.tool.ai').count()) && !(await page.locator('#language').count()), 'Hide AI features'); await page.keyboard.press('Escape')
+  await page.evaluate((k) => { document.documentElement.dataset.look = 'bold'; localStorage.setItem(k, 'bold'); dispatchEvent(new Event('beforeprint')) }, KEYS.look); want(await page.evaluate(() => document.documentElement.dataset.look === 'calm'), 'print is not calm'); await page.emulateMedia({ media: 'print' }); want(await page.evaluate(() => ['.skip', '.top', '#menu', '.reader', '.mistakes'].every((s) => getComputedStyle(document.querySelector(s)).display === 'none')), 'buttons are printed'); await page.emulateMedia({ media: 'screen' }); await page.evaluate(() => dispatchEvent(new Event('afterprint'))); want(await page.evaluate(() => document.documentElement.dataset.look === 'bold'), 'after printing the look has changed')
+  await page.setViewportSize({ width: 320, height: 700 }); want(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the reading tools are too wide at 320px')
+})()]
+
 // The service worker keeps the course for reading without a connection.
 const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
   const page = await open(), context = page.context()
@@ -274,8 +299,10 @@ const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
 const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => ['light', 'dark'].map(job(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) }))) : []
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
-const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...settings, ...library, ...addresses, ...offline, ...pictures])
-for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
+// Nothing may wait for ever: a part that is stuck says which one it is.
+const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, reader, offline, pictures }
+const results = await Promise.allSettled(Object.entries(GROUPS_).flatMap(([name, jobs]) => jobs.map((job, i) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} ${i + 1} took longer than ten minutes`)), LIMIT) })]).finally(() => clearTimeout(timer)) })))
+for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)} ${r.reason.stack?.match(/check\.mjs:\d+:\d+/)?.[0] ?? ""}`)
 await browser.close(); server.close()
 console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks, 3 themes and high contrast, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
 if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page

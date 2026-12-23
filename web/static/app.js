@@ -1,8 +1,7 @@
 // Starts the course. The pages, Settings, Help and search are in kit/. Here is what only this course has.
-import { start, COPY, keepPlace, lessonButtons, show } from "./kit/lessons.js";
+import { start, COPY, keepPlace, show } from "./kit/lessons.js";
 import { findBackend, openBackendDialog } from "./backend.js";
 import { defineChooser } from "./chooser.js";
-import { CHECKED } from "./course.js";
 import { defineDemo } from "./demo.js";
 import { drawLanes } from "./lanes.js";
 import { TeamBuilder } from "./team.js";
@@ -70,14 +69,8 @@ class FromDocs extends HTMLElement {
   }
 }
 
-/** "Lesson 2 of 4", how long it takes, and which version it was checked with. */
-function facts(info, page) {
-  const listed = [...page.querySelectorAll(".docs-map")].map((d) => d.textContent).join(" "); // lists of links are not read
-  const words = (text) => text.split(/\s+/).length, minutes = Math.max(2, Math.round((words(page.textContent) - words(listed)) / 200)), { group } = info;
-  const version = group.guide && live.course.versions?.[group.guide];
-  const date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  return `<p class="facts"><span>${group.title}${group.items.length > 1 ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span><span>${minutes} min</span>${version ? `<span>Checked with version ${version} on ${date}</span>` : ""}${lessonButtons(info)}</p>`;
-}
+/** Which version of the framework the examples were run with. */
+const checked = ({ group }) => { const version = group.guide && live.course.versions?.[group.guide]; return version ? `Checked with version ${version}` : null; };
 
 /** After a lesson is on the page: lanes, and a box with a Copy button around each piece of code. */
 function draw(page) {
@@ -100,7 +93,7 @@ live.snippets = snippets;
 
 defineDemo();
 defineChooser();
-await start({ facts, draw, elements: { "try-code": TryCode, "layer-stack": LayerStack, "from-docs": FromDocs, "team-builder": TeamBuilder } });
+await start({ checked, draw, elements: { "try-code": TryCode, "layer-stack": LayerStack, "from-docs": FromDocs, "team-builder": TeamBuilder } });
 
 findBackend({
   // Your own copy of the code may differ from the published one, so show what will really run.
