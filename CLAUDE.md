@@ -10,30 +10,32 @@ The rules in `../CLAUDE.md` and `../brand/BRAND.md` apply. This file adds what i
 ./start                                  # page + backend, live reload, http://localhost:8501
 ./build-ui                               # runs every example and records web/static/data (needs Temporal)
 .venv/bin/python -m pytest -n 6 --dist worksteal          # needs Temporal on 7233
-node tools/check.mjs                     # every lesson in real Chrome: axe, widths, search, Settings
+node tools/kit/check.mjs                 # every lesson in real Chrome: axe, widths, search, Settings
 .venv/bin/python tools/build-deep.py      # after changing deep/: writes the four *-deep.html lessons
-node tools/build-icons.mjs               # after changing the icon list
-node tools/build-vendor.mjs              # after changing the ECharts parts or versions
+npm run build                            # after changing a lesson: writes web/static/search.json
+npm test && npm run lint                 # saved data of earlier versions, search, mistakes
+npm run assets                           # icons and libraries, after changing the lists in ../learn-kit. Needs ../brand
 ```
 
-Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/server.py`. A test fails if the recorded data is old. CI does not run the Python tests, so run them before pushing.
+Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/server.py`. A test fails if the recorded data is old. CI skips the Python tests that need Temporal, so run them all before pushing. After updating a library, write `tests/requirements.txt` again: the command is at its top.
 
 ## How it is built
 
-- `web/static/` is the whole published page. Vanilla modules, no build step, relative paths only (a subfolder address must work).
+- `web/static/` is the whole published page. Vanilla modules, relative paths only (a subfolder address must work).
 - `chapters.js` lists the lessons. `chapters/*.html` holds them. A new lesson needs both, and a test checks it.
 - The four `*-deep.html` lessons are made from `deep/*.md` by `tools/build-deep.py`. Don't edit them by hand. `deep/docs.tsv` lists every official page. The build stops at a link that isn't in it, `--missing` shows pages that are only in the list at the end, and a test fails if a lesson is old.
-- `shell.js` is the family shell (theme, Settings, Help, search, toast). `saved.js` is the only file that touches localStorage.
-- `icons.js` and `promptuary.css` are made or copied. Don't edit them by hand: change `tools/build-icons.mjs` or `../brand/tokens/promptuary.css`.
-- `<step-diagram name="x" heading="…">` plays a drawing from `scenes.js` (drawn by `diagram.js`). `<live-chart name="x" heading="…">` shows a chart with sliders from `charts.js`. `<team-builder start="pydantic_ai temporal">` is in `team.js`. A test checks that every scene and chart exists and is used. Every arrow a step uses (`go`) needs a line in the scene.
-- An `<ol class="trace">` whose items all start with `<span class="tag t">` (t, g, p, c or you) is drawn as lanes, one for each framework.
-- `web/static/vendor/` holds ECharts and anime.js, bundled by `tools/build-vendor.mjs` from `../facet/node_modules`. Charts load only when one is near the screen.
+- `web/static/kit/`, `tools/kit/` and `tests/kit/` are copies of `../learn-kit`, shared by the three courses. Never edit them here: change `../learn-kit`, then run `../scripts/sync-learn-kit.sh --write`.
+- `config.js` has the name, the words, the version, the release notes and the storage names (never rename them). `course.js` gives the list in `chapters.js` to the kit. `style.css` has only what this course needs beyond `kit/kit.css`. `kit/saved.js` is the only file that touches localStorage.
+- `icons.js` and `promptuary.css` are made or copied. Don't edit them by hand: change `../learn-kit/tools/build-icons.mjs` or `../brand/tokens/promptuary.css`.
+- `<step-diagram name="x" heading="…">` plays a drawing from `scenes.js` (drawn by `kit/diagram.js`). `<live-chart name="x" heading="…">` shows a chart with sliders from `chart-list.js`. `<team-builder start="pydantic_ai temporal">` is in `team.js`. A test checks that every scene and chart exists and is used. Every arrow a step uses (`go`) needs a line in the scene.
+- An `<ol class="trace">` whose items all start with `<span class="tag t">` (t, g, p, c or you) is drawn as lanes, one for each framework (`lanes.js`).
+- `web/static/vendor/` holds ECharts and anime.js, bundled by `tools/kit/build-vendor.mjs`. Charts load only when one is near the screen.
 - `<try-code name="x" heading="…">` shows `snippets/x.py` and its recorded output. `<agency-demo>` is a live office and needs the backend.
 
 ## Look
 
-- Neubrutalism, chosen by the user on 23 December 2026 and allowed for this app in `../brand/BRAND.md`: 2 to 3px ink lines, flat fills, hard shadows. The recipe is the hub's Brutal look. The tokens are at the top of `style.css`, the rest is in its Neubrutalism section.
-- Settings, Reading changes the fonts, size and spacing of the lessons only (`READING` in `saved.js`, `[data-text]`, `[data-code]`, `[data-size]` and `[data-spacing]` in `style.css`). Header, menus and dialogs stay in Inter. In `main`, sizes must use the `--fs-*` tokens or `calc(… * var(--s, 1))`, or they won't follow the size setting.
+- Neubrutalism, chosen by the user on 23 December 2026 and allowed for this app in `../brand/BRAND.md`: 2 to 3px ink lines, flat fills, hard shadows. The recipe is the hub's Brutal look. The rules are in `kit/kit.css`.
+- Settings, Reading changes the fonts, size and spacing of the lessons only (`READING` in `kit/saved.js`, `[data-text]`, `[data-code]`, `[data-size]` and `[data-spacing]` in `kit/kit.css`). Header, menus and dialogs stay in Inter. In `main`, sizes must use the `--fs-*` tokens or `calc(… * var(--s, 1))`, or they won't follow the size setting.
 - Fonts are self-hosted and all under the OFL: see `web/static/fonts/LICENSES.txt`.
 
 ## Writing

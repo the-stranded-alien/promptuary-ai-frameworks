@@ -70,8 +70,9 @@ agency/            the Python you are learning from
 snippets/          64 small examples, runnable from the page
 deep/              the text of the four long pages, and the list of official docs pages
 web/static/        the page: publish this folder
-  scenes.js        the drawings, played by diagram.js
-  charts.js        the charts with sliders
+  scenes.js        the drawings, played by kit/diagram.js
+  chart-list.js    the charts with sliders
+  kit/             shared by the Promptuary courses
   vendor/          ECharts and anime.js, bundled
 web/server.py      the backend
 tools/             the long pages, icons, vendor bundles, and the browser check
@@ -86,7 +87,7 @@ PYTHONPATH=. .venv/bin/python snippets/langgraph_interrupt.py
 
 ## Tests
 
-Temporal must be running.
+Temporal must be running, or the tests that need it are skipped.
 
 ```bash
 .venv/bin/python -m pytest -n 6 --dist worksteal
@@ -97,7 +98,9 @@ The tests run every office with every applicant, kill the process halfway throug
 The page is checked in real Chrome, without a backend: every lesson in light, dark and high contrast, at six widths, every step of every drawing, every slider, plus search, Settings and backup.
 
 ```bash
-node tools/check.mjs
+npm ci
+npm run check
+npm test && npm run lint
 ```
 
-It needs Chrome, and borrows `playwright-core` and `axe-core` from a sibling Promptuary app.
+It needs Chrome and Node 24.

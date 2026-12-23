@@ -1,0 +1,26 @@
+{
+  "name": "promptuary-ai-frameworks",
+  "private": true,
+  "version": "0.6.0",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "lint": "eslint . --config tools/kit/eslint.config.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "node tools/kit/check.mjs",
+    "assets": "node tools/kit/build-icons.mjs && node tools/kit/build-vendor.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@icon-park/react": "^1.4.2",
+    "animejs": "^5.1.0",
+    "axe-core": "^4.14.1",
+    "echarts": "^6.1.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

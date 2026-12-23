@@ -1,0 +1,54 @@
+{
+ "note": "Written by version 0.5.1. Never change it: it stands for what people have in their browsers.",
+ "keys": {
+  "read": "chapters-read",
+  "backend": "backend-address",
+  "theme": "ai-frameworks-theme",
+  "contrast": "ai-frameworks-contrast",
+  "backup": "ai-frameworks-last-backup",
+  "reading": "ai-frameworks-reading"
+ },
+ "lessons": [
+  "welcome",
+  "temporal",
+  "pydantic-tools"
+ ],
+ "reading": {
+  "text": "lora",
+  "code": "fira",
+  "size": "large",
+  "spacing": "loose"
+ },
+ "browser": {
+  "chapters-read": "[\"welcome\",\"temporal\",\"pydantic-tools\"]",
+  "ai-frameworks-theme": "dark",
+  "ai-frameworks-contrast": "high",
+  "ai-frameworks-reading": "{\"text\":\"lora\",\"code\":\"fira\",\"size\":\"large\",\"spacing\":\"loose\"}",
+  "backend-address": "http://localhost:1997"
+ },
+ "backup": {
+  "app": "promptuary-ai-frameworks",
+  "version": 1,
+  "appVersion": "0.5.1",
+  "createdAt": "2026-12-23T15:58:41.004Z",
+  "counts": {
+   "lessons": 3
+  },
+  "lessons": [
+   "welcome",
+   "temporal",
+   "pydantic-tools"
+  ],
+  "settings": {
+   "theme": "dark",
+   "contrast": "high",
+   "backend": "http://localhost:1997",
+   "reading": {
+    "text": "lora",
+    "code": "fira",
+    "size": "large",
+    "spacing": "loose"
+   }
+  }
+ }
+}

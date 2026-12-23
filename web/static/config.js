@@ -1,0 +1,32 @@
+// What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
+export const APP_VERSION = "0.6";
+export const RELEASES = [
+  { version: "0.6", date: "2026-12-23", notes: ["Progress that can’t be read is kept aside, and you can download it in Settings", "You are told when your browser can’t save your progress"] },
+  { version: "0.5.1", date: "2026-12-23", notes: ["A link to the course now shows a picture when you share it"] },
+  { version: "0.5", date: "2026-12-23", notes: ["Four long pages, one for each framework, with every feature in its official docs", "Build a harness: five new lessons with files, helpers, memory, rules and saved steps", "Pydantic AI is explained as it is today: often enough on its own", "The advice for choosing and combining frameworks is new"] },
+  { version: "0.4", date: "2026-12-23", notes: ["Drawings you can play or step through, for every difficult idea", "Charts with sliders: tokens, retries, crashes and more", "Build a team of frameworks, and see who does what", "New lessons: six shapes of AI work, a complete project, and all the words"] },
+  { version: "0.3", date: "2026-12-23", notes: ["New pages for beginners: each framework in plain words", "Who does what when you use two, three or four together", "Detailed setup steps, and a tour of the Temporal Web UI", "Wider lessons, with On this page at the right edge"] },
+  { version: "0.2", date: "2026-12-23", notes: ["A new look: thick lines, flat colours and hard shadows", "Choose the text font, the code font, the size and the line spacing in Settings", "Start here now offers the next lesson you haven’t read", "The side list shows how far you are, and lessons show the section you are in"] },
+  { version: "0.1", date: "2026-12-23", notes: ["Guides to Pydantic AI, LangChain, LangGraph and Temporal, with examples you can run", "The same task written four ways", "A simpler story, with sixteen offices you can break", "Search, themes, and a backup of your progress"] },
+];
+
+// Names are permanent: they hold people's progress. chapters-read and backend-address are from before this was a Promptuary app.
+export const KEYS = { read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
+
+export const COURSE = {
+  app: "promptuary-ai-frameworks", // in the names of backups, and the repo on GitHub: never change it
+  name: "AI Frameworks",
+  called: "AI Frameworks", // in a sentence: "a backup from …"
+  about: "A course on Pydantic AI, LangChain, LangGraph and Temporal. It starts with a guide to each one, then puts them together in one simple story.",
+  credit: "This course is not made by the makers of these frameworks. Their official docs are linked from every lesson.",
+  sample: { text: "An agent is a loop. The model asks for a tool, your code runs it, and the model reads the result.", code: "if tries &lt;= 3 and answer != \"\": return 0O1lI" }, // in Settings, Reading
+  tryWord: "retry", // a word the search always finds
+  offline: false, // is there a sw.js?
+  colour: (name) => `var(--${name})`, // each framework has its own colour, set in style.css
+  kinds: { p: "pydantic_ai", c: "langchain", g: "langgraph", t: "temporal" }, // the colours of boxes in drawings
+  help: [
+    ["Getting started", "<p>Read the guides in any order. Each one stands alone. The story uses all of them, so it comes last.</p>"],
+    ["Running examples", "<p>You can read everything without installing anything. To run examples and offices, start the backend in the project folder, then press <b>Connect</b> at the top.</p><p><button class=\"btn\" data-go=\"setup\">Show me how</button></p>"],
+    ["The offices in the story", "<p>Choose a person and open a case. <b>Cut the power</b> really stops the program, and only the one this course started. What is left is what the frameworks saved.</p>"],
+  ],
+};

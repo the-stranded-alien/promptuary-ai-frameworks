@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Opens the published page in real Chrome and checks every lesson.
+// Several pages share the lessons, so all of it runs at the same time.
+// What is special about a course (which lessons to try, extra checks) is in tools/course.mjs.
+//   node tools/kit/check.mjs [--only look1,look2,look3,look4,sizes,use] [--shots <folder>]      needs Chrome
+import { createServer } from 'node:http'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { extname, join, normalize } from 'node:path'
+import { SITE, tool, TYPES } from './where.mjs'
+
+const args = process.argv.slice(2)
+const option = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] }
+// So many pages at once and no more: a crowded computer is slower, not faster.
+let free = process.env.CI ? 4 : 8; const waiting = []
+const job = (work) => async (...given) => { if (free) free--; else await new Promise((r) => waiting.push(r)); try { return await work(...given) } finally { const next = waiting.shift(); if (next) next(); else free++ } }
+const need = createRequire(import.meta.url), { chromium } = need('playwright-core'), AXE = readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
+const { PAGES } = await import(join(SITE, 'course.js')), { COURSE, KEYS } = await import(join(SITE, 'config.js')), lesson = tool.check
+
+const server = createServer((req, res) => {
+  let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^\/course\//, '/') // served from a subfolder on purpose
+  if (path.endsWith('/')) path += 'index.html'
+  const file = join(SITE, path)
+  if (!existsSync(file)) { res.writeHead(404); return res.end() }
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'text/plain' }); res.end(readFileSync(file))
+}).listen(0, '127.0.0.1')
+await new Promise((r) => server.on('listening', r))
+const BASE = `http://127.0.0.1:${server.address().port}/course/`
+const shots = option('--shots'); if (shots) mkdirSync(shots, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' }), problems = new Set()
+const want = (ok, text) => { if (!ok) problems.add(text) }
+
+async function open(hash = '', { width = 1280, height = 820, storage = {}, scheme = 'light' } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: scheme, permissions: ['clipboard-write', 'clipboard-read'] })
+  await context.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]) } }, storage)
+  const page = await context.newPage()
+  page.setDefaultTimeout(process.env.CI ? 30000 : 6000); page.setDefaultNavigationTimeout(40000)
+  page.on('pageerror', (e) => problems.add(`page error: ${e.message}`))
+  page.on('console', (m) => { if (m.type() === 'error' && !lesson.expected?.test(m.location().url)) problems.add(`console: ${m.text()} ${m.location().url}`) })
+  page.on('request', (r) => { if (!r.url().startsWith(BASE) && !/^(data|blob):/.test(r.url())) problems.add(`outside request: ${r.url()}`) })
+  await page.goto(BASE + hash)
+  await page.locator('main h1').waitFor()
+  return page
+}
+const go = async (page, id) => { await page.evaluate((h) => { location.hash = h }, id); await page.waitForFunction((x) => document.querySelector('#menu [aria-current]')?.hash === `#${x}`, id); await page.waitForFunction((x) => document.querySelector('main .next') && document.querySelector('main').dataset.at === x, id) }
+async function axe(page, where) {
+  if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(AXE)
+  // Reduced motion leaves a 0.01 ms transition, so a new colour is there one frame later.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  const found = await page.evaluate(() => window.axe.run(document, { resultTypes: ['violations'] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes[0].target} ${v.nodes[0].any[0]?.message ?? ''}`.slice(0, 260))))
+  for (const v of found) problems.add(`axe, ${where}: ${v}`)
+}
+/** Opens every lesson and measures how much it sticks out. All inside the page, which is ten times faster than one call each. */
+const tooWide = (page) => page.evaluate(async (ids) => {
+  const found = []
+  for (const id of ids) {
+    if (document.querySelector('main').dataset.at !== id) location.hash = id
+    for (const end = Date.now() + 20000; document.querySelector('main').dataset.at !== id || !document.querySelector('main .next'); await new Promise((r) => setTimeout(r, 4))) if (Date.now() > end) return [...found, [id, 'did not open']]
+    const over = document.documentElement.scrollWidth - innerWidth
+    if (over > 0) found.push([id, `${over}px too wide`])
+  }
+  return found
+}, PAGES.map((p) => p.id))
+
+const only = option('--only')?.split(','), on = (name) => !only || only.includes(name) // look1, look2, look3, look4, sizes, use
+const PARTS = 2, share = (n) => PAGES.filter((_, i) => i % PARTS === n), parts = [...Array(PARTS).keys()]
+const LOOKS = [['light', {}], ['dark', { [KEYS.theme]: 'dark' }], ['light high contrast', { [KEYS.contrast]: 'high' }], ['dark high contrast', { [KEYS.theme]: 'dark', [KEYS.contrast]: 'high' }]]
+
+/** Clicks through every drawing and moves every slider of the lesson. */
+const play = (page) => page.evaluate(async () => {
+  const found = [], pause = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) // see axe() above
+  for (const d of document.querySelectorAll('step-diagram')) {
+    const name = d.getAttribute('name'), steps = d.scene.steps.length, next = d.querySelector('.forth'), seen = new Set()
+    for (const b of d.querySelectorAll('.box')) if ([...b.children].some((c) => c.offsetTop < 0 || c.offsetTop + c.offsetHeight > b.clientHeight || c.scrollWidth > b.clientWidth)) found.push(`${name}: the text of ${b.dataset.box} does not fit`)
+    for (const l of d.querySelectorAll('.line-label')) { const a = l.getBoundingClientRect(); for (const b of d.querySelectorAll('.box')) { const q = b.getBoundingClientRect(); if (a.left < q.right - 4 && q.left < a.right - 4 && a.top < q.bottom - 4 && q.top < a.bottom - 4) found.push(`${name}: the label “${l.textContent}” lies on ${b.dataset.box}`) } }
+    for (let i = 0; i < steps; i++) {
+      const packet = d.querySelector('.packet'), step = d.scene.steps[i]
+      seen.add(d.querySelector('[role=status]').textContent)
+      if (!d.querySelector('.box.on')) found.push(`${name} ${i + 1}: no box is lit`)
+      if (step.go && !d.querySelector('path.line.on')) found.push(`${name} ${i + 1}: no line for ${step.go}`)
+      const outside = () => { const p = packet.getBoundingClientRect(), s = d.querySelector('.stage').getBoundingClientRect(); return !packet.hidden && (p.left < s.left - 1 || p.right > s.right + 1) }
+      if (outside()) { await new Promise((r) => setTimeout(r, 100)); if (outside()) found.push(`${name} ${i + 1}: the label leaves the drawing`) } // the first look can still show the place before
+      next.click(); await pause()
+    }
+    if (seen.size !== steps) found.push(`${name}: ${seen.size} texts for ${steps} steps`)
+    if (d.at !== 0) found.push(`${name}: does not start again`)
+  }
+  for (const c of document.querySelectorAll('live-chart')) {
+    const name = c.getAttribute('name')
+    c.scrollIntoView(); for (let i = 0; i < 250 && !c.querySelector('svg'); i++) await new Promise((r) => setTimeout(r, 20))
+    if (!c.querySelector('svg')) found.push(`chart ${name} is not drawn`)
+    for (const input of c.querySelectorAll('input')) {
+      const start = input.value, said = new Set()
+      for (const v of input.type === 'radio' ? [input.value] : [input.min, input.max, start]) { if (input.type === 'radio') input.checked = true; else input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); said.add(c.querySelector('.says').textContent); if (/NaN|undefined|Infinity/.test(c.textContent) || /NaN/.test(c.querySelector('.canvas').innerHTML)) found.push(`chart ${name}: ${c.querySelector('.says').textContent}`) }
+      if (input.type !== 'radio' && said.size < 2) found.push(`chart ${name}: ${input.name} changes nothing`)
+    }
+  }
+  scrollTo(0, 0)
+  return found
+})
+
+// Every lesson in the four looks, before and after playing.
+const everyLesson = LOOKS.flatMap(([look, storage], n) => !on(`look${n + 1}`) ? [] : parts.map(job(async (part) => {
+  const page = await open('', { storage })
+  for (const { id } of share(part)) {
+    await go(page, id)
+    if (n < 2) { for (const w of await play(page)) problems.add(`${id}: ${w}`) }
+    await axe(page, `${id}, ${look}`)
+    const facts = await page.evaluate(() => ({ h1: document.querySelectorAll('h1').length, title: document.title, tips: document.querySelectorAll('[title]').length, slot: [...document.querySelectorAll('.ip svg *')].some((e) => /rgb\(10, 11, [1-4]\)/.test(getComputedStyle(e).fill + getComputedStyle(e).stroke)), raw: [...document.querySelectorAll('main > :is(p,ul,ol,h1,h2,h3,.table,.remember), quick-check, step-diagram, .says')].map((e) => { const c = e.cloneNode(true); c.querySelectorAll('code').forEach((x) => x.remove()); return c.textContent }).join('\n').match(/\$[^$\d\s][^$\n]*\$|\\frac|\*\*\w|undefined/)?.[0], dead: [...document.querySelectorAll('main a[href^="#"]')].filter((a) => a.hash.includes('/') && !document.getElementById(a.hash.split('/')[1])).map((a) => a.hash) }))
+    want(facts.h1 === 1, `${id}: ${facts.h1} h1`); want(!facts.tips, `${id}: title= tooltip`); want(!facts.slot, `${id}: icon without a colour`); want(!facts.raw, `${id}: raw text ${facts.raw}`)
+    want(!/Promptuary/.test(facts.title) && (facts.title === COURSE.name || facts.title.endsWith(` · ${COURSE.name}`)), `${id}: title is ${facts.title}`)
+  }
+  if (part) return
+  for (const name of ['settings', 'help']) {
+    await page.click(`#${name}-button`)
+    if (name === 'settings') for (const s of ['appearance', 'reading', 'storage', 'versions', 'about']) { await page.click(`[data-section=${s}]`); await axe(page, `Settings ${s}, ${look}`) }
+    else await axe(page, `Help, ${look}`)
+    if (shots && name === 'settings') { await page.click('[data-section=reading]'); await page.waitForTimeout(300) }
+    if (shots) await page.screenshot({ path: join(shots, `${name}-${look.replaceAll(' ', '-')}.png`) })
+    await page.keyboard.press('Escape')
+    want(!(await page.locator('dialog[open]').count()), `${name}: Escape does not close it`)
+  }
+  await page.keyboard.press('Control+k'); await page.fill('#search-dialog input', COURSE.tryWord); await page.locator('#results [role=option]').first().waitFor(); await axe(page, `search, ${look}`)
+  if (shots) await page.screenshot({ path: join(shots, `search-${look.replaceAll(' ', '-')}.png`) })
+})))
+
+const widths = (on('sizes') ? [320, 390, 768, 900, 1100, 1440] : []).map(job(async (width) => {
+  const page = await open('', { width })
+  for (const [id, what] of await tooWide(page)) problems.add(`${id} at ${width}px: ${what}`)
+  const overlap = await page.evaluate(() => { const b = [...document.querySelectorAll('.top a, .top button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return b.some((r, i) => r.right > innerWidth + 1 || b.slice(i + 1).some((s) => r.left < s.right - 1 && s.left < r.right - 1)) })
+  want(!overlap, `header overlaps at ${width}px`)
+  want((await page.evaluate(() => Math.round(document.querySelector('.top').getBoundingClientRect().height))) === 59, `header height at ${width}px`)
+}))
+
+const readings = (on('sizes') ? [[320, 'serif'], [390, 'atkinson'], [1280, 'grotesk'], [900, 'lora']] : []).map(job(async ([width, text]) => {
+  const page = await open('', { width, storage: { [KEYS.reading]: JSON.stringify({ text, code: 'fira', size: 'larger', spacing: 'loose' }) } })
+  want(!/Inter/.test(await page.evaluate(() => getComputedStyle(document.querySelector('main p')).fontFamily)), `${text} is not used`)
+  for (const [id, what] of await tooWide(page)) problems.add(`${id} at ${width}px in the largest ${text}: ${what}`)
+}))
+
+const behaviour = !on('use') ? [] : [job(async () => {
+  const page = await open('', { storage: { [KEYS.read]: JSON.stringify(['welcome', lesson.done]) } }), at = (id) => page.waitForFunction((x) => document.querySelector('#menu [aria-current]').hash === `#${x}`, id)
+  want((await page.locator('#menu a .done').count()) === 2, 'progress is not kept')
+  await go(page, lesson.next[0]); await page.click('.next .on'); await at(lesson.next[1])
+  want((await page.locator('#menu a .done').count()) === 3, 'Next does not mark a lesson as done')
+  await page.keyboard.press('['); await at(lesson.next[0])
+  const code = await page.locator(':is(.example, .codebox, try-code) .code').first().textContent(); await page.locator('.copy').first().click(); await page.getByText('Copied.').waitFor(); want((await page.evaluate(() => navigator.clipboard.readText())).trim() === code.trim(), 'copy')
+  await page.keyboard.press('Control+k'); await page.fill('#search-dialog input', lesson.find); await page.locator('#results span').first().waitFor(); await page.keyboard.press('Enter')
+  await page.waitForFunction(() => location.hash.includes('/')); await page.waitForFunction(() => { const y = document.getElementById(location.hash.split('/')[1])?.getBoundingClientRect().top; return y > 0 && y < innerHeight }).catch(() => problems.add('search does not scroll to the section'))
+  if (PAGES.some((p) => p.id === 'paths')) { await go(page, 'paths'); want((await page.locator('.path .is-done').count()) > 0, 'paths show no ticks') }
+  await page.click('#settings-button'); await page.click('[data-section=storage]')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=backup]')])
+  await page.click('[data-act=delete]'); want(!(await page.locator('#menu a .done').count()), 'delete')
+  await page.click('.toast button'); want((await page.locator('#menu a .done').count()) === 3, 'undo')
+  const fresh = await open()
+  await fresh.click('#settings-button'); await fresh.click('[data-section=storage]')
+  await fresh.setInputFiles('#settings-dialog input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"promptuary-notes"}') })
+  await fresh.getByText(`This isn’t a backup from ${COURSE.called}.`).waitFor()
+  await fresh.setInputFiles('#settings-dialog input[type=file]', await file.path())
+  await fresh.getByText('3 lessons added').waitFor(); want((await fresh.locator('#menu a .done').count()) === 3, 'restore')
+  await fresh.click('[data-section=reading]'); await fresh.check('input[value=lora]', { force: true }); await fresh.check('input[value=large]', { force: true })
+  await fresh.waitForFunction(() => { const s = getComputedStyle(document.querySelector('main .lead')); return /^Lora/.test(s.fontFamily) && Math.round(parseFloat(s.fontSize)) === 23 }).catch(() => problems.add('Reading settings change nothing')) // a new size is there one frame later
+  await fresh.click('[data-section=appearance]'); await fresh.check('input[value=dark]', { force: true }); await fresh.keyboard.press('Escape'); await fresh.reload()
+  want(await fresh.evaluate(() => document.documentElement.classList.contains('dark')), 'theme is not remembered')
+  want(await fresh.evaluate(() => document.documentElement.dataset.text === 'lora'), 'font is not remembered'); await fresh.locator('#continue', { hasText: 'Continue' }).waitFor().catch(() => problems.add('continue button'))
+  const phone = await open('', { width: 390, height: 800 })
+  await phone.click('#menu-button'); want(await phone.locator('#menu').isVisible(), 'drawer'); await axe(phone, 'drawer'); if (shots) await phone.screenshot({ path: join(shots, 'drawer.png') })
+  await phone.keyboard.press('Escape'); want(!(await phone.locator('#menu').isVisible()), 'drawer does not close')
+})()]
+
+const practice = (on('use') && PAGES.some((p) => p.id === 'practice') ? LOOKS : []).map(job(async ([look, storage]) => {
+  const page = await open('#practice', { storage })
+  await page.click('practice-quiz form .main')
+  for (let i = 0; i < 10; i++) { await page.locator('.answer-button').first().click(); if (i < 2) await axe(page, `quiz, ${look}`); if (shots && !i) await page.screenshot({ path: join(shots, `quiz-${look.replaceAll(' ', '-')}.png`) }); await page.click('.next-question') }
+  want(/^\d+ of 10 right/.test(await page.locator('.quiz-question').innerText()), 'the quiz has no result'); await axe(page, `quiz result, ${look}`)
+  await go(page, 'flashcards'); await page.click('.turn'); want((await page.locator('.card-what').innerText()).length > 5, 'flash card without a meaning'); await axe(page, `flash cards, ${look}`)
+  await page.click('.known'); want(/^1 of/.test(await page.locator('.quiz-count').innerText()), 'flash cards do not count')
+  await go(page, lesson.drawing); await page.locator('step-diagram .play').first().click()
+  await page.waitForFunction(() => document.querySelector('step-diagram').at > 0, null, { timeout: 20000 }).catch(() => problems.add('Play does not play'))
+}))
+
+// Progress is never lost: not when it is damaged, and not when the browser refuses to store it.
+const safe = !on('use') ? [] : [job(async () => {
+  const page = await open('', { storage: { [KEYS.read]: '["welcome","broken' } })
+  await page.getByText('couldn’t be read').waitFor()
+  await go(page, lesson.next[0]); await page.click('.next .on')
+  want((await page.evaluate((k) => localStorage.getItem(`${k}-unreadable`), KEYS.read)) === '["welcome","broken', 'damaged progress is not kept')
+  await page.click('#settings-button'); await page.click('[data-section=storage]'); await axe(page, 'Settings with damaged progress')
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=damaged]')]); want(readFileSync(await file.path(), 'utf8') === '["welcome","broken', 'damaged progress cannot be downloaded')
+  const full = await open('')
+  await full.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') } })
+  await go(full, lesson.next[0]); await full.click('.next .on'); await full.getByText('couldn’t be saved').waitFor()
+  want((await full.locator('#menu a .done').count()) === 1, 'progress that could not be saved disappears from the screen')
+})()]
+
+// The service worker keeps the course for reading without a connection.
+const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
+  const page = await open(), context = page.context()
+  await page.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready))
+  await page.click('#settings-button'); await page.click('[data-section=storage]'); await page.click('[data-act=offline]'); await page.getByText('Every lesson is on this device now.').waitFor({ timeout: 60000 }).catch(() => problems.add('offline: the lessons are not stored')); await page.keyboard.press('Escape')
+  await page.reload(); await page.waitForFunction(() => navigator.serviceWorker.controller)
+  await context.setOffline(true); await page.reload(); await page.locator('main h1').waitFor(); await go(page, lesson.offline)
+  want(!/couldn’t be loaded/.test(await page.locator('main').innerText()), 'offline: a lesson is missing')
+})()]
+
+const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => ['light', 'dark'].map(job(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) }))) : []
+
+const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
+const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...offline, ...pictures])
+for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
+await browser.close(); server.close()
+console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 4 looks, 6 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
+if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page
+process.exit(problems.size ? 1 : 0)

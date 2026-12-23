@@ -1,6 +1,7 @@
 // The page is complete without a backend. This file finds one, connects to it, and says so when there is none.
 import { api, backend, esc, live } from "./util.js";
-import { get, KEYS, set } from "./saved.js";
+import { KEYS } from "./config.js";
+import { get, set } from "./kit/saved.js";
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const button = document.getElementById("backend-button"), dialog = document.getElementById("backend-dialog");

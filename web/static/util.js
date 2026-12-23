@@ -1,4 +1,5 @@
-export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+import { esc } from "./kit/text.js";
+export { esc };
 
 // Replace markup only when it changed, so scroll position, focus and animation survive updates.
 export function put(el, html) {

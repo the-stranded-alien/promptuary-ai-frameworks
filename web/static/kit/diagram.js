@@ -1,14 +1,14 @@
 // <step-diagram name="…" heading="…">: boxes and arrows you walk through one step at a time. The scenes are in scenes.js.
-// It also turns every <ol class="trace"> into lanes, one for each framework, so you see who has the work.
-import { animate } from "./vendor/motion.js";
-import { icon } from "./icons.js";
-import { SCENES } from "./scenes.js";
-import { esc } from "./util.js";
+import { animate } from "../vendor/motion.js";
+import { icon } from "../icons.js";
+import { SCENES } from "../scenes.js";
+import { COURSE } from "../config.js";
+import { esc } from "./text.js";
 
 const PITCH_X = 184, PITCH_Y = 126, BOX_X = 138, BOX_Y = 74, PAD_X = 12, PAD_TOP = 26, PAD_BOTTOM = 14;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rich = (text) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*([^*]+)\*/g, "<b>$1</b>");
-const KINDS = { p: "pydantic_ai", c: "langchain", g: "langgraph", t: "temporal" };
+const KINDS = COURSE.kinds;
 
 const centre = ([x, y]) => [PAD_X + x * PITCH_X + BOX_X / 2, PAD_TOP + y * PITCH_Y + BOX_Y / 2];
 /** The point where a line from the centre towards `to` leaves the box. */
@@ -106,25 +106,4 @@ export class StepDiagram extends HTMLElement {
   }
   pause() { clearTimeout(this.timer); this.timer = null; if (this.isConnected) this.drawPlay(); }
   drawPlay() { const html = this.timer ? `${icon("Pause", 16)}Pause` : `${icon("Play", 16)}Play`, button = this.querySelector(".play"); if (button.shown !== html) button.innerHTML = button.shown = html; }
-}
-
-const LANES = { t: "Temporal", g: "LangGraph", p: "Pydantic AI", c: "LangChain", you: "You" };
-/** <ol class="trace"> with a <span class="tag g"> at the start of each line gets one lane for each name. */
-export function drawLanes(page) {
-  for (const list of page.querySelectorAll("ol.trace")) {
-    const rows = [...list.children].map((li) => ({ li, owner: Object.keys(LANES).find((k) => li.querySelector(".tag")?.classList.contains(k)) }));
-    const lanes = Object.keys(LANES).filter((k) => rows.some((r) => r.owner === k));
-    if (lanes.length < 2 || rows.some((r) => !r.owner)) continue;
-    list.classList.add("lanes"); list.style.setProperty("--lanes", lanes.length);
-    rows.forEach(({ li, owner }, i) => {
-      const at = lanes.indexOf(owner), next = rows[i + 1] ? lanes.indexOf(rows[i + 1].owner) : at, text = document.createElement("div");
-      text.append(...li.childNodes);
-      li.innerHTML = `<div class="rail" aria-hidden="true">${lanes.map((k) => `<i data-lane="${k}"></i>`).join("")}<b data-lane="${owner}" style="--at:${at}">${i + 1}</b>${rows[i + 1] ? `<svg preserveAspectRatio="none" viewBox="0 0 ${lanes.length} 1"><path d="M${at + 0.5} 0C${at + 0.5} .6 ${next + 0.5} .4 ${next + 0.5} 1" vector-effect="non-scaling-stroke"/></svg>` : ""}</div>`;
-      li.append(text);
-    });
-    const head = document.createElement("div");
-    head.className = "lane-names"; head.setAttribute("aria-hidden", "true"); head.style.setProperty("--lanes", lanes.length);
-    head.innerHTML = lanes.map((k) => `<span data-lane="${k}">${LANES[k]}</span>`).join("");
-    list.before(head);
-  }
 }

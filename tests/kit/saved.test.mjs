@@ -1,0 +1,98 @@
+// Progress is the one thing a reader can lose. These tests use what earlier versions really stored.
+// The names are written out here on purpose: if a name changes, people's progress is gone, and a test must say so.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeEach, test } from 'node:test'
+import { ROOT, SITE, tool } from '../../tools/kit/where.mjs'
+
+let store, full
+globalThis.localStorage = {
+  getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k),
+  setItem(k, v) { if (full) throw new DOMException('full', 'QuotaExceededError'); store.set(k, String(v)) },
+}
+let heard = []
+globalThis.dispatchEvent = (e) => heard.push(e.type)
+const { APP_VERSION, COURSE, KEYS, RELEASES } = await import(join(SITE, 'config.js'))
+const saved = await import(join(SITE, 'kit/saved.js'))
+beforeEach(() => { store = new Map(); full = false; heard = [] })
+const old = JSON.parse(readFileSync(join(ROOT, 'tests/saved-data.json'), 'utf8')) // how a browser and a backup looked in an earlier version
+
+test('the names in the browser are the ones people already have', () => assert.deepEqual(KEYS, old.keys))
+test('progress and settings of an earlier version are read', () => {
+  for (const [k, v] of Object.entries(old.browser)) store.set(k, v)
+  assert.deepEqual([...saved.readLessons()], old.lessons)
+  assert.deepEqual(saved.readReading(), old.reading)
+  assert.equal(saved.get(KEYS.theme), 'dark')
+})
+test('a backup of an earlier version opens', () => assert.deepEqual(saved.openBackup(JSON.stringify(old.backup)).lessons, old.lessons))
+test('back up, empty, restore gives the same lessons', () => {
+  saved.saveLessons(new Set(old.lessons))
+  const file = saved.makeBackup()
+  store.clear()
+  assert.equal(saved.readLessons().size, 0)
+  saved.saveLessons(new Set(saved.openBackup(file).lessons))
+  assert.deepEqual([...saved.readLessons()], old.lessons)
+})
+test('every lesson of the course survives a backup', async () => {
+  const { PAGES } = await import(join(SITE, 'course.js')), ids = PAGES.map((p) => p.id)
+  saved.saveLessons(new Set(ids))
+  assert.deepEqual(saved.openBackup(saved.makeBackup()).lessons, ids)
+})
+test('other files are refused in words', () => {
+  for (const [text, says] of [['nonsense', /isn’t a backup/], ['null', /isn’t a backup from/], ['{"app":"promptuary-notes"}', /isn’t a backup from/], [JSON.stringify({ app: COURSE.app, version: 2, lessons: [] }), /newer version/], [JSON.stringify({ app: COURSE.app, version: 1 }), /damaged/]]) assert.throws(() => saved.openBackup(text), says)
+  assert.deepEqual(saved.openBackup(JSON.stringify({ app: COURSE.app, version: 1, lessons: ['raft', 5, '<b>', null] })).lessons, ['raft'])
+})
+
+test('a damaged list is put aside before anything is saved', () => {
+  for (const broken of ['["a","b', '{"a":1}', '7', 'null']) {
+    store.clear(); store.set(KEYS.read, broken)
+    assert.equal(saved.readLessons().size, 0)
+    assert.equal(saved.isDamaged(), true)
+    assert.equal(saved.unreadable(), broken)
+    assert.equal(saved.saveLessons(new Set(['one'])), true)
+    assert.equal(store.get(`${KEYS.read}-unreadable`), broken)
+    assert.deepEqual([...saved.readLessons()], ['one'])
+    assert.equal(saved.unreadable(), broken)
+    assert.equal(saved.isDamaged(), false)
+  }
+})
+test('a second damaged list does not replace the first', () => {
+  for (const broken of ['["first', '["second']) { store.set(KEYS.read, broken); saved.saveLessons(new Set(['x'])) }
+  assert.equal(saved.unreadable(), '["first\n["second')
+})
+test('nothing saved, an empty text and a good list are not damage', () => {
+  for (const fine of [null, '', '[]', '["a"]']) { store.clear(); if (fine !== null) store.set(KEYS.read, fine); assert.equal(saved.isDamaged(), false); assert.equal(saved.unreadable(), null) }
+})
+test('when the browser refuses, progress stays until the page closes, and the reader is told', () => {
+  store.set(KEYS.read, '["a"]'); full = true
+  assert.equal(saved.saveLessons(new Set(['a', 'b'])), false)
+  assert.deepEqual([...saved.readLessons()], ['a', 'b'])
+  assert.ok(heard.includes('not-saved'))
+  assert.equal(JSON.parse(saved.makeBackup()).lessons.length, 2)
+  full = false
+  assert.equal(saved.saveLessons(new Set(['a', 'b', 'c'])), true)
+  assert.equal(store.get(KEYS.read), '["a","b","c"]')
+})
+test('a damaged list that cannot be put aside is not written over', () => {
+  store.set(KEYS.read, '["broken'); full = true
+  assert.equal(saved.saveLessons(new Set(['b'])), false)
+  assert.equal(store.get(KEYS.read), '["broken')
+  full = false; saved.saveLessons(new Set()) // for the next test
+})
+test('damaged settings fall back to the normal ones', () => {
+  const normal = saved.readReading()
+  for (const broken of ['{"text"', 'null', '7', '{"text":"comic","size":3}']) { store.set(KEYS.reading, broken); assert.deepEqual(saved.readReading(), normal) }
+})
+
+test('versions: the same number everywhere, newest first, at most four notes', () => {
+  assert.equal(RELEASES[0].version, APP_VERSION)
+  assert.ok(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version.startsWith(APP_VERSION))
+  const number = (v) => v.split('.').reduce((n, x, i) => n + x * 1000 ** (2 - i), 0)
+  RELEASES.forEach((r, i) => { assert.ok(r.notes.length >= 1 && r.notes.length <= 4, r.version); if (i) assert.ok(number(RELEASES[i - 1].version) > number(r.version), r.version) })
+})
+test('the page uses the same names before the first paint', () => {
+  const html = readFileSync(join(SITE, 'index.html'), 'utf8')
+  for (const k of ['theme', 'contrast', 'reading']) assert.ok(html.includes(`'${KEYS[k]}'`), KEYS[k])
+  assert.ok(html.includes(`<title>${COURSE.name}</title>`)); assert.ok(COURSE.app.endsWith(tool.id))
+})

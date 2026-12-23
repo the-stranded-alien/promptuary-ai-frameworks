@@ -47,7 +47,7 @@ def test_every_drawing_and_chart_exists_and_is_used():
     html = " ".join(p.read_text() for p in CHAPTERS)
     for tag, file, pattern in (
         ("step-diagram", "scenes.js", r'^  "?([a-z-]+)"?: \{$'),
-        ("live-chart", "charts.js", r"^  ([a-z]+): \{$"),
+        ("live-chart", "chart-list.js", r"^  ([a-z]+): \{$"),
     ):
         used = set(re.findall(rf'<{tag} name="([^"]+)" heading="[^"]+">', html))
         assert html.count(f"<{tag} ") == len(re.findall(rf'<{tag} name="[^"]+" heading="[^"]+">', html))

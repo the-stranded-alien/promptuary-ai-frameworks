@@ -1,0 +1,188 @@
+// The pages: opening a lesson, the list of lessons, "On this page", copying code, reading aloud.
+import { COURSE } from "../config.js";
+import { CHECKED, GROUPS, PAGES } from "../course.js";
+import { icon } from "../icons.js";
+import { LiveChart } from "./charts.js";
+import { StepDiagram } from "./diagram.js";
+import { readLessons, saveLessons } from "./saved.js";
+import { setUpShell, toast } from "./shell.js";
+import { esc, slug } from "./text.js";
+
+const page = document.getElementById("page"), menu = document.getElementById("menu"), menuButton = document.getElementById("menu-button");
+
+// --- small teaching components ---
+
+export const COPY = `<button class="pr-icon-btn copy" aria-label="Copy the code" data-tooltip="Copy the code">${icon("Copy")}</button>`;
+addEventListener("click", async (e) => {
+  const button = e.target.closest(".copy");
+  if (!button) return;
+  try { await navigator.clipboard.writeText(button.closest(".example, .codebox, try-code").querySelector(".code").textContent); toast("Copied."); } catch { toast("The browser didn’t allow copying. Select the code and copy it yourself."); }
+});
+
+class QuickCheck extends HTMLElement {
+  connectedCallback() {
+    const answers = [...this.querySelectorAll("li")].map((li) => ({ html: li.innerHTML, right: li.hasAttribute("right") }));
+    const question = this.querySelector("p").innerHTML, why = this.querySelector("div").innerHTML;
+    this.innerHTML = `<p>${question}</p>${answers.map((a, i) => `<button data-i="${i}">${a.html}</button>`).join("")}<div class="why" role="status"></div>`;
+    this.addEventListener("click", (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      const right = answers[button.dataset.i].right;
+      button.className = right ? "right" : "wrong";
+      this.querySelector(".why").innerHTML = right ? `Yes. ${why}` : "Not quite. Try another one.";
+    });
+  }
+}
+
+// --- pages ---
+
+let current;
+let extra = {}; // what only this course does: facts(info, page) and draw(page, id)
+const place = () => { const [id, section] = location.hash.slice(1).split("/"); return { id: PAGES.some((p) => p.id === id) ? id : "welcome", section }; };
+
+function drawMenu() {
+  const read = readLessons();
+  let part;
+  const share = Math.round((PAGES.filter((p) => read.has(p.id)).length / PAGES.length) * 100);
+  menu.innerHTML = `<div class="menu-progress"><p><b>Your progress</b><span>${PAGES.filter((p) => read.has(p.id)).length} of ${PAGES.length}</span></p><div class="bar" aria-hidden="true"><i style="width:${share}%"></i></div></div><div class="menu-list">${GROUPS.map((g) => {
+    const done = g.items.filter((p) => read.has(p.id)).length, here = g.items.some((p) => p.id === current);
+    const head = g.part && g.part !== part ? `<p class="menu-part">${g.part}</p>` : "";
+    part = g.part;
+    return `${head}<details ${here || menu.querySelector(`details[data-group="${g.title}"]`)?.open ? "open" : ""} data-group="${g.title}"><summary>${icon("Down", 16)}<b ${g.colour ? `style="--fw:${COURSE.colour(g.colour)}"` : ""}>${g.title}</b><small aria-label="${done} of ${g.items.length} done">${done}/${g.items.length}</small></summary>${g.items.map((p) => `
+      <a href="#${p.id}" ${p.id === current ? 'aria-current="page"' : ""}><span>${p.name}</span>${read.has(p.id) ? `<span class="done">${icon("Check", 16)}<span class="sr">done</span></span>` : ""}</a>`).join("")}</details>`;
+  }).join("")}</div>
+  <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><p><a href="https://github.com/the-stranded-alien/${COURSE.app}" target="_blank" rel="noopener">Code on GitHub</a></p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
+}
+
+const LEVELS = ["", "Beginner", "Intermediate", "Advanced"];
+/** Which lesson this is, how hard, how long, and when it was checked. */
+function facts(info) {
+  if (extra.facts) return extra.facts(info, page);
+  const { group, level, needs = [] } = info, date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), name = (id) => esc(PAGES.find((p) => p.id === id).name);
+  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${info.minutes} min</span><span>Checked on ${date}</span>` : ""}${"speechSynthesis" in window ? `<button class="listen">${icon("Speak", 16)}<b>Listen</b></button>` : ""}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="#${id}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
+}
+
+/** Reads the lesson aloud, one paragraph after another. Code, formulas and drawings are left out. */
+let reading = 0;
+function stopReading() { reading++; window.speechSynthesis?.cancel(); page.querySelector(".being-read")?.classList.remove("being-read"); const b = page.querySelector(".listen b"); if (b) b.textContent = "Listen"; }
+page.addEventListener("click", (e) => {
+  const button = e.target.closest(".listen");
+  if (!button) return;
+  if (button.textContent === "Stop") return stopReading();
+  stopReading();
+  const mine = reading, parts = [...page.querySelectorAll(":scope > :is(h1,h2,h3,p,ul,ol):not(.facts,.needs,.links)")].flatMap((el) => (/^[UO]L$/.test(el.tagName) ? [...el.children] : [el]));
+  button.querySelector("b").textContent = "Stop";
+  const next = () => {
+    page.querySelector(".being-read")?.classList.remove("being-read");
+    const el = mine === reading && parts.shift();
+    if (!el) { if (mine === reading) stopReading(); return; }
+    const words = el.cloneNode(true); words.querySelectorAll("math").forEach((m) => m.replaceWith(m.children.length < 3 && m.textContent.length < 4 ? m.textContent : " formula "));
+    const speech = new SpeechSynthesisUtterance(words.textContent); speech.lang = "en"; speech.onend = speech.onerror = next;
+    el.classList.add("being-read"); speechSynthesis.speak(speech);
+  };
+  next();
+});
+
+function contents(id) {
+  const heads = [...page.querySelectorAll("h2")].filter((h) => !h.closest("quick-check, practice-quiz, flash-cards, agency-demo, .chooser"));
+  heads.forEach((h) => (h.id = slug(h.textContent)));
+  if (heads.length < 3) return;
+  const nav = document.createElement("nav");
+  nav.className = "contents"; nav.ariaLabel = "On this page";
+  nav.innerHTML = `<b>On this page</b>${heads.map((h) => `<a href="#${id}/${h.id}">${esc(h.textContent)}</a>`).join("")}`;
+  page.prepend(nav);
+  followSection(heads, nav);
+}
+
+/** Marks the section you are reading in "On this page". */
+let following;
+function followSection(heads, nav) {
+  removeEventListener("scroll", following);
+  following = () => {
+    const at = heads.findLast((h) => h.getBoundingClientRect().top < 140) ?? heads[0];
+    const link = nav.querySelector(`a[href$="/${at.id}"]`);
+    if (link.hasAttribute("aria-current")) return;
+    nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    link.setAttribute("aria-current", "true");
+  };
+  addEventListener("scroll", following, { passive: true });
+  following();
+}
+
+/** On the first page, offer the next lesson you have not read. */
+function offerNext() {
+  const button = document.getElementById("continue"), read = readLessons(), next = PAGES.find((p) => p.id !== "welcome" && !read.has(p.id));
+  if (!button || !next || !PAGES.some((p) => p.id !== "welcome" && read.has(p.id))) return;
+  button.href = `#${next.id}`;
+  button.textContent = `Continue: ${next.name}`;
+}
+
+/** A tick on links to lessons you have done, in the paths and the map. */
+function markRead() { const read = readLessons(); page.querySelectorAll(":is(.path,.map) a").forEach((a) => a.parentElement.classList.toggle("is-done", read.has(a.hash.slice(1)))); }
+
+const jump = (section) => { const target = section && page.querySelector(`[id="${CSS.escape(section)}"]`); target?.scrollIntoView(); return !!target; };
+
+export const here = () => current;
+export async function show({ again = false } = {}) {
+  const { id, section } = place(), i = PAGES.findIndex((p) => p.id === id), first = !current;
+  closeMenu();
+  if (id === current && !again) { if (!jump(section)) scrollTo(0, 0); return; }
+  const response = await fetch(`chapters/${id}.html`, { cache: "no-cache" }).catch(() => ({ ok: false }));
+  const html = response.ok ? await response.text() : `<h1>${PAGES[i].name}</h1><p class="lead">This page couldn’t be loaded. Check your connection, then reload.</p>`;
+  if (id !== place().id) return; // you have already gone somewhere else
+  stopReading();
+  current = id;
+  drawMenu();
+  const link = (p, side) => (p ? `<a class="next-link ${side}" href="#${p.id}"><small>${side === "back" ? "Back" : "Next"}</small>${p.name}</a>` : "<span></span>");
+  const { colour, story } = PAGES[i].group;
+  page.className = story ? "story" : "guide"; page.dataset.at = id;
+  if (colour) { page.dataset.fw = colour; page.style.setProperty("--fw", COURSE.colour(colour)); } else delete page.dataset.fw;
+  page.innerHTML = html + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
+  if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
+  extra.draw?.(page, id);
+  contents(id);
+  offerNext();
+  page.querySelectorAll(".example figcaption").forEach((c) => c.insertAdjacentHTML("beforeend", COPY));
+  [...page.querySelectorAll(".table")].forEach((box, n) => { if (box.closest("agency-demo")) return; box.tabIndex = 0; box.setAttribute("role", "region"); box.ariaLabel = `Table ${n + 1}`; });
+  markRead();
+  page.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
+  document.title = id === "welcome" ? COURSE.name : `${PAGES[i].name} · ${COURSE.name}`;
+  const before = JSON.parse(sessionStorage.getItem("place") || "null");
+  sessionStorage.removeItem("place");
+  if (before?.id === id) scrollTo(0, before.y);
+  else if (!jump(section)) scrollTo(0, 0);
+  if (!first) page.focus({ preventScroll: true });
+  page.querySelector(".next .on")?.addEventListener("click", () => saveLessons(readLessons().add(id)));
+  if (!PAGES[i + 1]) saveLessons(readLessons().add(id));
+}
+
+function closeMenu(back) {
+  if (!document.body.classList.contains("menu-open")) return;
+  document.body.classList.remove("menu-open");
+  menuButton.setAttribute("aria-expanded", "false");
+  if (back) menuButton.focus();
+}
+menuButton.onclick = () => {
+  if (document.body.classList.contains("menu-open")) return closeMenu();
+  document.body.classList.add("menu-open");
+  menuButton.setAttribute("aria-expanded", "true");
+  menu.querySelector("[aria-current]")?.focus();
+};
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeMenu(true); });
+addEventListener("click", (e) => { if (e.target === document.querySelector(".frame")) closeMenu(); });
+addEventListener("hashchange", () => { if (location.hash !== "#page") show(); });
+document.querySelector(".skip").onclick = (e) => { e.preventDefault(); page.focus(); };
+addEventListener("progress", () => { drawMenu(); markRead(); });
+addEventListener("pagehide", stopReading);
+setUpShell({ step(by) { const next = PAGES[PAGES.findIndex((p) => p.id === current) + by]; if (next) location.hash = next.id; } });
+
+/** Remembers how far down you are, for the next time this page is drawn. */
+export const keepPlace = () => sessionStorage.setItem("place", JSON.stringify({ id: current, y: scrollY }));
+
+/** Starts the course. `more` can hold facts(info, page), draw(page, id) and elements: { "tag-name": Class }. */
+export async function start(more = {}) {
+  extra = more;
+  for (const [name, element] of Object.entries({ "quick-check": QuickCheck, "step-diagram": StepDiagram, "live-chart": LiveChart, ...more.elements })) customElements.define(name, element);
+  await show();
+  if (COURSE.offline && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+}

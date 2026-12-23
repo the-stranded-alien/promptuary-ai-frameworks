@@ -27,6 +27,7 @@ if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches
 if(c?c==='high':matchMedia('(prefers-contrast: more)').matches)d.add('high-contrast');
 var r=JSON.parse(localStorage.getItem('ai-frameworks-reading')||'{}');for(var k in r)if(/^(text|code|size|spacing)$/.test(k))document.documentElement.dataset[k]=r[k]}catch(e){}</script>
 <link rel="stylesheet" href="promptuary.css">
+<link rel="stylesheet" href="kit/kit.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>

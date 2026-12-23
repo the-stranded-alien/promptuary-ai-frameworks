@@ -18,6 +18,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - name: The search has every lesson
+        run: node tools/build.mjs --check
+      - run: npm test
+
+  # Tests that need Temporal are skipped here. Run them before pushing.
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
+      - run: pip install -r tests/requirements.txt
+      - run: PYTHONPATH=. python -m pytest -q -n 4 --dist worksteal
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -26,13 +55,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Check every lesson in Chrome
-        env:
-          CHECK_MODULES: ${{ runner.temp }}/check
         run: |
-          mkdir -p "$CHECK_MODULES" && npm install --prefix "$CHECK_MODULES" --no-audit --no-fund playwright-core@1.66.1 axe-core@4.14.1
-          "$CHECK_MODULES/node_modules/.bin/playwright-core" install --with-deps chrome
-          node tools/check.mjs
+          npx playwright-core install --with-deps chrome
+          node tools/kit/check.mjs
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
@@ -40,7 +68,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: check
+    needs: [test, python, check]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
