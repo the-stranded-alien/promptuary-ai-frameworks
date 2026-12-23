@@ -261,6 +261,18 @@ const settings = !on('use') ? [] : [job(async () => {
   await page.click('#settings-button'); await section('app'); await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { document.title = 'asked' }; dispatchEvent(e) }); await page.click('[data-act=install]'); want((await page.title()) === 'asked', 'Install does nothing')
 })()]
 
+// Everything can be reached and seen with the keyboard alone.
+const keyboard = !on('use') ? [] : [job(async () => {
+  const page = await open(`#${lesson.next[0]}`), now = () => page.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e), r = e.getBoundingClientRect(); return { is: e.id || e.dataset.tool || e.className || e.tagName, inside: !!e.closest('main'), ring: s.outlineStyle !== 'none' || s.boxShadow !== 'none', seen: r.width > 0 && r.bottom > 0 && r.top < innerHeight } })
+  await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Tab'); want((await now()).is === 'skip', `the first Tab reaches ${(await now()).is}, not Skip to content`)
+  await page.keyboard.press('Enter'); want(await page.evaluate(() => document.activeElement.id === 'page'), 'Skip to content does not skip'); const met = new Set(), dark = new Set()
+  for (let i = 0; i < 60; i++) { await page.keyboard.press('Tab'); const e = await now(); if (!e.inside) break; met.add(e.is); if (!e.ring || !e.seen) dark.add(e.is) }
+  for (const tool of ['share', 'reading']) want(met.has(tool), `Tab does not reach ${tool}`)
+  want(!dark.size, `the focus cannot be seen on ${[...dark].join(', ')}`)
+  await page.locator('#settings-button').focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Escape'); want((await now()).is === 'settings-button', 'after a dialog the focus is lost')
+  await page.locator('main').focus(); await page.keyboard.press(']'); await at(page, lesson.next[1]); await page.keyboard.press('['); await at(page, lesson.next[0])
+})()]
+
 // Practice comes back: today's words and questions are in the library and first in line.
 const coming = !on('use') || !PAGES.some((p) => p.id === 'practice') ? [] : [job(async () => {
   const text = await import(pathToFileURL(join(SITE, 'kit/text.js'))), read = (f) => JSON.parse(readFileSync(join(SITE, f), 'utf8')), word = read('words.json')[0], q = read('questions.json')[0], cards = [text.cardOf(word), text.questionOf(q)].map((id) => ({ id, step: 1, due: 5, at: 5 }))
@@ -338,7 +350,7 @@ const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => [
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
 // Nothing may wait for ever: a part that is stuck says which one it is.
-const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, coming, slowCharts, reader, offline, pictures }
+const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, coming, keyboard, slowCharts, reader, offline, pictures }
 const results = await Promise.allSettled(Object.entries(GROUPS_).flatMap(([name, jobs]) => jobs.map((job, i) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} ${i + 1} took longer than ten minutes`)), LIMIT) })]).finally(() => clearTimeout(timer)) })))
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)} ${r.reason.stack?.match(/check\.mjs:\d+:\d+/)?.[0] ?? ""}`)
 await browser.close(); server.close()

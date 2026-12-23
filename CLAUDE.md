@@ -1,6 +1,6 @@
 # Promptuary AI Frameworks
 
-A course on Pydantic AI, LangChain, LangGraph and Temporal. Part of Promptuary **Learn**, amber, `ai-frameworks.promptuary.in`. Every push to `main` deploys `web/static`, and only that, to GitHub Pages (`.github/workflows/deploy.yml`). It is not the AI course (`ai.promptuary.in`), which is a separate product.
+A course on Pydantic AI, LangChain, LangGraph and Temporal. Part of Promptuary **Learn**, amber, `ai-frameworks.promptuary.in`. Every push to `main` deploys `web/static`, and only that, to GitHub Pages (`.github/workflows/deploy.yml`). It is not the AI course (`ai.promptuary.in`), which is a separate product. How the three courses share their engine, and how to add a lesson, a path or a feature, is in the `promptuary-learn` skill (`../.claude/skills/promptuary-learn/SKILL.md`).
 
 The rules in `../CLAUDE.md` and `../brand/BRAND.md` apply. This file adds what is special here.
 
