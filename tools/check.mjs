@@ -125,7 +125,7 @@ const teaching = [[390, 'dark'], [1280, 'light']].map(async ([width, scheme]) =>
   for (const { id } of PAGES) {
     await go(page, id)
     const wrong = await page.evaluate(async () => {
-      const found = [], pause = () => new Promise((r) => setTimeout(r))
+      const found = [], pause = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) // see axe() above
       for (const d of document.querySelectorAll('step-diagram')) {
         const name = d.getAttribute('name'), steps = d.scene.steps.length, next = d.querySelector('.forth'), seen = new Set()
         for (let i = 0; i < steps; i++) {

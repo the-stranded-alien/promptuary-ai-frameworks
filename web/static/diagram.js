@@ -88,7 +88,7 @@ export class StepDiagram extends HTMLElement {
     this.packet.textContent = say;
     const spot = (key) => { const box = this.querySelector(`[data-box="${key}"]`); return { x: box.offsetLeft + box.offsetWidth / 2 - this.packet.offsetWidth / 2, y: box.offsetTop - this.packet.offsetHeight / 2 }; };
     const end = spot(to), start = from ? spot(from) : end;
-    end.x = Math.max(0, Math.min(end.x, this.stage.offsetWidth - this.packet.offsetWidth));
+    for (const point of [start, end]) point.x = Math.max(0, Math.min(point.x, this.stage.offsetWidth - this.packet.offsetWidth));
     this.moving?.revert?.();
     if (still() || !from) { this.packet.style.transform = `translate(${end.x}px,${end.y}px)`; return; }
     this.moving = animate(this.packet, { translateX: [start.x, end.x], translateY: [start.y, end.y], duration: 650, ease: "inOutQuad" });
