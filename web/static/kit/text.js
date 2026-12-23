@@ -5,6 +5,12 @@ export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.char
 export const plain = (text) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 export const slug = (text) => plain(text).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+// --- practice: names for a word and a question that stay the same when others are added or moved ---
+
+export const cardOf = ([word]) => `w:${slug(word) || short(word)}`;
+export const questionOf = ({ lesson, q }) => `q:${lesson}:${short(plain(q.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim())}`;
+function short(text) { let h = 5381; for (const c of text) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); }
+
 // --- search ---
 
 /** One entry for each section of each page. `all` is search.json: [page id, heading, text]. */

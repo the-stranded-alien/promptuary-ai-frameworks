@@ -3,7 +3,7 @@
 //   node tools/build.mjs [--check]      --check changes nothing and fails if something is old
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { lists, readPaths } from './kit/lists.mjs'
+import { deadLinks, deeper, lists, readPaths } from './kit/lists.mjs'
 import { addPages, write } from './kit/pages.mjs'
 import { searchIndex } from './kit/search-index.mjs'
 import { SITE } from './kit/where.mjs'
@@ -20,7 +20,7 @@ const ABOUT = {
   LangChain: 'An agent with ready-made rules around it, and many integrations.', LangGraph: 'A process drawn as a graph, saved after every step.',
   Temporal: 'Ordinary code that continues after a crash, even weeks later.', 'Compare and choose': 'The same small task written four ways, who does what together, and a project to build.',
   'The story': 'A small dragon adoption agency, and the reason it needs help.', 'One framework': 'The agency run by each framework alone, and where each one stops.',
-  'Two together': 'Six pairs: what one adds to the other.', 'Three together': 'Four teams of three, and whether the third is worth it.', 'All four': 'Everything at once, and the day you hand over.',
+  'Two together': 'Six pairs: what one adds to the other.', 'Three together': 'Four teams of three, and whether the third is worth it.', 'All four': 'Everything at once, and the day you hand over.', Practice: 'Questions from every lesson, and the words, one at a time.',
 }
 const problems = [], bad = (where, what) => problems.push(`${where}: ${what}`)
 for (const g of GROUPS) if (!(g.title in ABOUT)) bad('build.mjs', `say what ${g.title} is about`)
@@ -33,7 +33,20 @@ const make = lists(GROUPS.map((g) => ({ ...g, about: ABOUT[g.title], items: g.it
 files.set('chapters/paths.html', `<h1>Choose a path</h1>\n<p class="lead">You don’t need all of this course. Pick the goal that is closest to yours and follow the list from top to bottom.</p>\n<section>${make.paths()}</section>\n`)
 files.set('chapters/map.html', `<h1>Every lesson</h1>\n<p class="lead">All modules in order, with the level and length of every lesson.</p>\n<section>${make.map()}</section>\n`)
 files.set('chapters/welcome.html', html('welcome').replace(/(<!-- paths -->)[\s\S]*(<!-- \/paths -->)/, (_, a, b) => a + make.pathcards() + b))
-files.set('search.json', searchIndex(PAGES.map(({ id }) => ({ id, html: html(id) })), 'Official docs', Infinity))
+// "Go deeper" stands before the official docs, or at the end.
+deadLinks(byId, bad)
+for (const { id } of PAGES) {
+  const now = html(id), bare = now.replace(/<!-- deeper -->[\s\S]*?<!-- \/deeper -->\n/, ''), more = deeper(id) && `<!-- deeper -->${deeper(id)}<!-- /deeper -->\n`, at = bare.lastIndexOf('<h2>Official docs</h2>')
+  const next = !more ? bare : at < 0 ? `${bare.trimEnd()}\n${more}` : bare.slice(0, at) + more + bare.slice(at)
+  if (next !== now) files.set(`chapters/${id}.html`, next)
+}
+// The quiz and the flash cards, from the lessons and the glossary.
+const inner = (part, tag) => [...part.matchAll(new RegExp(`<${tag}([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))]
+const questions = PAGES.flatMap(({ id }) => inner(html(id), 'quick-check').map(([, , part]) => { const a = inner(part, 'li'); return { lesson: id, q: inner(part, 'p')[0][2], a: a.map((x) => x[2]), right: a.findIndex((x) => /right/.test(x[1])), why: inner(part, 'div')[0][2] } }))
+const words = inner(html('glossary'), 'dt').map(([, , w], i) => [w.replace(/<[^>]+>/g, ''), inner(html('glossary'), 'dd')[i][2]])
+if (new Set(words.map((w) => w[0])).size !== words.length) bad('glossary', 'a word is there twice')
+files.set('questions.json', JSON.stringify(questions)); files.set('words.json', JSON.stringify(words))
+files.set('search.json', searchIndex(PAGES.map(({ id }) => ({ id, html: html(id) })), ['Official docs', 'Go deeper'], Infinity))
 problems.push(...addPages(files, { pages: PAGES, html, checked: CHECKED, scenes: SCENES, extra }))
 if (problems.length) { console.error(problems.map((p) => `✘ ${p}`).join('\n')); process.exit(1) }
 const old = write(files, { check: process.argv.includes('--check') })

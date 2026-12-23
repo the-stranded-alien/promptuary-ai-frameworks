@@ -23,6 +23,7 @@ const TOPICS = [
   ["Levels", "<p>Every lesson is marked Beginner, Intermediate or Advanced. “Read first” names the lessons it builds on.</p>"],
   ["Drawings and charts", "<p>Press Next under a drawing to go one step on, or Play to watch it. Move the sliders of a chart: the sentence below says what changed.</p>"],
   ["Your progress", `<p>A lesson counts as done when you press Next or Mark as done at its end. Save keeps one for later. Both are in Your library, at the top of the menu, and stay in this browser.</p>${page("library", "Open your library")}`],
+  ["Practice, and why things come back", `<p>A word you have seen and a question you missed come back after 1, 3, 7, 16 and 35 days. Just before you forget is the best time to repeat. What is ready today is in Your library.</p>${page("practice", "Test yourself")}${page("flashcards", "Flash cards")}`],
   ["Fonts, text size and column width", `<p>Choose a font, larger text, more space between lines, or a wider column.</p>${to("reading", "Open Reading")}`],
   ["Dark, sepia, high contrast and the Bold look", `<p>The course follows your device until you choose. Calm is made for long reading. Bold has thick lines and strong colours.</p>${to("appearance", "Open Appearance")}`],
   ["Listen, summarise and translate", `<p>The buttons at the top of a lesson read it aloud and share it. In some browsers they also summarise or translate it. All of it happens on your device.</p>${to("features", "Open Features")}`],

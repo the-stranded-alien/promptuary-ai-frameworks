@@ -355,3 +355,4 @@ mark{padding:0 1px;border-radius:3px;background:var(--accent-soft);color:inherit
 main [hidden]{display:none!important}.map small{flex:none;color:var(--text-2);font-size:var(--fs-xs)}.map .is-done small{color:var(--text-1)}
 @media(max-width:480px){.filters label{flex:1 1 130px}.filters select{width:100%;min-width:0}}
 @media print{.filters,.path-now{display:none!important}}
+.due{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 20px;color:var(--text-2)}practice-quiz .hint{margin:14px 0 0;color:var(--text-2);font-size:var(--fs-sm)}.deeper small{color:var(--text-2)}

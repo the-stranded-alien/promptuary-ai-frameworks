@@ -47,7 +47,7 @@ input[type=checkbox]:not(.switch),input[type=radio]{width:18px;height:18px;margi
 .pick-row{margin:0 0 16px;font-size:var(--fs-md)}
 .custom{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px;font-size:var(--fs-sm)}
 .custom .tick{display:flex;gap:9px;align-items:center}
-.custom input:not([type=checkbox]),select,dialog form input{display:block;width:100%;min-height:40px;margin-top:4px;padding:6px 10px;border:var(--line);border-radius:var(--radius-sm);background:var(--surface);font-size:var(--fs-lg)}
+.custom input:not([type=checkbox]),agency-demo select,dialog form input{display:block;width:100%;min-height:40px;margin-top:4px;padding:6px 10px;border:var(--line);border-radius:var(--radius-sm);background:var(--surface);font-size:var(--fs-lg)}
 .panels{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);border-top:var(--line)}.panels>section{padding:18px 20px}.panels>section+section{border-left:var(--line)}
 .panels h2{margin:0 0 10px;font-size:calc(15px*var(--s,1))}.panels h2.more{margin-top:22px}
 .log{height:330px;margin:0;padding:0;overflow-y:auto;list-style:none;font-size:var(--fs-md);line-height:1.45}

@@ -1,6 +1,7 @@
 // What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
-export const APP_VERSION = "0.12";
+export const APP_VERSION = "0.13";
 export const RELEASES = [
+  { version: "0.13", date: "2026-12-24", notes: ["New: a quiz with questions from every lesson, and flash cards for all the words", "Questions you miss and words you see come back after 1, 3, 7, 16 and 35 days", "Go deeper: lessons now lead to related lessons in the other courses", "Your library shows what to repeat today"] },
   { version: "0.12", date: "2026-12-24", notes: ["Pick a goal on the first page, and see how far you are on each path", "Continue takes you back to the place where you stopped reading", "Search also finds settings, actions and help, and marks the words it found", "Choose lessons by level, length and what you have done"] },
   { version: "0.11", date: "2026-12-24", notes: ["New buttons on every lesson: listen, pause, share and change the font", "In some browsers, summarise or translate a lesson on your own device", "A thin line shows how far you have read, and every lesson has a link to report a mistake", "Every lesson says how hard it is and what to read first"] },
   { version: "0.10", date: "2026-12-24", notes: ["Every lesson has its own address, so you can share it and find it by searching", "Old links still open the right lesson, and Back returns to where you were reading", "Lessons can be read without a connection, and also without JavaScript"] },
@@ -17,7 +18,7 @@ export const RELEASES = [
 ];
 
 // Names are permanent: they hold people's progress. chapters-read and backend-address are from before this was a Promptuary app.
-export const KEYS = { look: "ai-frameworks-look", seen: "ai-frameworks-seen-version", read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", motion: "ai-frameworks-motion", speech: "ai-frameworks-speech", library: "ai-frameworks-library", remember: "ai-frameworks-remember", ai: "ai-frameworks-ai", language: "ai-frameworks-language", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
+export const KEYS = { look: "ai-frameworks-look", seen: "ai-frameworks-seen-version", read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", motion: "ai-frameworks-motion", speech: "ai-frameworks-speech", library: "ai-frameworks-library", remember: "ai-frameworks-remember", ai: "ai-frameworks-ai", cards: "ai-frameworks-cards", language: "ai-frameworks-language", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
 
 export const COURSE = {
   app: "promptuary-ai-frameworks", // in the names of backups, and the repo on GitHub: never change it

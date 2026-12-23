@@ -4,7 +4,7 @@ import { icon } from "../icons.js";
 import { PAGES } from "../course.js";
 import { SIZE } from "../built.js";
 import { ROOT } from "./address.js";
-import { addBackup, get, isDamaged, isRemembering, makeBackup, openBackup, RATES, READING, readLessons, readLibrary, readReading, readSpeech, saveLessons, saveLibrary, set, SETTING_KEYS, still, unreadable } from "./saved.js";
+import { addBackup, get, isDamaged, isRemembering, makeBackup, openBackup, RATES, READING, readCards, readLessons, readLibrary, readReading, readSpeech, saveCards, saveLessons, saveLibrary, set, SETTING_KEYS, still, unreadable } from "./saved.js";
 import { canAI, isAI, language, LANGUAGES } from "./reader.js";
 import { mac, openHelp, openSearch, setUpHelp } from "./find.js";
 import { esc } from "./text.js";
@@ -112,7 +112,7 @@ const PANELS = {
       <button class="btn" data-act="try">${icon("Speak", 16)}Try it</button>`;
   },
   storage: () => {
-    const done = readLessons().size, { saved, history } = readLibrary(), last = get(KEYS.backup), used = Object.values(KEYS).reduce((n, k) => n + (get(k)?.length || 0), 0);
+    const done = readLessons().size, { saved, history } = readLibrary(), cards = readCards().length, last = get(KEYS.backup), used = Object.values(KEYS).reduce((n, k) => n + (get(k)?.length || 0), 0);
     return `<div class="space"><p><span>Space used</span><span><b>${used < 1000 ? "less than 1 KB" : `${Math.round(used / 1000)} KB`}</b> of about 5 MB</span></p></div>
     ${row("Your library", `${lessons(done)} of ${PAGES.length} done, ${saved.length} saved. Kept in this browser only.`, "")}
     ${row("Keep my progress", "Browsers may clear site data when the disk is nearly full. Ask this one not to.", `<button class="btn" data-act="keep">${icon("Shield", 16)}Keep my progress</button>`)}
@@ -124,6 +124,7 @@ const PANELS = {
     ${row("Reset my settings", "Look, theme, fonts and the rest go back to normal. Your progress stays.", `<button class="btn" data-act="reset">Reset my settings</button>`)}
     ${row("Delete my progress", "Marks every lesson as not done. The rest stays.", `<button class="btn danger" data-act="delete" ${done ? "" : "disabled"}>${icon("Trash", 16)}Delete my progress</button>`)}
     ${row("Delete my saved lessons", "Empties the list. The lessons stay in the course.", `<button class="btn danger" data-act="deleteSaved" ${saved.length ? "" : "disabled"}>${icon("Trash", 16)}Delete saved lessons</button>`)}
+    ${row("Delete my practice", "Forgets which words and questions should come back.", `<button class="btn danger" data-act="deleteCards" ${cards ? "" : "disabled"}>${icon("Trash", 16)}Delete my practice</button>`)}
     ${row("Delete my reading history", "Forgets which lessons you opened and how far you got.", `<button class="btn danger" data-act="deleteHistory" ${history.length ? "" : "disabled"}>${icon("Trash", 16)}Delete history</button>`)}`;
   },
   app: () => `<p class="hint">Installed, ${COURSE.called} opens in its own window, from your dock or home screen.${COURSE.offline ? " Lessons you have opened work without a connection either way." : ""}</p>
@@ -181,7 +182,7 @@ let waiting; // a backup that was read and is waiting for a yes
 function showBackup(backup) {
   waiting = backup;
   const { lessons: done, library: { saved, history }, settings, createdAt } = backup;
-  $("restoring").innerHTML = `<div class="restoring" role="group" aria-label="The backup you chose"><b>${createdAt ? `Backup of ${day(createdAt)}` : "Backup without a date"}</b><p>${lessons(done.length)} done, ${saved.length} saved, ${history.length} in your history.</p>${settings ? '<label><input type="checkbox" id="with-settings"> Bring back its settings too, instead of mine</label>' : ""}<div><button class="btn main" data-act="add">Add it</button><button class="btn" data-act="cancel">Cancel</button></div></div>`;
+  $("restoring").innerHTML = `<div class="restoring" role="group" aria-label="The backup you chose"><b>${createdAt ? `Backup of ${day(createdAt)}` : "Backup without a date"}</b><p>${lessons(done.length)} done, ${saved.length} saved, ${history.length} in your history${waiting.cards.length ? `, ${waiting.cards.length} in practice` : ""}.</p>${settings ? '<label><input type="checkbox" id="with-settings"> Bring back its settings too, instead of mine</label>' : ""}<div><button class="btn main" data-act="add">Add it</button><button class="btn" data-act="cancel">Cancel</button></div></div>`;
   $("restoring").querySelector("button").focus();
 }
 
@@ -220,6 +221,10 @@ const ACTIONS = {
   },
   damaged(say) { download(`${COURSE.app}-unreadable.txt`, unreadable()); say("Downloaded. Your browser still has its copy."); },
   deleteSaved() { empty("saved", "Your saved lessons were deleted."); },
+  deleteCards() {
+    const before = readCards(); saveCards([]); $("settings-dialog").close();
+    toast("Your practice was deleted.", { label: "Undo", run() { const now = readCards(), there = new Set(now.map((c) => c.id)); saveCards([...now, ...before.filter((c) => !there.has(c.id))]); } });
+  },
   deleteHistory() { empty("history", "Your reading history was deleted."); },
   restore() { $("settings-dialog").querySelector("input[type=file]").click(); },
   delete() {

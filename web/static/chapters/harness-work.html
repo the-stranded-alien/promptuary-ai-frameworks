@@ -55,3 +55,6 @@ agent = Agent(model, tools=[find_price], capabilities=[CodeMode()])
 <quick-check><p><code>Shell(allowed_commands=["cat"])</code> works in the folder <code>shop</code>. Can the agent read a file outside it?</p>
 <ul><li>No, the folder is closed</li><li right>Yes, with <code>cat</code> and the full path</li><li>Only if you approve it</li></ul>
 <div>Only <code>FileSystem</code> stays in the folder. Commands need a real sandbox.</div></quick-check>
+<!-- deeper --><h2>Go deeper</h2>
+<ul class="links deeper"><li><a href="https://learn.promptuary.in/containers-inside/">What a container really is</a> <small>Learn course</small></li></ul>
+<!-- /deeper -->

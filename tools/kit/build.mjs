@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import MarkdownIt from 'markdown-it'
 import temml from 'temml'
-import { lists, readPaths } from './lists.mjs'
+import { deadLinks, deeper, lists, readPaths } from './lists.mjs'
 import { addPages, write } from './pages.mjs'
 import { searchIndex } from './search-index.mjs'
 import { ROOT, SITE, tool } from './where.mjs'
@@ -116,6 +116,7 @@ function render(lesson) {
   lesson.words = plain.split(/\s+/).length
   for (const need of lesson.needs) if (!lessons.has(need)) bad(id, `needs ${need}, which does not exist`)
   lesson.lead = (html.match(/<p class="lead">([\s\S]*?)<\/p>/)?.[1] || '').replace(/<[^>]+>/g, '').trim()
+  const more = deeper(id); if (more) html = sources.length ? html.replace('<h2>Sources and further reading</h2>', () => `${more}<h2>Sources and further reading</h2>`) : html + more
   return `<h1>${esc(lesson.name)}</h1>\n${html}`
 }
 
@@ -141,9 +142,10 @@ for (const l of pages.filter((l) => /@generate/.test(l.body))) files.set(`chapte
 for (const name of Object.keys(SCENES)) if (!usedScenes.has(name)) bad(`scene ${name}`, 'is never used')
 for (const name of Object.keys(CHARTS)) if (!usedCharts.has(name)) bad('charts.js', `${name} is never used`)
 
+deadLinks(lessons, bad)
 const { checked } = JSON.parse(read('course.json'))
 files.set('course.js', `// Made by tools/kit/build.mjs. Do not edit by hand.\nexport const CHECKED = ${JSON.stringify(checked)};\nexport const GROUPS = ${JSON.stringify(modules.map((m) => ({ id: m.id, title: m.title, part: m.part, colour: m.colour, items: m.items.map((l) => ({ id: l.id, name: l.name, level: l.level, minutes: l.minutes, ...(l.needs.length ? { needs: l.needs } : {}) })) })), null, 0)};\nfor (const group of GROUPS) group.items.forEach((page, i) => Object.assign(page, { group, lesson: i + 1 }));\nexport const PAGES = GROUPS.flatMap((g) => g.items);\n`)
-files.set('search.json', searchIndex(pages.map((l) => ({ id: l.id, html: files.get(`chapters/${l.id}.html`) })), 'Sources and further reading'))
+files.set('search.json', searchIndex(pages.map((l) => ({ id: l.id, html: files.get(`chapters/${l.id}.html`) })), ['Sources and further reading', 'Go deeper']))
 files.set('questions.json', JSON.stringify(questions))
 files.set('words.json', JSON.stringify(words.map(({ w, what }) => [w, line('words', what)])))
 

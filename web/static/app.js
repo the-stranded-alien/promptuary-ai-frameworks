@@ -1,5 +1,6 @@
 // Starts the course. The pages, Settings, Help and search are in kit/. Here is what only this course has.
 import { start, COPY, keepPlace, show } from "./kit/lessons.js";
+import { FlashCards, PracticeQuiz } from "./kit/practice.js";
 import { findBackend, openBackendDialog } from "./backend.js";
 import { defineChooser } from "./chooser.js";
 import { defineDemo } from "./demo.js";
@@ -93,7 +94,7 @@ live.snippets = snippets;
 
 defineDemo();
 defineChooser();
-await start({ checked, draw, elements: { "try-code": TryCode, "layer-stack": LayerStack, "from-docs": FromDocs, "team-builder": TeamBuilder } });
+await start({ checked, draw, elements: { "practice-quiz": PracticeQuiz, "flash-cards": FlashCards, "try-code": TryCode, "layer-stack": LayerStack, "from-docs": FromDocs, "team-builder": TeamBuilder } });
 
 findBackend({
   // Your own copy of the code may differ from the published one, so show what will really run.

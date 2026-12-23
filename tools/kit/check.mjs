@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { cpus, loadavg } from 'node:os'
 import { extname, join, normalize } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { SITE, tool, TYPES } from './where.mjs'
 
 const args = process.argv.slice(2)
@@ -183,7 +184,7 @@ const practice = (on('use') && PAGES.some((p) => p.id === 'practice') ? LOOKS : 
   for (let i = 0; i < 10; i++) { await page.locator('.answer-button').first().click(); if (i < 2) await axe(page, `quiz, ${look}`); if (shots && !i) await page.screenshot({ path: join(shots, `quiz-${look.replaceAll(' ', '-')}.png`) }); await page.click('.next-question') }
   want(/^\d+ of 10 right/.test(await page.locator('.quiz-question').innerText()), 'the quiz has no result'); await axe(page, `quiz result, ${look}`)
   await go(page, 'flashcards'); await page.click('.turn'); want((await page.locator('.card-what').innerText()).length > 5, 'flash card without a meaning'); await axe(page, `flash cards, ${look}`)
-  await page.click('.known'); want(/^1 of/.test(await page.locator('.quiz-count').innerText()), 'flash cards do not count')
+  await page.click('.again'); want(/^0 of/.test(await page.locator('.quiz-count').innerText()), 'Not yet counts as known'); await page.click('.turn'); await page.click('.known'); want(/^1 of/.test(await page.locator('.quiz-count').innerText()), 'flash cards do not count')
   await go(page, lesson.drawing); await page.locator('step-diagram .play').first().click()
   await page.waitForFunction(() => document.querySelector('step-diagram').at > 0, null, { timeout: 20000 }).catch(() => problems.add('Play does not play'))
 }))
@@ -260,6 +261,16 @@ const settings = !on('use') ? [] : [job(async () => {
   await page.click('#settings-button'); await section('app'); await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { document.title = 'asked' }; dispatchEvent(e) }); await page.click('[data-act=install]'); want((await page.title()) === 'asked', 'Install does nothing')
 })()]
 
+// Practice comes back: today's words and questions are in the library and first in line.
+const coming = !on('use') || !PAGES.some((p) => p.id === 'practice') ? [] : [job(async () => {
+  const text = await import(pathToFileURL(join(SITE, 'kit/text.js'))), read = (f) => JSON.parse(readFileSync(join(SITE, f), 'utf8')), word = read('words.json')[0], q = read('questions.json')[0], cards = [text.cardOf(word), text.questionOf(q)].map((id) => ({ id, step: 1, due: 5, at: 5 }))
+  const page = await open('#library', { storage: { [KEYS.cards]: JSON.stringify(cards) } }), step = (n) => page.evaluate(([k, i]) => JSON.parse(localStorage.getItem(k))[i].step, [KEYS.cards, n])
+  await page.getByText('To repeat today').waitFor(); await axe(page, 'the library with practice'); await page.getByText('1 question you missed').waitFor(); await page.locator('.shelf a').nth(1).click()
+  await page.locator('.card-word').waitFor(); want((await page.locator('.card-word').innerText()) === word[0], 'the word that is due does not come first'); await page.click('.turn'); await page.click('.known'); want((await step(0)) === 2, 'a known word does not wait longer')
+  await go(page, 'practice'); await page.locator('.due button').click(); await page.locator(`.answer-button[data-n="${q.right}"]`).click(); want((await step(1)) === 2, 'a right answer does not wait longer'); await go(page, 'library'); want(!(await page.getByText('To repeat today').count()), 'the library still wants what is done')
+  await page.click('#settings-button'); await page.click('#settings-dialog nav [data-section=storage]'); await page.click('[data-act=deleteCards]'); await page.click('#toast button'); want((await step(1)) === 2, 'Undo does not bring practice back')
+})()]
+
 // Finding your way: paths, filters, Continue, what ⌘K knows, Help and what's new.
 const finding = !on('use') ? [] : [job(async () => {
   const ids = PAGES.filter((p) => p.level).map((p) => p.id), first = await open()
@@ -327,7 +338,7 @@ const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => [
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
 // Nothing may wait for ever: a part that is stuck says which one it is.
-const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, slowCharts, reader, offline, pictures }
+const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, coming, slowCharts, reader, offline, pictures }
 const results = await Promise.allSettled(Object.entries(GROUPS_).flatMap(([name, jobs]) => jobs.map((job, i) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} ${i + 1} took longer than ten minutes`)), LIMIT) })]).finally(() => clearTimeout(timer)) })))
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)} ${r.reason.stack?.match(/check\.mjs:\d+:\d+/)?.[0] ?? ""}`)
 await browser.close(); server.close()

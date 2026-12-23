@@ -1,0 +1,822 @@
+{
+ "learn": {
+  "how-programs-run": [
+   [
+    "ai",
+    "python-basics",
+    "Python in one lesson"
+   ]
+  ],
+  "functions": [
+   [
+    "ai",
+    "python-functions",
+    "Functions, classes and files"
+   ]
+  ],
+  "git-basics": [
+   [
+    "ai",
+    "good-code",
+    "Notebooks, Git and code that lasts"
+   ]
+  ],
+  "counting-and-chance": [
+   [
+    "ai",
+    "probability",
+    "Probability"
+   ]
+  ],
+  "numbers-in-memory": [
+   [
+    "ai",
+    "quantisation",
+    "Smaller numbers: quantisation"
+   ]
+  ],
+  "modern-processors": [
+   [
+    "ai",
+    "gpus",
+    "GPUs and mixed precision"
+   ]
+  ],
+  "graphs": [
+   [
+    "ai",
+    "graphs",
+    "Data with connections"
+   ]
+  ],
+  "graph-algorithms": [
+   [
+    "ai",
+    "graph-uses",
+    "Molecules, knowledge and maps"
+   ]
+  ],
+  "dynamic-programming": [
+   [
+    "ai",
+    "mdp",
+    "States, values and the Bellman equation"
+   ]
+  ],
+  "coding-interviews": [
+   [
+    "ai",
+    "interviews",
+    "Interview questions"
+   ]
+  ],
+  "sql-basics": [
+   [
+    "ai",
+    "sql",
+    "SQL"
+   ]
+  ],
+  "sql-advanced": [
+   [
+    "ai",
+    "sql-windows",
+    "SQL window functions"
+   ]
+  ],
+  "olap-and-columns": [
+   [
+    "ai",
+    "big-data",
+    "Data that doesn’t fit"
+   ]
+  ],
+  "search-engines": [
+   [
+    "ai",
+    "ranking",
+    "Search and ranking"
+   ]
+  ],
+  "rest-apis": [
+   [
+    "ai",
+    "llm-api",
+    "Talk to a model from code"
+   ]
+  ],
+  "background-jobs": [
+   [
+    "ai",
+    "orchestration",
+    "Pipelines that run by themselves"
+   ],
+   [
+    "ai-frameworks",
+    "temporal-intro",
+    "What is Temporal?"
+   ]
+  ],
+  "testing": [
+   [
+    "ai",
+    "llm-evaluation",
+    "How good is a language model?"
+   ]
+  ],
+  "ai-coding-tools": [
+   [
+    "ai",
+    "coding-agents",
+    "Agents that write code and use computers"
+   ]
+  ],
+  "planning": [
+   [
+    "ai",
+    "ml-lifecycle",
+    "How an AI project goes"
+   ]
+  ],
+  "privacy": [
+   [
+    "ai",
+    "privacy",
+    "Privacy"
+   ]
+  ],
+  "common-attacks": [
+   [
+    "ai",
+    "prompt-injection",
+    "Attacks and guardrails"
+   ]
+  ],
+  "threat-modeling": [
+   [
+    "ai",
+    "agent-safety",
+    "Safe agents"
+   ]
+  ],
+  "containers": [
+   [
+    "ai",
+    "serving-models",
+    "Put a model into service"
+   ]
+  ],
+  "ci-cd": [
+   [
+    "ai",
+    "mlops-intro",
+    "From notebook to product"
+   ]
+  ],
+  "deployment-strategies": [
+   [
+    "ai",
+    "release-models",
+    "Test and release safely"
+   ]
+  ],
+  "observability": [
+   [
+    "ai",
+    "monitoring",
+    "Watch for change: drift"
+   ]
+  ],
+  "why-distributed": [
+   [
+    "ai",
+    "distributed",
+    "Training on many GPUs"
+   ]
+  ],
+  "great-papers": [
+   [
+    "ai",
+    "read-a-paper",
+    "Read a research paper"
+   ]
+  ],
+  "design-method": [
+   [
+    "ai",
+    "system-design",
+    "Design a machine learning system"
+   ]
+  ],
+  "design-llm-serving": [
+   [
+    "ai",
+    "inference",
+    "Fast and cheap answers"
+   ]
+  ],
+  "career": [
+   [
+    "ai",
+    "portfolio",
+    "Show what you can do"
+   ]
+  ],
+  "validation-and-errors": [
+   [
+    "ai-frameworks",
+    "pydantic-output",
+    "Typed output"
+   ]
+  ],
+  "idempotency": [
+   [
+    "ai-frameworks",
+    "temporal-reliability",
+    "Retries, timeouts, undoing work"
+   ]
+  ],
+  "outbox-and-sagas": [
+   [
+    "ai-frameworks",
+    "temporal-reliability",
+    "Retries, timeouts, undoing work"
+   ]
+  ],
+  "design-job-scheduler": [
+   [
+    "ai-frameworks",
+    "temporal-basics",
+    "Workflows, Activities, Workers"
+   ]
+  ],
+  "events-and-cqrs": [
+   [
+    "ai-frameworks",
+    "temporal-basics",
+    "Workflows, Activities, Workers"
+   ]
+  ],
+  "message-queues": [
+   [
+    "ai-frameworks",
+    "temporal-messages",
+    "Messages and long waits"
+   ]
+  ],
+  "wal-and-recovery": [
+   [
+    "ai-frameworks",
+    "langgraph-persistence",
+    "Checkpoints and pauses"
+   ]
+  ],
+  "containers-inside": [
+   [
+    "ai-frameworks",
+    "harness-work",
+    "Files, commands, sandboxes"
+   ]
+  ]
+ },
+ "ai": {
+  "python-basics": [
+   [
+    "learn",
+    "how-programs-run",
+    "What a program is"
+   ]
+  ],
+  "python-functions": [
+   [
+    "learn",
+    "functions",
+    "Functions"
+   ]
+  ],
+  "good-code": [
+   [
+    "learn",
+    "git-basics",
+    "Git: saving your work"
+   ]
+  ],
+  "probability": [
+   [
+    "learn",
+    "counting-and-chance",
+    "Counting and chance"
+   ]
+  ],
+  "quantisation": [
+   [
+    "learn",
+    "numbers-in-memory",
+    "Numbers in a computer"
+   ]
+  ],
+  "gpus": [
+   [
+    "learn",
+    "modern-processors",
+    "Pipelines, prediction and many cores"
+   ]
+  ],
+  "graphs": [
+   [
+    "learn",
+    "graphs",
+    "Graphs"
+   ]
+  ],
+  "graph-uses": [
+   [
+    "learn",
+    "graph-algorithms",
+    "Graph algorithms"
+   ]
+  ],
+  "mdp": [
+   [
+    "learn",
+    "dynamic-programming",
+    "Dynamic programming"
+   ]
+  ],
+  "interviews": [
+   [
+    "learn",
+    "coding-interviews",
+    "Solving problems under pressure"
+   ]
+  ],
+  "sql": [
+   [
+    "learn",
+    "sql-basics",
+    "SQL: asking questions"
+   ]
+  ],
+  "sql-windows": [
+   [
+    "learn",
+    "sql-advanced",
+    "Windows, CTEs and recursion"
+   ]
+  ],
+  "big-data": [
+   [
+    "learn",
+    "olap-and-columns",
+    "Analytics and column stores"
+   ]
+  ],
+  "ranking": [
+   [
+    "learn",
+    "search-engines",
+    "Search engines"
+   ]
+  ],
+  "llm-api": [
+   [
+    "learn",
+    "rest-apis",
+    "Designing a REST API"
+   ]
+  ],
+  "orchestration": [
+   [
+    "learn",
+    "background-jobs",
+    "Background jobs"
+   ],
+   [
+    "ai-frameworks",
+    "temporal-basics",
+    "Workflows, Activities, Workers"
+   ]
+  ],
+  "llm-evaluation": [
+   [
+    "learn",
+    "testing",
+    "Testing"
+   ]
+  ],
+  "coding-agents": [
+   [
+    "learn",
+    "ai-coding-tools",
+    "Working with AI"
+   ],
+   [
+    "ai-frameworks",
+    "harness-intro",
+    "What is a harness?"
+   ]
+  ],
+  "ml-lifecycle": [
+   [
+    "learn",
+    "planning",
+    "Planning, estimating and agile"
+   ]
+  ],
+  "privacy": [
+   [
+    "learn",
+    "privacy",
+    "Privacy and data protection"
+   ]
+  ],
+  "prompt-injection": [
+   [
+    "learn",
+    "common-attacks",
+    "The holes attackers use"
+   ]
+  ],
+  "agent-safety": [
+   [
+    "learn",
+    "threat-modeling",
+    "Thinking like an attacker"
+   ],
+   [
+    "ai-frameworks",
+    "harness-safety",
+    "Guardrails and approval"
+   ]
+  ],
+  "serving-models": [
+   [
+    "learn",
+    "containers",
+    "Containers"
+   ]
+  ],
+  "mlops-intro": [
+   [
+    "learn",
+    "ci-cd",
+    "CI/CD pipelines"
+   ]
+  ],
+  "release-models": [
+   [
+    "learn",
+    "deployment-strategies",
+    "Deploying without fear"
+   ]
+  ],
+  "monitoring": [
+   [
+    "learn",
+    "observability",
+    "Logs, metrics and traces"
+   ]
+  ],
+  "distributed": [
+   [
+    "learn",
+    "why-distributed",
+    "Why it’s so hard"
+   ]
+  ],
+  "read-a-paper": [
+   [
+    "learn",
+    "great-papers",
+    "Systems that shaped the field"
+   ]
+  ],
+  "system-design": [
+   [
+    "learn",
+    "design-method",
+    "How to approach a system design"
+   ]
+  ],
+  "inference": [
+   [
+    "learn",
+    "design-llm-serving",
+    "Design an AI chat service"
+   ]
+  ],
+  "portfolio": [
+   [
+    "learn",
+    "career",
+    "Growing as an engineer"
+   ]
+  ],
+  "what-is-an-agent": [
+   [
+    "ai-frameworks",
+    "agent-basics",
+    "How an agent works"
+   ],
+   [
+    "ai-frameworks",
+    "plain-words",
+    "The four in plain words"
+   ]
+  ],
+  "react-loop": [
+   [
+    "ai-frameworks",
+    "pydantic-agents",
+    "Agents, models and instructions"
+   ]
+  ],
+  "workflow-patterns": [
+   [
+    "ai-frameworks",
+    "patterns",
+    "Six shapes of AI work"
+   ]
+  ],
+  "structured-output": [
+   [
+    "ai-frameworks",
+    "pydantic-output",
+    "Typed output"
+   ]
+  ],
+  "tool-calling": [
+   [
+    "ai-frameworks",
+    "pydantic-tools",
+    "Tools and dependencies"
+   ]
+  ],
+  "mcp": [
+   [
+    "ai-frameworks",
+    "pydantic-tools",
+    "Tools and dependencies"
+   ]
+  ],
+  "agent-tools": [
+   [
+    "ai-frameworks",
+    "langchain-agents",
+    "Models, tools and create_agent"
+   ]
+  ],
+  "agent-memory": [
+   [
+    "ai-frameworks",
+    "langchain-memory",
+    "Memory, streaming and approval"
+   ]
+  ],
+  "human-in-the-loop": [
+   [
+    "ai-frameworks",
+    "langgraph-persistence",
+    "Checkpoints and pauses"
+   ]
+  ],
+  "multi-agent-systems": [
+   [
+    "ai-frameworks",
+    "langgraph-control",
+    "Branches, loops and subgraphs"
+   ]
+  ],
+  "planning": [
+   [
+    "ai-frameworks",
+    "harness-helpers",
+    "Plans, helpers and memory"
+   ]
+  ],
+  "agent-evaluation": [
+   [
+    "ai-frameworks",
+    "pydantic-production",
+    "Memory, limits and tests"
+   ]
+  ],
+  "rag": [
+   [
+    "ai-frameworks",
+    "langchain-production",
+    "Documents, tests and production"
+   ]
+  ],
+  "agent-frameworks": [
+   [
+    "ai-frameworks",
+    "compare",
+    "The same task, four ways"
+   ],
+   [
+    "ai-frameworks",
+    "choose",
+    "Which ones do I need?"
+   ]
+  ],
+  "long-running-agents": [
+   [
+    "ai-frameworks",
+    "temporal-intro",
+    "What is Temporal?"
+   ]
+  ]
+ },
+ "ai-frameworks": {
+  "pydantic-output": [
+   [
+    "learn",
+    "validation-and-errors",
+    "Input, errors and trust"
+   ],
+   [
+    "ai",
+    "structured-output",
+    "Answers that code can read"
+   ]
+  ],
+  "temporal-reliability": [
+   [
+    "learn",
+    "idempotency",
+    "Safe to repeat"
+   ],
+   [
+    "learn",
+    "outbox-and-sagas",
+    "Transactions across services"
+   ]
+  ],
+  "temporal-intro": [
+   [
+    "learn",
+    "background-jobs",
+    "Background jobs"
+   ],
+   [
+    "ai",
+    "long-running-agents",
+    "Agents that work for hours"
+   ]
+  ],
+  "temporal-basics": [
+   [
+    "learn",
+    "design-job-scheduler",
+    "Design a job scheduler for a company"
+   ],
+   [
+    "learn",
+    "events-and-cqrs",
+    "Events, CQRS and event sourcing"
+   ],
+   [
+    "ai",
+    "orchestration",
+    "Pipelines that run by themselves"
+   ]
+  ],
+  "temporal-messages": [
+   [
+    "learn",
+    "message-queues",
+    "Message queues"
+   ]
+  ],
+  "langgraph-persistence": [
+   [
+    "learn",
+    "wal-and-recovery",
+    "The log, and what happens after a crash"
+   ],
+   [
+    "ai",
+    "human-in-the-loop",
+    "People keep the say"
+   ]
+  ],
+  "harness-work": [
+   [
+    "learn",
+    "containers-inside",
+    "What a container really is"
+   ]
+  ],
+  "agent-basics": [
+   [
+    "ai",
+    "what-is-an-agent",
+    "What an agent is"
+   ]
+  ],
+  "plain-words": [
+   [
+    "ai",
+    "what-is-an-agent",
+    "What an agent is"
+   ]
+  ],
+  "pydantic-agents": [
+   [
+    "ai",
+    "react-loop",
+    "The loop: think, act, look"
+   ]
+  ],
+  "patterns": [
+   [
+    "ai",
+    "workflow-patterns",
+    "Six patterns that are often enough"
+   ]
+  ],
+  "pydantic-tools": [
+   [
+    "ai",
+    "tool-calling",
+    "Let the model use tools"
+   ],
+   [
+    "ai",
+    "mcp",
+    "MCP: one plug for tools"
+   ]
+  ],
+  "langchain-agents": [
+   [
+    "ai",
+    "agent-tools",
+    "Good tools for agents"
+   ]
+  ],
+  "langchain-memory": [
+   [
+    "ai",
+    "agent-memory",
+    "Memory"
+   ]
+  ],
+  "langgraph-control": [
+   [
+    "ai",
+    "multi-agent-systems",
+    "Several agents"
+   ]
+  ],
+  "harness-helpers": [
+   [
+    "ai",
+    "planning",
+    "Plan, check, improve"
+   ]
+  ],
+  "harness-intro": [
+   [
+    "ai",
+    "coding-agents",
+    "Agents that write code and use computers"
+   ]
+  ],
+  "harness-safety": [
+   [
+    "ai",
+    "agent-safety",
+    "Safe agents"
+   ]
+  ],
+  "pydantic-production": [
+   [
+    "ai",
+    "agent-evaluation",
+    "Test agents"
+   ]
+  ],
+  "langchain-production": [
+   [
+    "ai",
+    "rag",
+    "RAG: answer from your own documents"
+   ]
+  ],
+  "compare": [
+   [
+    "ai",
+    "agent-frameworks",
+    "Frameworks"
+   ]
+  ],
+  "choose": [
+   [
+    "ai",
+    "agent-frameworks",
+    "Frameworks"
+   ]
+  ]
+ }
+}

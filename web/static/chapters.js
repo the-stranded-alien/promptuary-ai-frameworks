@@ -16,6 +16,7 @@ export const GROUPS = [
   group("Two together", [["pydantic-langchain", "Pydantic AI + LangChain", 2, "story, pydantic-ai, langchain"], ["langchain-langgraph", "LangChain + LangGraph", 2, "story, langchain, langgraph"], ["pydantic-langgraph", "Pydantic AI + LangGraph", 2, "story, pydantic-ai, langgraph"], ["pydantic-temporal", "Pydantic AI + Temporal", 2, "story, pydantic-ai, temporal"], ["langchain-temporal", "LangChain + Temporal", 2, "story, langchain, temporal"], ["langgraph-temporal", "LangGraph + Temporal", 2, "story, langgraph, temporal"]], { part: "The story" }),
   group("Three together", [["pydantic-langgraph-temporal", "Pydantic AI + LangGraph + Temporal", 3, "pydantic-langgraph, langgraph-temporal"], ["langchain-langgraph-temporal", "LangChain + LangGraph + Temporal", 3, "langchain-langgraph, langgraph-temporal"], ["pydantic-langchain-langgraph", "Pydantic AI + LangChain + LangGraph", 3, "pydantic-langchain, langchain-langgraph"], ["pydantic-langchain-temporal", "Pydantic AI + LangChain + Temporal", 3, "pydantic-langchain, langchain-temporal"]], { part: "The story" }),
   group("All four", [["all-four", "All four together", 3, "pydantic-langgraph-temporal"], ["final-shift", "Your last day", 3, "all-four"]], { part: "The story" }),
+  group("Practice", [["practice", "Test yourself", 0], ["flashcards", "Flash cards", 0]], { part: "Practice" }),
 ];
 
 export const PAGES = GROUPS.flatMap((g) => g.items.map((item, i) => ({ ...item, group: g, lesson: i + 1 })));

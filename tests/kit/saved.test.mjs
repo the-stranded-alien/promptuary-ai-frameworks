@@ -149,3 +149,23 @@ test('the page uses the same names before the first paint', () => {
   for (const k of ['look', 'theme', 'contrast', 'reading']) assert.ok(html.includes(`'${KEYS[k]}'`), KEYS[k])
   assert.ok(html.includes(`<title>${COURSE.name}</title>`)); assert.ok(COURSE.app.endsWith(tool.id))
 })
+
+test('words and questions come back after 1, 3, 7, 16 and 35 days', () => {
+  const day = 864e5, start = new Date(2026, 0, 5, 21).getTime(), midnight = (t) => new Date(t).setHours(0, 0, 0, 0)
+  let card = saved.answered(undefined, 'w:raft', true, start), now = start; const waits = []
+  while (card.due) { waits.push(Math.round((card.due - midnight(now)) / day)); assert.equal(saved.answered(card, card.id, true, card.due - 1), card); now = card.due + 5; assert.ok(saved.isDue(card, now)); card = saved.answered(card, card.id, true, now) }
+  assert.deepEqual(waits, [1, 3, 7, 16, 35]); assert.equal(saved.isDue(card, now * 2), false)
+  assert.deepEqual([saved.answered(card, card.id, false, start).step, saved.answered(card, card.id, false, start).due], [0, midnight(start) + day])
+})
+test('practice is kept, backed up, added and undone', () => {
+  saved.answer('q:raft:abc', true, true); assert.deepEqual(saved.readCards(), []); saved.answer('q:raft:abc', false, true); saved.answer('w:raft', true); assert.equal(saved.readCards().length, 2)
+  const backup = saved.openBackup(saved.makeBackup()); assert.equal(backup.cards.length, 2)
+  store.clear(); saved.saveCards([{ id: 'w:raft', step: 3, due: 5, at: Date.now() + 1e6 }]); const { undo } = saved.addBackup(backup)
+  assert.deepEqual(saved.readCards().map((c) => [c.id, c.step]), [['w:raft', 3], ['q:raft:abc', 0]]); undo(); assert.deepEqual(saved.readCards().map((c) => c.id), ['w:raft'])
+  store.set(KEYS.cards, '[{"id":"w:ok"},{"id":"<b>"},7]'); assert.deepEqual(saved.readCards().map((c) => c.id), ['w:ok'])
+  store.set(KEYS.cards, '[{"id'); saved.answer('w:new', true); assert.equal(store.get(`${KEYS.cards}-unreadable`), '[{"id'); assert.equal(saved.readCards().length, 1)
+})
+test('every word and question has its own name', async () => {
+  const { cardOf, questionOf } = await import(join(SITE, 'kit/text.js')), read = (f) => JSON.parse(readFileSync(join(SITE, f), 'utf8'))
+  for (const ids of [read('words.json').map(cardOf), read('questions.json').map(questionOf)]) { assert.equal(new Set(ids).size, ids.length); for (const id of ids) assert.match(id, /^[wq]:[a-z0-9:-]{1,120}$/) }
+})
