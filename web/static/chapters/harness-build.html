@@ -1,0 +1,56 @@
+<h1>Build your own harness</h1>
+<p class="lead">Now everything together, in one file and with one framework: a plan, a helper, a payment that needs a person’s yes, and a program that dies in the middle and goes on.</p>
+
+<h2>The job</h2>
+<p>A customer writes that Dune arrived broken. The agent must look at the photo, find the price, and refund it. The refund needs a manager. And the computer will crash.</p>
+<div class="table"><table>
+  <tr><th>The job needs</th><th>We take</th></tr>
+  <tr><td>Not forgetting a step</td><td><code>Planning</code></td></tr>
+  <tr><td>Someone who can judge photos</td><td><code>SubAgents</code> with a <code>photo_judge</code></td></tr>
+  <tr><td>A yes before paying</td><td><code>requires_approval=True</code></td></tr>
+  <tr><td>Going on after a crash</td><td><code>StepPersistence</code>, with a small SQLite file</td></tr>
+  <tr><td>Waiting for days</td><td>The conversation, saved as a file</td></tr>
+  <tr><td>A result for other code</td><td><code>output_type</code>, here a <code>Refund</code></td></tr>
+</table></div>
+
+<h2>The whole program</h2>
+<p>It starts itself three times, as three separate programs. They share nothing except two files in a folder.</p>
+<try-code name="harness_build" heading="Three programs, one job"></try-code>
+
+<h2>What happened</h2>
+<step-diagram name="harness-crash" heading="A crash, a week of waiting, one payment"></step-diagram>
+<ol class="flow">
+  <li><b>Program 1</b> makes a plan and asks the helper. While it looks up the price, it is killed. <code>os._exit</code> is as sudden as pulling the plug.</li>
+  <li><b>Program 2</b> finds the last run in the database. <code>continue_run</code> gives back the messages up to the last finished step. The helper is <b>not</b> asked again. Only the step that broke is repeated.</li>
+  <li><b>It stops again</b>, on purpose: the payment needs a yes. The run ends, and the conversation goes into a file. No program has to wait.</li>
+  <li><b>Program 3</b> could start a week later. It reads the file, adds the manager’s yes, pays once, and returns a <code>Refund</code>.</li>
+</ol>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/step-persistence/">Step persistence</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/persistence/">What to save, and where</a>, <a href="https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/">Deferred tools</a></p>
+
+<h2>What is still missing</h2>
+<p>We started program 2 ourselves. In real life, somebody must notice that a run has stopped, and start it again, exactly once. You have two choices:</p>
+<div class="table"><table>
+  <tr><th>Question</th><th class="p">Saved steps</th><th class="t">A durable engine, such as Temporal</th></tr>
+  <tr><td>Who starts it again?</td><td>You, or the user who presses “continue”</td><td>The engine</td></tr>
+  <tr><td>What do I have to run?</td><td>A database file</td><td>A server, or only a database with DBOS</td></tr>
+  <tr><td>Two programs continue the same run?</td><td>You must prevent it</td><td>The engine prevents it</td></tr>
+  <tr><td>Can a step happen twice?</td><td>Yes, the one that was running</td><td>Yes, the one that was running</td></tr>
+  <tr><td>Good for</td><td>Chats, tools for yourself, agents that people watch</td><td>Orders, payments, night jobs</td></tr>
+</table></div>
+<p>The last line but one matters in both columns. A payment that was sent just before the crash may be sent again. Give the payment service a <b>key</b>, such as the order number, so that it knows the second one.</p>
+<p>To change to an engine, you add one capability, such as <code>TemporalDurability</code>, and take <code>StepPersistence</code> out. The agent stays the same. <a href="#project">Build it yourself</a> and <a href="#pydantic-temporal">Pydantic AI + Temporal</a> show it running.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Durable execution</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/backends/">Which engine?</a>, <a href="https://pydantic.dev/docs/ai/harness/dbos/">DBOS</a>, <a href="https://pydantic.dev/docs/ai/harness/temporal/">Temporal</a></p>
+
+<h2>Make it yours</h2>
+<ol>
+  <li>Put a real model in the place of the pretend ones, and give the agent instructions.</li>
+  <li>Add <code>UsageLimits(cost_limit=…)</code> and a <code>timeout</code> to each run.</li>
+  <li>Add a <a href="#harness-safety">guardrail</a> that hides email addresses.</li>
+  <li>Add <a href="#harness-helpers"><code>Memory</code></a> with the customer’s number as the namespace.</li>
+  <li>Kill it in other places. Which step runs twice? Is that a problem?</li>
+</ol>
+
+<quick-check><p>Program 1 died after the helper had answered. Why isn’t the helper asked again?</p>
+<ul><li>The helper is still running</li><li right>Its answer was already saved as a finished step</li><li>The model remembers it</li></ul>
+<div>Everything up to the last finished step comes from the database. Only what was not finished is done again.</div></quick-check>
+<div class="actions"><a class="button main" href="#pydantic-deep">Pydantic AI in full</a><a class="button" href="#project">Add Temporal</a></div>

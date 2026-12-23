@@ -59,6 +59,41 @@ export const SCENES = {
     ],
   },
   // ---- Pydantic AI ----
+  "harness-parts": {
+    boxes: { user: [0, 0, "You", "", "you"], agent: [1, 0, "Agent", "model and loop", "p"], plan: [2, 0, "Plan", "what is left to do"], helper: [3, 0, "Helper", "reads the details"], place: [1, 1, "Sandbox", "files and commands"], rules: [2, 1, "Rules", "limits, approval", "q"], notes: [3, 1, "Memory", "for next time", "store"] },
+    lines: ["user-agent", "agent-place", "agent-plan", "plan-helper", "place-rules", "rules-notes"], panel: "What it can do now",
+    steps: [
+      { text: "An agent alone: a model, and a loop. It can answer questions, but it has nothing to work with.", go: "user>agent", say: "a job", set: ["Answer"] },
+      { text: "It gets a *place to work*: a folder or a sandbox, with tools for files and commands.", go: "agent>place", say: "open file", mark: { place: "ok" }, add: ["Work with files"] },
+      { text: "It gets a *plan*. A long job no longer gets lost in the details.", go: "agent>plan", say: "3 steps", mark: { plan: "ok" }, add: ["Keep long jobs in mind"] },
+      { text: "It gets a *helper* with a clean start, for work that needs a lot of reading.", go: "plan>helper", say: "please look", mark: { helper: "ok" }, add: ["Share the work"] },
+      { text: "It gets *rules*: limits on cost, and a person’s yes before it pays.", go: "place>rules", say: "may I?", mark: { rules: "ok" }, add: ["Stay inside its limits"] },
+      { text: "It gets a *memory*, and saved steps. Tomorrow it knows what it learned today. All of this together is the harness.", go: "rules>notes", say: "write down", mark: { notes: "ok" }, add: ["Remember, and go on later"] },
+    ],
+  },
+  "sub-agent": {
+    boxes: { main: [0, 0, "Main agent", "keeps the goal", "p"], helper: [1, 0, "Helper", "empty conversation", "p"], pages: [2, 0, "20 web pages", "a lot of text", "store"] },
+    lines: ["main-helper", "helper-pages"], panel: "What the main agent has read",
+    steps: [
+      { text: "The main agent needs one fact: when does the new Dune edition come out?", on: ["main"], set: ["The customer’s question"] },
+      { text: "It gives the task to a *helper*, in one sentence.", go: "main>helper", say: "when is it out?", add: ["Its own request"] },
+      { text: "The helper opens twenty pages. All of that text goes into the *helper’s* conversation.", go: "pages>helper", say: "20 pages", mark: { helper: "wait" } },
+      { text: "It sends back one sentence. Its long conversation is thrown away.", go: "helper>main", say: "on 4 March", mark: { helper: "ok", pages: "off" }, add: ["“It comes out on 4 March.”"] },
+      { text: "The main agent has read two lines, not twenty pages. It is cheaper, and it still knows what it wanted.", on: ["main"], mark: { main: "ok" } },
+    ],
+  },
+  "harness-crash": {
+    boxes: { one: [0, 0, "Program 1", "plan, helper", "p"], two: [1, 0, "Program 2", "price, question", "p"], three: [2, 0, "Program 3", "payment", "p"], steps: [0, 1, "steps.db", "finished steps", "store"], talk: [1, 1, "conversation.json", "the open question", "store"], boss: [2, 1, "Manager", "a person", "you"] },
+    lines: ["one-steps", "steps~two", "two-talk", "talk-boss", "boss-three"], panel: "What is done",
+    steps: [
+      { text: "Program 1 writes a plan and asks the photo judge. Each finished step goes into the database.", go: "one>steps", say: "2 steps", add: ["Plan written", "Photo judged: real damage"] },
+      { text: "While it looks up the price, the computer dies. Program 1 is gone, the file is not.", mark: { one: "bad" }, on: ["steps"] },
+      { text: "Program 2 starts, reads the finished steps, and goes on. The photo judge is *not* asked again.", go: "steps>two", say: "go on here", add: ["Price found: 900 euros"] },
+      { text: "The payment needs a yes. Program 2 saves the conversation, and *ends*. Nothing has to stay switched on.", go: "two>talk", say: "may I pay?", mark: { two: "off", boss: "wait" } },
+      { text: "A week later, the manager says yes. That starts program 3.", go: "boss>three", say: "yes", mark: { boss: "ok" }, add: ["Manager: yes"] },
+      { text: "Program 3 reads the conversation, pays *once*, and returns a typed `Refund`.", on: ["three"], mark: { three: "ok" }, add: ["900 euros paid back"] },
+    ],
+  },
   "form-check": {
     boxes: { text: [0, 0, "Message", "from a customer", "you"], model: [1, 0, "Model", "fills in the form"], check: [2, 0, "Pydantic AI", "checks the form", "p"], code: [3, 0, "Your code", "refund = result.output"] },
     lines: ["text>model", "model>check", "check~model", "check>code"], panel: "The form",

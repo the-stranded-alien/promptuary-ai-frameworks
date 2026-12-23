@@ -17,6 +17,12 @@
   <div><dt><a href="#langchain-production">Prompt injection</a></dt><dd>Text that tries to give the model new orders, hidden in a message or a document.</dd></div>
   <div><dt><a href="#setup">Provider</a></dt><dd>The company that runs the model you call.</dd></div>
   <div><dt><a href="#langchain-production">RAG, retrieval</a></dt><dd>Finding fitting pieces of your documents, and giving them to the model to read.</dd></div>
+  <div><dt><a href="#harness-helpers">Compaction</a></dt><dd>Making a long conversation shorter while the agent works, by removing or summarising old parts.</dd></div>
+  <div><dt><a href="#harness-safety">Guardrail</a></dt><dd>Your own check in front of the model, a tool or the answer. It is code, so the model can’t ignore it.</dd></div>
+  <div><dt><a href="#harness-intro">Harness</a></dt><dd>Everything around the model that lets it do real work: files, a plan, helpers, memory and rules.</dd></div>
+  <div><dt><a href="#harness-work">Sandbox</a></dt><dd>A closed place for commands and code, away from your own files.</dd></div>
+  <div><dt><a href="#harness-helpers">Skill</a></dt><dd>A folder of instructions that an agent opens only when a task needs it.</dd></div>
+  <div><dt><a href="#harness-helpers">Sub-agent, helper</a></dt><dd>An agent that another agent gives a task to. It starts with an empty conversation, and returns only its answer.</dd></div>
   <div><dt><a href="#pydantic-output">Structured output</a></dt><dd>An answer with a fixed shape, such as an object with three fields.</dd></div>
   <div><dt><a href="#agent-basics">Token</a></dt><dd>A piece of a word. Models count and charge in tokens.</dd></div>
   <div><dt><a href="#agent-basics">Tool, tool call</a></dt><dd>A function the model may ask for, and the request itself.</dd></div>
@@ -30,8 +36,10 @@
   <div><dt><a href="#pydantic-tools">deps, RunContext</a></dt><dd>Things your tools need and the model never sees.</dd></div>
   <div><dt><a href="#pydantic-tools">ModelRetry</a></dt><dd>The error that means: tell the model what was wrong, and let it try again.</dd></div>
   <div><dt><a href="#pydantic-output">Output validator</a></dt><dd>Your own check of the answer, after the type was checked.</dd></div>
+  <div><dt><a href="#harness-build">StepPersistence</a></dt><dd>Saves each finished step of a run, so that another program can go on from there.</dd></div>
   <div><dt><a href="#pydantic-tools">Toolset</a></dt><dd>A group of tools that several agents can share.</dd></div>
-  <div><dt><a href="#pydantic-production">Usage limits</a></dt><dd>The most requests, tokens or tool calls one run may use.</dd></div>
+  <div><dt><a href="#pydantic-production">Usage limits</a></dt><dd>The most requests, tokens, tool calls or cost one run may use.</dd></div>
+  <div><dt><a href="#harness-work">Workspace</a></dt><dd>Where an agent’s files and commands live: a folder, a container or a machine in the cloud.</dd></div>
 </dl>
 
 <h2>LangChain</h2>

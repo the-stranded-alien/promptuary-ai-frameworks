@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 
 import pytest
 from fastapi.testclient import TestClient
@@ -51,6 +52,19 @@ def test_every_drawing_and_chart_exists_and_is_used():
         used = set(re.findall(rf'<{tag} name="([^"]+)" heading="[^"]+">', html))
         assert html.count(f"<{tag} ") == len(re.findall(rf'<{tag} name="[^"]+" heading="[^"]+">', html))
         assert used == set(re.findall(pattern, (server.STATIC / file).read_text(), re.MULTILINE))
+
+
+def test_the_long_pages_are_up_to_date():
+    done = subprocess.run([sys.executable, "tools/build-deep.py", "--check"], capture_output=True, text=True, cwd=server.STATIC.parent.parent)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_the_long_pages_link_to_every_official_page():
+    pages = [line.split("\t") for line in (server.STATIC.parent.parent / "deep/docs.tsv").read_text().splitlines()]
+    for name in ("pydantic", "langchain", "langgraph", "temporal"):
+        html = (server.STATIC / "chapters" / f"{name}-deep.html").read_text()
+        listed = "".join(re.findall(r'<details class="docs-map">.*?</details>', html, re.DOTALL))
+        assert listed.count("<li>") == sum(page == name for page, *_ in pages), name
 
 
 def test_every_snippet_is_shown_somewhere():

@@ -4,13 +4,14 @@
 <h2>One rule for every combination</h2>
 <div class="remember"><p><b>Each job has one owner.</b> Most trouble comes from two frameworks doing the same thing: both retry, both save, or both decide the next step.</p></div>
 <p>There are five jobs to give away:</p>
+<p>Pydantic AI alone can do all five for a small job, as <a href="#harness-build">Build your own harness</a> shows. A second framework takes over a job when it grows too large. If you want one answer: the pair we would try first is <b>Pydantic AI + Temporal</b>.</p>
 <div class="table"><table>
   <tr><th>Job</th><th>In plain words</th><th class="p">Pydantic AI</th><th class="c">LangChain</th><th class="g">LangGraph</th><th class="t">Temporal</th></tr>
   <tr><td><b>Think</b></td><td>Talk to the model, run tools</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
   <tr><td><b>Check</b></td><td>Is the answer in the right shape?</td><td>Its best side</td><td>Yes</td><td>No</td><td>No</td></tr>
-  <tr><td><b>Guard</b></td><td>Limits, privacy, permissions</td><td>Yes</td><td>Its best side</td><td>No</td><td>No</td></tr>
-  <tr><td><b>Route</b></td><td>What comes next?</td><td>No</td><td>No</td><td>Its best side</td><td>Yes, in code</td></tr>
-  <tr><td><b>Remember</b></td><td>Survive waiting and crashes</td><td>No</td><td>With a checkpointer</td><td>With a checkpointer</td><td>Its best side</td></tr>
+  <tr><td><b>Guard</b></td><td>Limits, privacy, permissions</td><td>Yes, with the harness</td><td>Yes, with middleware</td><td>No</td><td>No</td></tr>
+  <tr><td><b>Route</b></td><td>What comes next?</td><td>Simple cases: Python, helpers</td><td>Simple cases: Python, helpers</td><td>Its best side</td><td>Yes, in code</td></tr>
+  <tr><td><b>Remember</b></td><td>Survive waiting and crashes</td><td>If you save steps. You start it again</td><td>With a checkpointer</td><td>With a checkpointer</td><td>Its best side</td></tr>
 </table></div>
 <p>The job in all examples is the same: <b>read a customer’s message, look up the order, refund up to 100 euros, ask a manager about more, and answer the customer.</b></p>
 
@@ -35,7 +36,7 @@
   <tr><td>The box fails with an error</td><td class="g">LangGraph runs the box again, if you gave it a retry policy</td></tr>
   <tr><td>The computer dies</td><td><b>You</b> have to continue the job from its checkpoint</td></tr>
 </table></div>
-<p><b>Take it</b> when the process branches or waits, and you like typed Python. <b>Leave LangGraph out</b> if it is only “agent, then one <code>if</code>”. <a href="#pydantic-langgraph">Run it in the story</a>.</p>
+<p><b>Take it</b> when the process branches or waits, and you like typed Python. <b>Leave LangGraph out</b> if it is only “agent, a question for a manager, then one <code>if</code>”. Pydantic AI does that alone, with a tool that needs approval. <a href="#pydantic-langgraph">Run it in the story</a>.</p>
 <p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph: nodes</a>, <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: running an agent</a>, <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">interrupts</a></p>
 
 <h2>Pydantic AI + Temporal</h2>
@@ -119,7 +120,7 @@
   <tr><td>LangChain + LangGraph</td><td class="c">LangChain</td><td class="c">LangChain</td><td class="g">LangGraph</td><td class="g">LangGraph</td><td>You continue it. The box is repeated</td></tr>
   <tr><td>LangChain + Temporal</td><td class="c">LangChain</td><td class="c">LangChain</td><td class="t">Temporal</td><td class="t">Temporal</td><td>By itself. The agent’s run is repeated</td></tr>
   <tr><td>LangGraph + Temporal</td><td>Nobody</td><td>Nobody</td><td class="g">LangGraph</td><td class="t">Temporal</td><td>By itself. One box is repeated</td></tr>
-  <tr><td>Pydantic AI + LangChain</td><td class="p">Pydantic AI</td><td>Both</td><td>Your code</td><td>Nobody</td><td>Start again</td></tr>
+  <tr><td>Pydantic AI + LangChain</td><td class="p">Pydantic AI</td><td>Both</td><td>Your code</td><td>Nobody, unless you save the steps</td><td>Start again, or continue the saved run</td></tr>
 </table></div>
 
 <quick-check><p>In LangGraph + Temporal, who decides which box comes next, and who makes sure it is done?</p>

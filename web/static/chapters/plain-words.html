@@ -18,9 +18,10 @@
 
 <h2>Pydantic AI: checks the assistant’s work</h2>
 <p>You give the assistant a form to fill in: “order number, amount, reason”. Pydantic AI looks at the form before anyone uses it. If the amount says “quite a lot” instead of a number, it goes back under the door with a note: “this must be a number”. Your program only ever receives a correct form.</p>
+<p>That was how it began. Today it can also give the assistant a desk, a to-do list, colleagues, a notebook and rules. Such a set is called a <a href="#harness-intro">harness</a>. So for many projects, Pydantic AI is enough on its own.</p>
 <ul>
-  <li><b>It is</b> a Python library for building agents whose answers have a fixed, checked shape.</li>
-  <li><b>It is not</b> a language model, and not a place where your work is saved.</li>
+  <li><b>It is</b> a Python library for building agents whose answers have a fixed, checked shape, with a second package full of ready-made abilities.</li>
+  <li><b>It is not</b> a language model, and not a server. It can save its steps, but it doesn’t start your program again after a crash.</li>
   <li><b>Made by</b> the team behind Pydantic, a very widely used Python library for checking data.</li>
 </ul>
 <p class="docs">Main pages: <a href="https://pydantic.dev/docs/ai/overview/">Pydantic AI documentation</a>, <a href="https://github.com/pydantic/pydantic-ai">source on GitHub</a></p>
@@ -57,11 +58,12 @@
 <div class="table"><table>
   <tr><th>The worry</th><th>In plain words</th><th>Who takes care of it</th></tr>
   <tr><td>“The answer may be nonsense”</td><td>Check the form</td><td class="p">Pydantic AI</td></tr>
-  <tr><td>“The assistant may do something it should not”</td><td>Rules at the door</td><td class="c">LangChain</td></tr>
-  <tr><td>“There are many steps, and they branch”</td><td>Draw the route</td><td class="g">LangGraph</td></tr>
+  <tr><td>“The assistant may do something it should not”</td><td>Rules at the door</td><td>Pydantic AI’s guardrails, or LangChain’s middleware</td></tr>
+  <tr><td>“There are many steps, and they branch”</td><td>Draw the route</td><td>Plain Python at first. LangGraph when it gets hard to follow</td></tr>
   <tr><td>“It takes days, and computers fail”</td><td>Keep a diary</td><td class="t">Temporal</td></tr>
 </table></div>
 <p>Two of them stand <b>inside</b> the room with the assistant: Pydantic AI and LangChain. Usually you choose one. The other two stand <b>around</b> the room and organise the whole job: LangGraph and Temporal. You add those when the job around the assistant becomes difficult. Many good products use one framework, or none.</p>
+<div class="remember"><p><b>Our usual advice:</b> Pydantic AI first. Add Temporal, or a similar engine, when work must not get lost. Take LangChain or LangGraph when you can name what they give you.</p></div>
 
 <h2>Try it: build a team</h2>
 <p>Switch frameworks on and off. Watch which jobs find an owner, and what happens if the computer dies. You do not have to understand every word yet.</p>

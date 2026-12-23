@@ -1,0 +1,71 @@
+<h1>What is a harness?</h1>
+<p class="lead">A model can only write text. An agent can also use tools. A harness is everything else it needs to do real work: files, commands, a plan, helpers, memory, limits and a memory of where it stopped.</p>
+
+<h2>The idea</h2>
+<p>Think of a new colleague on the first day. They are clever, but cleverness is not enough. They need a desk, access to the files, a to-do list, colleagues to ask, a notebook, and rules about what they may sign. All of that together is the <b>harness</b>.</p>
+<div class="table"><table>
+  <tr><th>A colleague needs</th><th>An agent needs</th><th>In Pydantic AI</th></tr>
+  <tr><td>A desk</td><td>A place for files and commands</td><td>A <b>workspace</b>, or a closed <b>sandbox</b></td></tr>
+  <tr><td>A to-do list</td><td>A plan that it keeps up to date</td><td><code>Planning</code></td></tr>
+  <tr><td>Specialists to ask</td><td>Helpers with a clean start</td><td><code>SubAgents</code></td></tr>
+  <tr><td>A notebook</td><td>Facts that stay for the next talk</td><td><code>Memory</code></td></tr>
+  <tr><td>Handbooks on the shelf</td><td>Instructions it opens when needed</td><td><code>Skills</code></td></tr>
+  <tr><td>A clear desk</td><td>A conversation that doesn’t grow for ever</td><td>Compaction</td></tr>
+  <tr><td>Rules for signing</td><td>Checks, limits, and a person’s yes</td><td>Guardrails, <code>Permissions</code>, approval</td></tr>
+  <tr><td>“Where was I?”</td><td>Going on after a crash</td><td><code>StepPersistence</code>, or a durable engine</td></tr>
+</table></div>
+<step-diagram name="harness-parts" heading="An agent gets its harness"></step-diagram>
+
+<h2>How it is built</h2>
+<p>In Pydantic AI, each of these things is a <b>capability</b>: one object that brings tools, instructions and rules together. You put the ones you want into a list. That list <b>is</b> your harness.</p>
+<pre data-py>
+from pydantic_ai import Agent
+from pydantic_ai.capabilities import LocalWorkspace
+from pydantic_ai_harness import FileSystem, Planning, SubAgent, SubAgents
+
+agent = Agent(
+    "anthropic:claude-sonnet-5-6",
+    capabilities=[LocalWorkspace("./shop"), FileSystem(), Planning(), SubAgents([SubAgent(judge)])],
+)
+</pre>
+<p>A few capabilities are part of <code>pydantic-ai</code>, such as thinking, web search and MCP. Most of the others are in a second package from the same team:</p>
+<pre data-sh>pip install pydantic-ai-harness</pre>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/">Pydantic AI Harness</a>, <a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a>, <a href="https://pydantic.dev/docs/ai/harness/glossary/">the words they use</a></p>
+
+<h2>Take one, or build one</h2>
+<div class="table"><table>
+  <tr><th>You want</th><th>Take</th></tr>
+  <tr><td>A coding agent in your terminal, today</td><td><a href="https://pydantic.dev/docs/ai/pax/">Pax</a>, a finished program</td></tr>
+  <tr><td>A coding agent inside your own program</td><td><a href="https://pydantic.dev/docs/ai/harness/coder/"><code>Coder</code></a>, one capability with all the parts</td></tr>
+  <tr><td>An agent that searches the web and names its sources</td><td><a href="https://pydantic.dev/docs/ai/harness/researcher/"><code>Researcher</code></a></td></tr>
+  <tr><td>An agent for your own job</td><td>Your own list. The next lessons show how</td></tr>
+</table></div>
+
+<h2>Do I still need LangChain or LangGraph?</h2>
+<p>For most agents: <b>no</b>. Here is what people usually add them for, and what Pydantic AI has for it today.</p>
+<div class="table"><table>
+  <tr><th>You need</th><th>Pydantic AI has</th><th>When the other one is still better</th></tr>
+  <tr><td>Rules around the agent</td><td>Hooks, guardrails, limits, more than 90 capabilities</td><td class="c">You want one of LangChain’s own rules, or your team already uses it</td></tr>
+  <tr><td>Connections to services</td><td>MCP, many ready-made ones, and LangChain’s tools through an adapter</td><td class="c">You need its document loaders or vector stores</td></tr>
+  <tr><td>A ready-made agent for long jobs</td><td>The harness</td><td class="c">Deep Agents is LangChain’s answer to the same question</td></tr>
+  <tr><td>Steps, branches, parallel work</td><td>Plain Python, sub-agents, or Pydantic Graph</td><td class="g">You want LangGraph’s saved graph, with pauses inside it and time travel</td></tr>
+  <tr><td>Waiting for a person</td><td>Tools that need approval. The conversation is saved, and goes on later</td><td class="g">The pause belongs to the process, not to one tool</td></tr>
+  <tr><td>Finishing by itself after a crash</td><td>A durable engine: Temporal, DBOS, Prefect, Restate and more</td><td class="t">It <b>is</b> Temporal, or a similar engine. Pydantic AI works inside it</td></tr>
+</table></div>
+<div class="remember"><p><b>Our advice:</b> begin with Pydantic AI alone. Add capabilities when you need them. Add a durable engine on the day a lost job costs you money. Add another framework only when you can name what is missing.</p></div>
+<p>One warning: the harness has not reached version 1. Names can change from one release to the next. Write the exact version into your project.</p>
+
+<h2>The way through this guide</h2>
+<ol>
+  <li><a href="#harness-work">Files, commands and sandboxes</a>: let it work, but only where it may.</li>
+  <li><a href="#harness-helpers">Plans, helpers and memory</a>: long jobs without losing the thread.</li>
+  <li><a href="#harness-safety">Guardrails, budgets and approval</a>: what it must not do.</li>
+  <li><a href="#harness-build">Build your own harness</a>: all of it in one program, which survives a crash.</li>
+</ol>
+
+<quick-check><p>What is a harness?</p>
+<ul><li>A stronger model</li><li right>Everything around the model that lets it do real work</li><li>A server that restarts programs</li></ul>
+<div>The model stays the same. The harness gives it a place to work, a plan, helpers, memory and rules.</div></quick-check>
+
+<h2>Official docs</h2>
+<ul class="links"><li><a href="https://pydantic.dev/docs/ai/harness/">Harness home</a></li><li><a href="https://pydantic.dev/docs/ai/harness/examples/">Complete examples</a></li><li><a href="https://pydantic.dev/docs/ai/guides/build-your-own-coding-agent/">Guide: build a coding agent</a></li><li><a href="https://pydantic.dev/docs/ai/comparisons/overview/">Comparisons</a></li></ul>

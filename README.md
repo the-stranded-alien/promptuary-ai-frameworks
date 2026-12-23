@@ -2,7 +2,7 @@
 
 A course on **Pydantic AI**, **LangChain**, **LangGraph** and **Temporal**. Part of the Learn section of [Promptuary](https://promptuary.in). Address: <https://ai-frameworks.promptuary.in>.
 
-1. **The guides.** Five or six lessons on each framework, how agents work, six common shapes, the same task written four ways, who does what when two or three work together, and a complete project. With drawings you can step through, charts with sliders, and short examples you can run.
+1. **The guides.** Six or seven lessons on each framework, one long page with every feature of each, five lessons on building an agent harness, how agents work, six common shapes, the same task written four ways, who does what when two or three work together, and a complete project. With drawings you can step through, charts with sliders, and short examples you can run.
 2. **The story.** The Dragon Adoption Agency: one small office, built with each framework, then with two, three and all four. You open cases, play the boss, break things and cut the power. The office is a real process, and it is really stopped.
 
 ## Start
@@ -51,8 +51,9 @@ The list and its order are in `web/static/chapters.js`. Each lesson is one HTML 
 | Part | Lessons |
 |---|---|
 | Foundations | Start here, the four in plain words, how an agent works, six shapes of AI work, set up, official docs, all the words |
-| Pydantic AI, LangChain, LangGraph | an introduction and four lessons each |
-| Temporal | an introduction, four lessons and a tour of its web page |
+| Pydantic AI, LangChain, LangGraph | an introduction, four lessons, and one long page with every feature, each |
+| Build a harness | what a harness is, files and sandboxes, helpers and memory, guardrails and approval, build your own |
+| Temporal | an introduction, four lessons, a tour of its web page, and one long page with every feature |
 | Compare and choose | the same task four ways, four comparisons explained, two together, three together, which ones do I need, build it yourself |
 | The story | the office without a framework, then one, two, three and all four together |
 
@@ -66,13 +67,14 @@ agency/            the Python you are learning from
   pairs/ trios/    combinations
   all_four.py
   office.py        the process you keep killing (it is also the Temporal Worker)
-snippets/          59 small examples, runnable from the page
+snippets/          64 small examples, runnable from the page
+deep/              the text of the four long pages, and the list of official docs pages
 web/static/        the page: publish this folder
   scenes.js        the drawings, played by diagram.js
   charts.js        the charts with sliders
   vendor/          ECharts and anime.js, bundled
 web/server.py      the backend
-tools/             icons, vendor bundles, and the browser check
+tools/             the long pages, icons, vendor bundles, and the browser check
 tests/
 ```
 

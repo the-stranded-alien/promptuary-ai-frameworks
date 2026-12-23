@@ -1,5 +1,5 @@
 <h1>What is Pydantic AI?</h1>
-<p class="lead">A Python library for building agents whose answers you can trust to have the right shape. This page explains the idea before the details. You need to know what a Python function is, and nothing about AI.</p>
+<p class="lead">A Python library for building agents: from one checked answer to an assistant with files, helpers and memory. This page explains the idea before the details. You need to know what a Python function is, and nothing about AI.</p>
 
 <h2>The problem it solves</h2>
 <p>Suppose a customer writes: “Please refund order B99, it cost 900 euros.” Your program needs two things from this sentence: the order number, as text, and the amount, as a number. You ask a language model, and it answers:</p>
@@ -51,13 +51,27 @@ result.output.euros   # 900.0, a real number
   <tr><td>Talks to many model providers in the same way</td><td>Pay the provider</td></tr>
   <tr><td>Runs the loop: model, tool, model, answer</td><td>Write the tools</td></tr>
   <tr><td>Checks what the model sends to your tools and what it answers</td><td>Decide what the answer means: refund, or ask a manager?</td></tr>
-  <tr><td>Stops a run that uses too much</td><td>Keep the conversation for tomorrow</td></tr>
-  <tr><td>Lets you test without a model</td><td>Continue after the computer restarts</td></tr>
+  <tr><td>Stops a run that uses too much</td><td>Choose the limit</td></tr>
+  <tr><td>Turns a conversation into JSON and back, and has stores for it</td><td>Provide the database</td></tr>
+  <tr><td>Saves finished steps, if you add <code>StepPersistence</code></td><td>Start the program again, or add a durable engine that does</td></tr>
+  <tr><td>Lets you test without a model</td><td>Collect real examples, and measure the answers</td></tr>
 </table></div>
+
+<h2>Much more than checked answers</h2>
+<p>Pydantic AI is a family of packages today. You can build a whole product with it, without a second agent framework.</p>
+<div class="table"><table>
+  <tr><th>Part</th><th>What it adds</th><th>Read more</th></tr>
+  <tr><td><b>Pydantic AI</b></td><td>The agent, tools, checked answers, memory, MCP, web search, voice, web chat</td><td>The next lessons</td></tr>
+  <tr><td><b>Harness</b></td><td>Files, commands, sandboxes, plans, helpers, skills, memory, guardrails, budgets</td><td><a href="#harness-intro">What is a harness?</a></td></tr>
+  <tr><td><b>Durable engines</b></td><td>Work that goes on after a crash, with Temporal, DBOS, Prefect, Restate and others</td><td><a href="#pydantic-temporal">With Temporal</a></td></tr>
+  <tr><td><b>Pydantic Graph</b></td><td>Steps, branches and parallel work, checked by types</td><td><a href="https://pydantic.dev/docs/ai/graph/graph/">Official docs</a></td></tr>
+  <tr><td><b>Pydantic Evals</b></td><td>Measures how good the answers are</td><td><a href="#pydantic-production">Memory, limits and tests</a></td></tr>
+</table></div>
+<p>Every feature, one after the other, is in <a href="#pydantic-deep">Pydantic AI in full</a>.</p>
 
 <h2>When to choose it</h2>
 <ul>
-  <li><b>Choose it</b> when other code uses the answer: a database, an API, an <code>if</code>. Also if your team already likes type hints or FastAPI.</li>
+  <li><b>Choose it</b> for most agents in Python, from a single checked answer to a coding agent. It is at its best when other code uses the answer: a database, an API, an <code>if</code>.</li>
   <li><b>Think again</b> if you need a ready-made connection or rule that only LangChain has, or if your product is written in TypeScript.</li>
   <li><b>You may need nothing</b> if one simple question to a model is enough. The provider’s own library can do that.</li>
 </ul>
@@ -68,6 +82,8 @@ result.output.euros   # 900.0, a real number
   <li><a href="#pydantic-tools">Tools and dependencies</a>: let it use your functions, safely.</li>
   <li><a href="#pydantic-output">Typed output</a>: the form, and what happens when it is wrong.</li>
   <li><a href="#pydantic-production">Memory, limits and tests</a>: make it ready for other people.</li>
+  <li><a href="#pydantic-deep">Pydantic AI in full</a>: every feature, to look things up.</li>
+  <li><a href="#harness-intro">Build a harness</a>: files, helpers, memory and rules, in five lessons.</li>
 </ol>
 
 <quick-check><p>The model answers “nine hundred euros”, and your form has <code>euros: float</code>. What happens?</p>

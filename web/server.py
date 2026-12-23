@@ -315,7 +315,7 @@ async def office_switch(action: str) -> dict:
 @app.get("/api/course")
 def course() -> dict:
     return {
-        "versions": {name: version(name) for name in ("pydantic-ai", "langchain", "langgraph", "temporalio")},
+        "versions": {name: version(name) for name in ("pydantic-ai", "pydantic-ai-harness", "langchain", "langgraph", "temporalio")},
         "applicants": [a.model_dump() for a in APPLICANTS.values()],
         "architectures": [
             {

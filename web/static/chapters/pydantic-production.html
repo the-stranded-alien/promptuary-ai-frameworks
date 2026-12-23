@@ -7,9 +7,12 @@
 <p>Long conversations cost more and can overflow the context window. Decide what to keep: the last few messages, a summary, or only the facts you need.</p>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/message-history/">Messages and chat history</a>, <a href="https://pydantic.dev/docs/ai/capabilities/compaction/">Compaction</a></p>
 
+<p>To save it, use <code>result.conversation</code>. It holds the messages, the usage and any open question for a person, and turns into JSON and back. A <code>ConversationStore</code> does the saving for you, with SQLite, PostgreSQL or MongoDB.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/persistence/">What to save, and where</a>, <a href="https://pydantic.dev/docs/ai/harness/conversation-store/">Conversation stores</a></p>
+
 <h2>Set limits</h2>
 <try-code name="pydantic_limits" heading="Stop a run that goes round and round"></try-code>
-<p>There is a default of 50 requests per run. Choose a lower one for most agents. You can also limit tool calls and tokens.</p>
+<p>There is a default of 50 requests per run. Choose a lower one for most agents. You can also limit tool calls, tokens and cost. A <code>timeout</code> on the run limits the time.</p>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Usage limits</a>, <a href="https://pydantic.dev/docs/ai/api/pydantic-ai/usage/">UsageLimits, all fields</a></p>
 
 <h2>Test without a model</h2>
@@ -23,12 +26,22 @@
 <h2>More than one agent</h2>
 <p>An agent can call another agent from a tool. Pass <code>usage=ctx.usage</code>, so that one limit covers both.</p>
 <try-code name="pydantic_delegation" heading="One agent asks another"></try-code>
-<p>From simple to complex: one agent, an agent that calls others as tools, your own Python that runs agents one after another, and finally a graph. Move on only when the simpler way hurts.</p>
+<p>From simple to complex: one agent, an agent that calls others as tools, your own Python that runs agents one after another, a graph, and finally an agent with a full harness. Move on only when the simpler way hurts. <code>SubAgents</code> from the harness does the second one for you: see <a href="#harness-helpers">Plans, helpers and memory</a>.</p>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Multi-agent applications</a>, <a href="https://pydantic.dev/docs/ai/graph/graph/">Pydantic Graph</a></p>
 
 <h2>Capabilities</h2>
-<p>A <b>capability</b> is a package of behaviour you add to an agent: tools, instructions, hooks and settings together. Examples are web search, thinking, and handling long histories. One matters later in this course: <code>TemporalDurability</code> lets an agent survive a crash.</p>
+<p>A <b>capability</b> is a package of behaviour you add to an agent: tools, instructions, hooks and settings together. Examples are web search, thinking, and handling long histories. A second package, the <a href="#harness-intro">harness</a>, has more than 90 of them.</p>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/capabilities/overview/">Capabilities</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">Durable execution</a></p>
+
+<h2>Survive a crash</h2>
+<p>There are two levels. Choose by one question: is somebody there to start it again?</p>
+<div class="table"><table>
+  <tr><th>Level</th><th>What it does</th><th>Take it when</th></tr>
+  <tr><td><code>StepPersistence</code></td><td>Writes each finished step to a database. <b>You</b> start the run again, and it goes on from there</td><td>People watch: a chat, a tool for yourself</td></tr>
+  <tr><td>A durable engine</td><td>Does the same, and also restarts the work <b>by itself</b>. Temporal, DBOS, Prefect, Restate, Hatchet, AWS Lambda and more</td><td>Nobody watches: orders, payments, night jobs</td></tr>
+</table></div>
+<p>An engine is one more capability, such as <code>TemporalDurability</code>. The agent itself stays the same. <a href="#harness-build">Build your own harness</a> shows the first level, and <a href="#project">Build it yourself</a> the second.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/step-persistence/">Step persistence</a>, <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/backends/">Durable engines</a></p>
 
 <h2>See what happened</h2>
 <p>Pydantic AI can send traces in the OpenTelemetry format. <code>logfire.instrument_pydantic_ai()</code> turns this on for Pydantic Logfire, and other tools that understand OpenTelemetry can be used too. Traces can contain what your customers wrote, so decide what may leave your system.</p>
@@ -38,8 +51,8 @@
 <div class="table"><table>
   <tr><th>It does</th><th>You do</th></tr>
   <tr><td>Run the agent loop</td><td>Decide what happens after the agent</td></tr>
-  <tr><td>Check arguments and answers</td><td>Store the conversation</td></tr>
-  <tr><td>Send mistakes back to the model</td><td>Continue when the process dies</td></tr>
+  <tr><td>Check arguments and answers</td><td>Provide the database for conversations and steps</td></tr>
+  <tr><td>Send mistakes back to the model</td><td>Start again when the process dies, or add an engine that does</td></tr>
   <tr><td>Limit usage</td><td>Make sure nothing is paid twice</td></tr>
 </table></div>
 

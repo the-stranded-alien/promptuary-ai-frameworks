@@ -4,8 +4,8 @@
 
 <h2>Pydantic AI</h2>
 <try-code name="compare_pydantic" heading="A checked answer, then an if"></try-code>
-<p><b>Strong:</b> the message becomes a checked <code>Refund</code> in a few lines. <b>Missing:</b> the program ends at “needs a manager”.</p>
-<p>Where are the three things? The model reads the message, and the class <code>Refund</code> makes sure of the result. The check is a plain <code>if</code>. Waiting does not exist: the program prints a line and stops.</p>
+<p><b>Strong:</b> the message becomes a checked <code>Refund</code> in a few lines. <b>Missing here:</b> the program ends at “needs a manager”.</p>
+<p>Where are the three things? The model reads the message, and the class <code>Refund</code> makes sure of the result. The check is a plain <code>if</code>. This short version doesn’t wait: it prints a line and stops. Pydantic AI can wait as well: mark the refund as a tool that <a href="#pydantic-tools">needs approval</a>, save the conversation, and go on when the answer comes. <a href="#harness-build">Build your own harness</a> does exactly that.</p>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/output/">Pydantic AI: output</a></p>
 
 <h2>LangChain</h2>
@@ -32,10 +32,10 @@
   <tr><td>Runs</td><td>An agent</td><td>An agent</td><td>A graph of steps</td><td>A function that lasts</td></tr>
   <tr><td>Needs a language model</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
   <tr><td>Decides the next step</td><td>The model</td><td>The model</td><td>Your edges</td><td>Your code</td></tr>
-  <tr><td>Saves progress</td><td>No, you keep the messages</td><td>With a checkpointer</td><td>With a checkpointer</td><td>Always, on the server</td></tr>
-  <tr><td>After a crash</td><td>Start again</td><td>Someone resumes the thread</td><td>Someone resumes the thread</td><td>Continues by itself</td></tr>
+  <tr><td>Saves progress</td><td>With <code>StepPersistence</code>, or a durable engine</td><td>With a checkpointer</td><td>With a checkpointer</td><td>Always, on the server</td></tr>
+  <tr><td>After a crash</td><td>Someone continues the saved run. With an engine, by itself</td><td>Someone resumes the thread</td><td>Someone resumes the thread</td><td>Continues by itself</td></tr>
   <tr><td>What repeats on a retry</td><td>One model or tool call</td><td>One model or tool call</td><td>One node</td><td>One Activity</td></tr>
-  <tr><td>Extra things to run</td><td>None</td><td>A database, for memory</td><td>A database</td><td>A server and Workers</td></tr>
+  <tr><td>Extra things to run</td><td>None. A database if you save</td><td>A database, for memory</td><td>A database</td><td>A server and Workers</td></tr>
   <tr><td>Languages</td><td>Python</td><td>Python, TypeScript</td><td>Python, TypeScript</td><td>Python, TypeScript, Go, Java, .NET and more</td></tr>
   <tr><td>First thing to learn</td><td>Types and <code>deps</code></td><td>Middleware</td><td>State and reducers</td><td>Replay and determinism</td></tr>
 </table></div>
@@ -55,5 +55,5 @@
 </table></div>
 
 <h2>What this tells you</h2>
-<p>Nobody wins, because they do different jobs. The complete solution to this small task uses two of them: an agent to read the message, and something around it that can wait. <a href="#together-two">Two together</a> explains who does what, and <a href="#project">Build it yourself</a> writes the complete program.</p>
+<p>Nobody wins, because they do different jobs. You can solve this task with Pydantic AI alone, if somebody is there to continue it. If it must finish whatever happens, put something around it that never forgets. <a href="#together-two">Two together</a> explains who does what, and <a href="#project">Build it yourself</a> writes the complete program.</p>
 <div class="actions"><a class="button main" href="#versus">Next: four comparisons</a><a class="button" href="#project">Build it yourself</a></div>

@@ -9,23 +9,25 @@
   <tr><td>Main idea</td><td>Typed agent</td><td>Agent plus middleware</td><td>Process as a graph</td><td>Code that survives crashes</td></tr>
   <tr><td>Needs an AI model?</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td></tr>
   <tr><td>Checked, typed answers</td><td><code>output_type</code></td><td><code>response_format</code></td><td>Leaves it to the node</td><td>Leaves it to the Activity</td></tr>
-  <tr><td>Rules around the agent</td><td>Capabilities, usage limits</td><td>Middleware</td><td>Not its job</td><td>Not its job</td></tr>
-  <tr><td>Order of steps</td><td>Your Python</td><td>Your Python</td><td>Edges</td><td>Workflow code</td></tr>
-  <tr><td>Saved progress</td><td>You store the messages</td><td>Checkpointer from LangGraph</td><td>Checkpointer</td><td>Event History</td></tr>
+  <tr><td>Rules around the agent</td><td>Capabilities, guardrails, usage limits</td><td>Middleware</td><td>Not its job</td><td>Not its job</td></tr>
+  <tr><td>Files, helpers, plans, memory</td><td>Its harness</td><td>Deep Agents</td><td>Not its job</td><td>Not its job</td></tr>
+  <tr><td>Order of steps</td><td>Your Python, or Pydantic Graph</td><td>Your Python</td><td>Edges</td><td>Workflow code</td></tr>
+  <tr><td>Saved progress</td><td>Conversation stores and <code>StepPersistence</code></td><td>Checkpointer from LangGraph</td><td>Checkpointer</td><td>Event History</td></tr>
   <tr><td>Retry repeats</td><td>A model or tool call</td><td>A model or tool call</td><td>A node</td><td>An Activity</td></tr>
   <tr><td>Waits for a person with</td><td>Deferred tools</td><td>Human-in-the-loop middleware</td><td><code>interrupt()</code></td><td>Signal or Update</td></tr>
-  <tr><td>After a crash</td><td>The run is lost</td><td>Resume the thread, if saved</td><td>Someone resumes the thread</td><td>A Worker continues by itself</td></tr>
-  <tr><td>Extra things to run</td><td>None</td><td>None</td><td>A database for checkpoints</td><td>Server and Workers</td></tr>
+  <tr><td>After a crash</td><td>Someone continues the saved run. By itself with a durable engine</td><td>Resume the thread, if saved</td><td>Someone resumes the thread</td><td>A Worker continues by itself</td></tr>
+  <tr><td>Extra things to run</td><td>None. A database if you save</td><td>None. A database if you save</td><td>A database for checkpoints</td><td>Server and Workers</td></tr>
   <tr><td>Never does for you</td><td colspan="4">Makes actions safe to repeat. That is your idempotency key</td></tr>
 </table></div>
-<p>Agent frameworks can become durable through others. Pydantic AI, for example, supports <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">several durable engines</a>, of which Temporal is one.</p>
+<p><b>Our usual advice:</b> Pydantic AI alone, and a durable engine when work must not get lost. Pydantic AI supports <a href="https://pydantic.dev/docs/ai/capabilities/durable_execution/overview/">several durable engines</a>, of which Temporal is one.</p>
 
 <h2>Every combination in one line</h2>
 <div class="table"><table>
   <tr><th>Combination</th><th>Best for</th><th>Try it</th></tr>
+  <tr><td><b>Pydantic AI alone</b></td><td>Most agents, also with files, helpers and approval</td><td><a href="#harness-build">Open</a></td></tr>
   <tr><td>Pydantic AI + LangChain</td><td>Borrowing a tool</td><td><a href="#pydantic-langchain">Open</a></td></tr>
   <tr><td>LangChain + LangGraph</td><td>An agent inside a larger process, in one family</td><td><a href="#langchain-langgraph">Open</a></td></tr>
-  <tr><td>Pydantic AI + LangGraph</td><td>Typed agents in a branching process</td><td><a href="#pydantic-langgraph">Open</a></td></tr>
+  <tr><td>Pydantic AI + LangGraph</td><td>Typed agents in a process whose state you want to see and rewind</td><td><a href="#pydantic-langgraph">Open</a></td></tr>
   <tr><td>Pydantic AI + Temporal</td><td>One important agent that must finish</td><td><a href="#pydantic-temporal">Open</a></td></tr>
   <tr><td>LangChain + Temporal</td><td>Short LangChain runs in a durable process</td><td><a href="#langchain-temporal">Open</a></td></tr>
   <tr><td>LangGraph + Temporal</td><td>A graph that must survive crashes and long waits</td><td><a href="#langgraph-temporal">Open</a></td></tr>

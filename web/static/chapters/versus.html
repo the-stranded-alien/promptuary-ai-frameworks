@@ -9,6 +9,7 @@
   <tr><td><b>Around the agent</b></td><td>How do I get a job with many steps to its end?</td><td><span class="g">LangGraph</span> or <span class="t">Temporal</span></td></tr>
 </table></div>
 <p>So “Pydantic AI or Temporal?” is not a real choice. They sit on different levels, and work well together.</p>
+<p>The line between the levels is not a wall. An agent can also take over simple steps around it: ask a person, call helpers, save its progress. Pydantic AI has all of this today. So ask first whether you need the second level at all.</p>
 
 <h2>1. Pydantic AI or LangChain?</h2>
 <p><b>The same job, two characters.</b> Both run the loop, call your tools, and work with many models. Here is the same small agent in each:</p>
@@ -44,13 +45,16 @@ refund = state["structured_response"]     # a Refund
   <tr><th>Question</th><th class="p">Pydantic AI</th><th class="c">LangChain</th></tr>
   <tr><td>What you get back</td><td>The answer. The messages are there if you want them</td><td>The whole conversation. The answer is one part of it</td></tr>
   <tr><td>Types</td><td>In the centre. Your editor knows that <code>result.output</code> is a <code>Refund</code></td><td>Supported, but the state is a dictionary</td></tr>
-  <tr><td>Extra rules</td><td>Validators, limits, capabilities</td><td>Middleware, with a long list of ready-made ones</td></tr>
-  <tr><td>Connections to other services</td><td>The common ones, and it can borrow LangChain’s tools</td><td>Very many</td></tr>
-  <tr><td>Saving a conversation</td><td>You store the messages where you like</td><td>Add a checkpointer, and it happens</td></tr>
+  <tr><td>Extra rules</td><td>Validators, limits, guardrails, and more than 90 capabilities in the <a href="#harness-intro">harness</a></td><td>Middleware, with a long list of ready-made ones</td></tr>
+  <tr><td>Connections to other services</td><td>MCP, a good number of ready-made ones, and it can borrow LangChain’s tools</td><td>Very many</td></tr>
+  <tr><td>Saving a conversation</td><td>One object that turns into JSON, or a store for SQLite, PostgreSQL or MongoDB</td><td>Add a checkpointer, and it happens</td></tr>
+  <tr><td>Files, helpers, plans, skills</td><td>The harness, piece by piece</td><td>Deep Agents, with most of it switched on</td></tr>
+  <tr><td>Going on by itself after a crash</td><td>Many durable engines, recorded call by call</td><td>Through LangSmith’s server, or a plugin</td></tr>
+  <tr><td>Loading and searching documents</td><td>Embeddings. The rest is yours</td><td>Its strongest side: loaders, splitters, stores</td></tr>
   <tr><td>Waiting for a person</td><td>The run ends with a request. You start a new run with the answer</td><td>The run pauses, and is resumed</td></tr>
   <tr><td>Languages</td><td>Python</td><td>Python and TypeScript</td></tr>
 </table></div>
-<p class="verdict">In short: choose Pydantic AI if the answer goes into your code. Choose LangChain if you want its rules, its connections, or LangGraph. Both are good. Do not lose a week over this.</p>
+<p class="verdict">In short: we would begin with Pydantic AI. It covers the whole way from one answer to a full harness, with types. Choose LangChain if you work with many document sources, need TypeScript, or your team already knows it. Both are good. Do not lose a week over this.</p>
 <p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/core-concepts/agent/">Pydantic AI: agents</a>, <a href="https://docs.langchain.com/oss/python/langchain/agents">LangChain: agents</a>, <a href="https://pydantic.dev/docs/ai/comparisons/vs-langchain-langgraph/">Pydantic AI’s comparison</a></p>
 
 <h2>2. LangChain or LangGraph?</h2>
@@ -108,6 +112,21 @@ await workflow.wait_condition(lambda: self.approved is not None)
 <p class="verdict">In short: if someone will press “try again”, LangGraph is enough. If nobody will, take Temporal. If you want the picture and the safety, <a href="#langgraph-temporal">use both</a>.</p>
 <p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph: persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">fault tolerance</a>, <a href="https://docs.temporal.io/workflow-execution">Temporal: Workflow Execution</a>, <a href="https://docs.temporal.io/encyclopedia/detecting-activity-failures">detecting failures</a></p>
 
+<h2>And Pydantic AI instead of LangGraph?</h2>
+<p>Often yes. People add LangGraph to Pydantic AI for a pause or for a second agent, and that is not necessary any more.</p>
+<div class="table"><table>
+  <tr><th>You want</th><th class="p">Pydantic AI alone</th><th class="g">LangGraph</th></tr>
+  <tr><td>Ask a manager before a refund</td><td>A tool that needs approval</td><td><code>interrupt()</code></td></tr>
+  <tr><td>Several agents</td><td>Sub-agents, or plain Python</td><td>Nodes and subgraphs</td></tr>
+  <tr><td>Work at the same time</td><td><code>asyncio.gather</code>, or Pydantic Graph</td><td><code>Send</code></td></tr>
+  <tr><td>Go on from the last step</td><td><code>StepPersistence</code></td><td>A checkpointer</td></tr>
+  <tr><td>A saved state you can read and change at every step</td><td>Not built in</td><td class="g">Yes</td></tr>
+  <tr><td>Go back to an old step and try another way</td><td><code>fork_run</code>, for agent runs</td><td class="g">Yes, for the whole process</td></tr>
+  <tr><td>One picture of a large process</td><td>Pydantic Graph can draw one, but doesn’t save its state</td><td class="g">Yes, and Studio shows it live</td></tr>
+</table></div>
+<p class="verdict">In short: take LangGraph for a process with a state that you want to see, change and rewind. For “an agent, a question, an <code>if</code>”, stay with Pydantic AI.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">Pydantic AI: several agents</a>, <a href="https://pydantic.dev/docs/ai/harness/step-persistence/">step persistence</a>, <a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">LangGraph: time travel</a></p>
+
 <h2>4. A framework, or no framework?</h2>
 <p>You can always write it yourself with the model provider’s library. For small things, that is the best choice.</p>
 <div class="table"><table>
@@ -121,6 +140,7 @@ await workflow.wait_condition(lambda: self.approved is not None)
 
 <h2>Things people say that are not true</h2>
 <ul>
+  <li><b>“Pydantic AI is only for checked answers.”</b> Not any more. See <a href="#harness-intro">What is a harness?</a></li>
   <li><b>“LangGraph needs LangChain.”</b> No. You can use it with Pydantic AI, or with no AI.</li>
   <li><b>“Temporal is an AI framework.”</b> No. It runs any long job.</li>
   <li><b>“A checkpointer means my agent survives crashes.”</b> Its state does. Something still has to start it again.</li>

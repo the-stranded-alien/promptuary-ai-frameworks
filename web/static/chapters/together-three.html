@@ -85,7 +85,8 @@ await workflow.execute_activity(write_email, args=[form.order, approved], ...)  
 <p>The computer dies while the assistant is making its third of four model calls. What happens?</p>
 <div class="table"><table>
   <tr><th>Team</th><th>Who notices</th><th>What is repeated</th></tr>
-  <tr><td>Pydantic AI or LangChain alone</td><td>The user, who gets no answer</td><td>Everything</td></tr>
+  <tr><td>Pydantic AI or LangChain alone, nothing saved</td><td>The user, who gets no answer</td><td>Everything</td></tr>
+  <tr><td>Pydantic AI with <code>StepPersistence</code></td><td>Nobody, until your own code looks</td><td>Only the third call</td></tr>
   <tr><td>Agent + LangGraph</td><td>Nobody, until your own code looks</td><td>The box with the agent: all calls</td></tr>
   <tr><td>Agent + LangGraph + Temporal, one Activity per box</td><td class="t">Temporal</td><td>The box with the agent: all calls</td></tr>
   <tr><td>Pydantic AI + Temporal, with or without LangGraph, recorded call by call</td><td class="t">Temporal</td><td>Only the third call</td></tr>
@@ -96,9 +97,10 @@ await workflow.execute_activity(write_email, args=[form.order, approved], ...)  
 <h2>Grow one step at a time</h2>
 <p>Nobody should start with three. A good order is:</p>
 <ol class="flow">
-  <li><b>One agent framework.</b> Get good answers first. Without them, nothing else matters.</li>
+  <li><b>One agent framework.</b> Get good answers first. Without them, nothing else matters. With Pydantic AI, you can add helpers, memory and approval without a second framework.</li>
   <li><b>Plain Python around it.</b> An <code>if</code> and a database go a long way.</li>
-  <li><b>Temporal</b>, on the day a lost job costs you money, <b>or LangGraph</b>, on the day the branches become hard to follow.</li>
+  <li><b>Temporal</b>, or a similar engine, on the day a lost job costs you money. For most teams this is the last step.</li>
+  <li><b>LangGraph</b>, on the day the branches become hard to follow, or you want to look at the state and rewind it.</li>
   <li><b>The third</b>, only if you can finish this sentence: “We need it because without it …”</li>
 </ol>
 

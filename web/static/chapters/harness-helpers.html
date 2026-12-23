@@ -1,0 +1,60 @@
+<h1>Plans, helpers and memory</h1>
+<p class="lead">Long jobs fail in a special way: the agent forgets what it wanted to do. Its conversation fills up with details, and the goal gets lost. Four abilities help.</p>
+
+<h2>A plan it keeps itself</h2>
+<p><code>Planning</code> gives the model a tool for a to-do list. The list comes back with the result, so the model reads it again and again. You can also show it to the user.</p>
+
+<h2>Helpers with a clean start</h2>
+<p>A <b>sub-agent</b> is an agent that another agent can give a task to. It has its own instructions, its own tools and an empty conversation. It works, and hands back <b>only its answer</b>.</p>
+<step-diagram name="sub-agent" heading="Twenty pages in, one sentence out"></step-diagram>
+<try-code name="harness_helpers" heading="The desk asks a photo judge"></try-code>
+<p>The desk never saw what the judge looked at, only the sentence at the end. Both count towards the same usage, so one limit covers both.</p>
+<div class="table"><table>
+  <tr><th>Use a helper for</th><th>Not for</th></tr>
+  <tr><td>Work that reads a lot and returns a little</td><td>One quick question. A tool is cheaper</td></tr>
+  <tr><td>Work that needs other tools or another model</td><td>Work that needs the whole conversation</td></tr>
+  <tr><td>Several things at the same time</td><td>Steps that depend on each other</td></tr>
+</table></div>
+<p>If many helpers must run together or in a chain, <code>DynamicWorkflow</code> lets the model write that as one small program. It has a limit on how many it may start.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/planning/">Planning</a>, <a href="https://pydantic.dev/docs/ai/harness/subagents/">Sub-agents</a>, <a href="https://pydantic.dev/docs/ai/harness/dynamic-workflow/">Dynamic workflow</a></p>
+
+<h2>A notebook for next time</h2>
+<p>A conversation ends. <code>Memory</code> doesn’t. The agent writes short notes, and finds them at the start of the next talk.</p>
+<try-code name="harness_memory" heading="Ada’s note stays with Ada"></try-code>
+<p>Look at <code>namespace</code>. <b>Your code</b> chooses whose notebook is open. The model has no way to ask for another one, so Ben can never read Ada’s notes.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/memory/">Memory</a>, <a href="https://pydantic.dev/docs/ai/harness/conversation-store/">Conversation stores</a>, <a href="https://pydantic.dev/docs/ai/harness/conversation-search/">Conversation search</a></p>
+
+<h2>Handbooks on the shelf</h2>
+<p>A <b>skill</b> is a folder with a file <code>SKILL.md</code>: how to handle a return, how to write a newsletter. The agent first sees only names and one-line descriptions. It opens a skill when the task needs it. So you can have fifty handbooks and still have a short prompt.</p>
+<pre data-text>
+---
+name: returns
+description: How to handle a book that a customer sends back
+---
+1. Ask for the order number and a photo.
+2. Within 30 days, refund. After that, offer a voucher.
+</pre>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/skills/">Skills</a>, <a href="https://pydantic.dev/docs/ai/harness/repo-context/">Repo context</a></p>
+
+<h2>Keep the desk clear: compaction</h2>
+<p>Every model has a limit on what it can read, and you pay for everything it reads, in every request. <b>Compaction</b> makes the conversation shorter while the agent works.</p>
+<div class="table"><table>
+  <tr><th>Way</th><th>What happens</th><th>Costs a model call?</th></tr>
+  <tr><td>Clear old tool results</td><td>“Result removed” takes the place of long texts</td><td>No</td></tr>
+  <tr><td>Remove files that were read twice</td><td>Only the newest copy stays</td><td>No</td></tr>
+  <tr><td>Keep only the newest messages</td><td>The rest is dropped</td><td>No</td></tr>
+  <tr><td>Summarise</td><td>A model writes down what matters</td><td>Yes</td></tr>
+  <tr><td><code>TieredCompaction</code></td><td>First the cheap ways, then a summary if it is still too long</td><td>Only if needed</td></tr>
+</table></div>
+<pre data-py>
+from pydantic_ai.capabilities import CompactionThreshold
+from pydantic_ai_harness import SummarizingCompaction
+
+capabilities = [CompactionThreshold(fraction=0.9), SummarizingCompaction(keep_messages=20)]
+</pre>
+<p>This says: when 90 percent of the space is used, summarise everything except the newest 20 messages.</p>
+<p class="docs">Official docs: <a href="https://pydantic.dev/docs/ai/harness/compaction/">Compaction, all ways</a>, <a href="https://pydantic.dev/docs/ai/harness/tool-output-limits/">Tool output limits</a></p>
+
+<quick-check><p>A helper reads twenty web pages and answers in one sentence. What does the main agent have in its conversation afterwards?</p>
+<ul><li>The twenty pages and the sentence</li><li right>Its request, and the sentence</li><li>Nothing</li></ul>
+<div>That is the main reason for helpers: the details stay with them.</div></quick-check>

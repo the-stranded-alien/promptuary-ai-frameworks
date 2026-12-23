@@ -1,0 +1,373 @@
+<h1>LangGraph in depth</h1>
+<p class="lead">Everything LangGraph can do, in one long page: every idea, option and default in its official docs, in plain words. Read it from top to bottom once, or jump to a part with the menu “On this page”.</p>
+<div class="remember"><p><b>New to LangGraph?</b> Read <a href="#langgraph-intro">the five short lessons</a> first. This page is the reference you come back to. Every part ends with links to the official pages it is based on, and the last part lists every official page.</p></div>
+<h2>What LangGraph is, and is not</h2>
+<p>LangGraph is a library for running a process made of steps that share one notebook. You write the steps as normal functions. LangGraph decides which step runs next, saves the notebook after each round, and can stop and continue.</p>
+<p>The docs call it a <b>low-level orchestration framework and runtime</b>. “Low-level” means that it doesn’t write prompts for you and doesn’t force one design for your agent. “Runtime” means that it is also the engine that runs the steps.</p>
+<div class="table"><table><thead><tr><th>It gives you</th><th>It leaves to you</th></tr></thead><tbody>
+<tr><td>Saving after every round of steps, so a run can continue</td><td>Where the saved data lives: you choose the database</td></tr>
+<tr><td>Pauses for a person, for minutes or months</td><td>The page or message where the person answers</td></tr>
+<tr><td>Memory inside one conversation and between conversations</td><td>What is worth remembering</td></tr>
+<tr><td>Live output while it runs</td><td>The screen that shows it</td></tr>
+<tr><td>Going back to an earlier point and trying again</td><td>A process that is always running: LangGraph doesn’t restart a dead program by itself</td></tr>
+</tbody></table></div>
+<p>LangGraph needs no other LangChain product. It is often used with them: LangChain for models and tools, LangSmith for traces and hosting, and Deep Agents, a ready-made agent built on top. LangChain’s own <code>create_agent</code> returns a LangGraph graph, so everything on this page works on it too.</p>
+<div class="remember"><p><b>Do you need it?</b> If your process is a few steps in a fixed order, plain Python is enough. If you already use Pydantic AI, look at <a href="#pydantic-deep">what it does by itself</a> before you add a second framework.</p></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/quickstart">Quickstart</a>, <a href="https://docs.langchain.com/oss/python/langgraph/case-studies">Case studies</a>, <a href="https://docs.langchain.com/oss/python/concepts/products">Runtimes, frameworks, and harnesses</a></p>
+<h2>Two ways to write it</h2>
+<p>LangGraph has two styles, and both run on the same engine.</p>
+<div class="table"><table><thead><tr><td></td><th>Graph API</th><th>Functional API</th></tr></thead><tbody>
+<tr><td>You write</td><td>Steps (<b>nodes</b>) and arrows (<b>edges</b>)</td><td>A normal function with <code>if</code>, <code>for</code> and calls</td></tr>
+<tr><td>Shared data</td><td>One state that every node reads and updates</td><td>Ordinary variables inside the function</td></tr>
+<tr><td>What is saved</td><td>The state, after every round</td><td>The result of every <code>@task</code></td></tr>
+<tr><td>Drawing of the process</td><td>Yes</td><td>No</td></tr>
+<tr><td>The docs suggest it for</td><td>New agents and processes</td><td>Code you already have, also from another framework, that you want to run on LangSmith</td></tr>
+</tbody></table></div>
+<p>You can mix them: a node can call a <code>@task</code>, and a function can call a graph.</p>
+<pre data-py>from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.func import entrypoint, task
+
+@task
+def price_of(title: str) -&gt; int:
+    return {"Dune": 12}[title]
+
+@entrypoint(checkpointer=InMemorySaver())
+def order(titles: list[str]) -&gt; int:
+    waiting = [price_of(t) for t in titles]  # all start at the same time
+    return sum(w.result() for w in waiting)
+
+order.invoke(["Dune"], {"configurable": {"thread_id": "order-1"}})</pre>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Build checklist for the Graph API</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api">Thinking in the Graph API</a></p>
+<h2>How a run moves: super-steps</h2>
+<p>A graph runs in rounds, called <b>super-steps</b>. The engine behind it is named Pregel, after a Google system for very large graphs. Each round has three parts:</p>
+<ol><li><b>Plan.</b> Find the nodes that have something new to read.</li><li><b>Execute.</b> Run all of them at the same time. They can’t see each other’s changes yet.</li><li><b>Update.</b> Put all their changes into the state, then save.</li></ol>
+<p>The run ends when no node has anything left to do. Three things follow from this:</p>
+<ul><li>Nodes that run in the same round are in one super-step. Nodes that run one after the other are in different ones.</li><li>If one node of a round fails, the changes of that round are not applied. The nodes that did finish are remembered, so they don’t run again when you continue.</li><li>Saving happens <b>between</b> rounds, never in the middle of a node.</li></ul>
+<h3>Channels: what the state is made of</h3>
+<p>Each key of the state is stored in a <b>channel</b>. You rarely name them yourself, but they explain how the state behaves.</p>
+<div class="table"><table><thead><tr><th>Channel</th><th>What it keeps</th></tr></thead><tbody>
+<tr><td><code>LastValue</code></td><td>The newest value. This is what a normal key uses</td></tr>
+<tr><td><code>BinaryOperatorAggregate</code></td><td>The old value and the new one joined by a function, such as adding. This is what a key with a reducer uses</td></tr>
+<tr><td><code>Topic</code></td><td>A list of messages between nodes. It can remove doubles or collect everything</td></tr>
+<tr><td><code>DeltaChannel</code></td><td>Only what changed in each round, so long conversations take less room (beta, from LangGraph 1.2)</td></tr>
+</tbody></table></div>
+<p>You can build an app directly from channels and Pregel nodes, but the docs advise the Graph API or the Functional API.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/pregel">LangGraph runtime</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a></p>
+<h2>State: the shared notebook</h2>
+<p>The state is a list of names and types. Every node gets the current state and returns only what it wants to change.</p>
+<ul><li><b>Its form</b> can be a <code>TypedDict</code> (the usual choice, and the fastest), a dataclass (when you want default values) or a Pydantic model (when you want the values checked).</li><li>With a Pydantic model, the <b>inputs</b> of nodes are checked, not what they return, and the result of the graph is not a Pydantic object.</li></ul>
+<h3>Reducers: what happens when two updates meet</h3>
+<p>Without a rule, a new value replaces the old one. A <b>reducer</b> is a function that joins them instead.</p>
+<pre data-py>from operator import add
+from typing import Annotated, TypedDict
+from langgraph.types import Overwrite
+
+class Basket(TypedDict):
+    customer: str                          # replaced
+    titles: Annotated[list[str], add]      # joined
+
+def add_book(state: Basket):
+    return {"titles": ["Dune"]}
+
+def empty_basket(state: Basket):
+    return {"titles": Overwrite([])}       # [] alone would add nothing</pre>
+<ul><li>If two nodes in one round write to a key <b>without</b> a reducer, the run fails with <code>INVALID_CONCURRENT_GRAPH_UPDATE</code>.</li><li>Returning an empty list doesn’t clear a joined list. <code>Overwrite</code> does. Only one node in a round may use <code>Overwrite</code> on the same key.</li><li>For chat messages, use <code>MessagesState</code> or the reducer <code>add_messages</code>. It adds new messages, replaces a message that has the same id, and accepts short forms such as <code>{"role": "user", "content": "Hi"}</code>. <code>RemoveMessage</code> deletes one.</li></ul>
+<h3>Different views of the state</h3>
+<div class="table"><table><thead><tr><th>You want</th><th>You give</th></tr></thead><tbody>
+<tr><td>Callers to send only some keys</td><td><code>input_schema</code></td></tr>
+<tr><td>Callers to get only some keys back</td><td><code>output_schema</code></td></tr>
+<tr><td>Two nodes to share a value nobody else sees</td><td>A private type in the function’s signature</td></tr>
+</tbody></table></div>
+<p>These views limit what a node reads and what <code>invoke</code> returns. They don’t hide anything from streaming, so don’t put a secret in a private key.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-state">Define and update state</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a></p>
+<h2>Nodes: the steps</h2>
+<p>A node is a function, sync or async. It can ask for up to three things: the <code>state</code>, the <code>config</code> (with the thread id and tags) and the <code>runtime</code>.</p>
+<p>The <code>runtime</code> holds everything that isn’t state:</p>
+<div class="table"><table><thead><tr><th>In <code>runtime</code></th><th>What it is</th></tr></thead><tbody>
+<tr><td><code>context</code></td><td>Values for this run that nodes may read but not change, such as a user id or a database connection</td></tr>
+<tr><td><code>store</code></td><td>Long-term memory, shared by all conversations</td></tr>
+<tr><td><code>stream_writer</code></td><td>Sends your own messages to the live output</td></tr>
+<tr><td><code>execution_info</code></td><td>Thread, run and checkpoint ids, and which try this is</td></tr>
+<tr><td><code>server_info</code></td><td>The assistant and the signed-in user, when it runs on LangSmith</td></tr>
+<tr><td><code>heartbeat</code></td><td>Says “I’m still working”, for the idle time limit</td></tr>
+<tr><td><code>drain_requested</code></td><td>True when somebody asked the run to stop politely</td></tr>
+</tbody></table></div>
+<h3>What you can set on a node</h3>
+<pre data-py>from langgraph.graph import START, StateGraph
+from langgraph.types import CachePolicy, RetryPolicy, TimeoutPolicy
+
+async def ask_warehouse(state: Basket):
+    return {"titles": []}
+
+stock = StateGraph(Basket)
+stock.add_node(
+    "ask_warehouse", ask_warehouse,
+    retry_policy=RetryPolicy(max_attempts=5),
+    timeout=TimeoutPolicy(run_timeout=60, idle_timeout=10),
+    cache_policy=CachePolicy(ttl=120),
+)
+stock.add_edge(START, "ask_warehouse")</pre>
+<div class="table"><table><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>retry_policy</code></td><td>Tries again after an error</td></tr>
+<tr><td><code>timeout</code></td><td>Stops an attempt that takes too long. Async nodes only</td></tr>
+<tr><td><code>error_handler</code></td><td>A function that runs when all tries have failed</td></tr>
+<tr><td><code>cache_policy</code></td><td>Reuses the result for the same input. The graph needs a cache too: <code>compile(cache=InMemoryCache())</code></td></tr>
+<tr><td><code>defer</code></td><td>Waits until every other branch is done. Useful when branches have different lengths</td></tr>
+<tr><td><code>input_schema</code></td><td>The part of the state this node reads</td></tr>
+<tr><td><code>destinations</code></td><td>Tells the drawing where a node can jump to</td></tr>
+<tr><td><code>metadata</code>, <code>trace_policy</code></td><td>Extra facts for traces, and what traces may record</td></tr>
+</tbody></table></div>
+<p><code>set_node_defaults</code> gives every node the same retry, time limit, cache or error handler. A value on the node itself wins, and a graph inside a graph doesn’t get the defaults of its parent.</p>
+<h3>How big should a node be?</h3>
+<p>A node is where LangGraph saves, tries again and branches. After a pause or an error, a node starts again <b>from its first line</b>. So put slow or paid work in its own node, or wrap it in a <code>@task</code>, whose result is saved. Make anything that changes the outside world safe to do twice.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-nodes">Configure nodes</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api">Thinking in the Graph API</a></p>
+<h2>Edges, branches and loops</h2>
+<div class="table"><table><thead><tr><th>You want</th><th>You write</th></tr></thead><tbody>
+<tr><td>Always go from A to B</td><td><code>add_edge("a", "b")</code></td></tr>
+<tr><td>Several steps in a row</td><td><code>add_sequence([a, b, c])</code></td></tr>
+<tr><td>Start and finish</td><td>The names <code>START</code> and <code>END</code></td></tr>
+<tr><td>Run B and C at the same time</td><td>Two edges out of A</td></tr>
+<tr><td>Wait for both B and C</td><td><code>add_edge(["b", "c"], "d")</code></td></tr>
+<tr><td>Choose the next step from the state</td><td><code>add_conditional_edges("a", choose)</code>, where <code>choose</code> returns a name or a list of names</td></tr>
+<tr><td>The same step once for each item</td><td>Return a list of <code>Send("check_book", {"title": t})</code></td></tr>
+<tr><td>Change the state <b>and</b> choose the next step</td><td>Return <code>Command(update={…}, goto="next")</code> from the node</td></tr>
+<tr><td>Leave a graph inside a graph</td><td><code>Command(goto="desk", graph=Command.PARENT)</code></td></tr>
+<tr><td>Repeat</td><td>An edge back to an earlier node, and a condition that ends it</td></tr>
+</tbody></table></div>
+<ul><li>A normal edge stays active when a node returns a <code>Command</code>. If A has an edge to B and returns <code>goto="c"</code>, both B and C run.</li><li><code>Send</code> gives each copy its own small input, and may carry its own time limit.</li><li>A tool can return a <code>Command</code> too, to write to the state.</li></ul>
+<h3>A loop that never ends</h3>
+<p>A run stops with <code>GraphRecursionError</code> after too many rounds. The normal limit is <b>10,007</b> super-steps in the current version, much higher than the 25 that older articles mention. Set your own, much lower one for an agent that pays for each round:</p>
+<pre data-text>graph.invoke(inputs, {"recursion_limit": 25})</pre>
+<p>A node can read how many rounds are left with <code>RemainingSteps</code>, and finish politely before the limit.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-control-flow">Build sequences, branches, and loops</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-send-command">Use Send and Command</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a></p>
+<h2>Common shapes</h2>
+<p>The docs describe six shapes. All of them are small graphs.</p>
+<div class="table"><table><thead><tr><th>Shape</th><th>What happens</th><th>Example in a bookshop</th></tr></thead><tbody>
+<tr><td>Prompt chain</td><td>Each call uses the answer of the one before</td><td>Write a description, then translate it</td></tr>
+<tr><td>Parallel</td><td>Several calls at once, then join</td><td>Check price, stock and reviews</td></tr>
+<tr><td>Routing</td><td>One call picks the path</td><td>Refund, delivery or question?</td></tr>
+<tr><td>Orchestrator and workers</td><td>One call makes a list, <code>Send</code> starts a worker for each item</td><td>Write a chapter list, then one summary for each chapter</td></tr>
+<tr><td>Evaluator and optimiser</td><td>One writes, one judges, and it repeats</td><td>Improve a letter until it is polite enough</td></tr>
+<tr><td>Agent</td><td>A model chooses tools in a loop until it is done</td><td>Answer any customer question</td></tr>
+</tbody></table></div>
+<p>For the agent shape, <code>ToolNode</code> runs the tools that the model asks for. It runs them at the same time, turns errors into messages, and gives tools the state and store. For a normal agent you don’t need to build this: use LangChain’s <code>create_agent</code>.</p>
+<p>Three long examples in the docs go further: an agent that searches documents, judges them and rewrites the question, an agent that writes database queries with a check before each one, and an email assistant that shows how to design a graph from zero.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a>, <a href="https://docs.langchain.com/oss/python/langgraph/agentic-rag">Build a custom RAG agent with LangGraph</a>, <a href="https://docs.langchain.com/oss/python/langgraph/sql-agent">Build a custom SQL agent</a>, <a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api">Thinking in the Graph API</a></p>
+<h2>Checkpoints: saving the state</h2>
+<p>A <b>checkpointer</b> saves the state after every round. Give it to <code>compile</code>, and give each conversation its own <code>thread_id</code>. The next call with the same id continues where the last one stopped.</p>
+<pre data-py>from langgraph.checkpoint.memory import InMemorySaver
+
+builder = StateGraph(Basket).add_node(add_book).add_edge(START, "add_book")
+graph = builder.compile(checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "customer-42"}}</pre>
+<p>Four features need one: memory in a conversation, pauses for a person, time travel, and continuing after a crash.</p>
+<h3>Where to save</h3>
+<div class="table"><table><thead><tr><th>Package</th><th>Saves in</th><th>Use it for</th></tr></thead><tbody>
+<tr><td><code>langgraph-checkpoint</code> (included)</td><td>The program’s memory</td><td>Tests. Everything is gone when the program stops</td></tr>
+<tr><td><code>langgraph-checkpoint-sqlite</code></td><td>One file</td><td>Your own computer</td></tr>
+<tr><td><code>langgraph-checkpoint-postgres</code></td><td>PostgreSQL</td><td>Real use</td></tr>
+<tr><td><code>langgraph-checkpoint-mongodb</code></td><td>MongoDB</td><td>Real use</td></tr>
+<tr><td><code>langchain-azure-cosmosdb</code></td><td>Azure Cosmos DB</td><td>Real use on Azure</td></tr>
+</tbody></table></div>
+<p>The <a href="https://docs.langchain.com/oss/python/integrations/checkpointers">list of checkpointers</a> has more, such as Redis. Database savers need <code>setup()</code> once, to make their tables. The savers have async versions for async code.</p>
+<h3>How soon to save</h3>
+<div class="table"><table><thead><tr><th><code>durability=</code></th><th>When it saves</th><th>If the program dies in the middle</th></tr></thead><tbody>
+<tr><td><code>"exit"</code></td><td>Only at the end, at an error or at a pause</td><td>The run is lost</td></tr>
+<tr><td><code>"async"</code></td><td>In the background, while the next round runs</td><td>You may lose the last round</td></tr>
+<tr><td><code>"sync"</code></td><td>Before the next round starts</td><td>You continue from the last finished round</td></tr>
+</tbody></table></div>
+<p>Even with <code>"sync"</code>, a program that dies before the first save leaves no trace that the request ever arrived. If that matters, write the request down in your own database first.</p>
+<h3>Looking at and changing saved state</h3>
+<div class="table"><table><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>get_state(config)</code></td><td>The newest snapshot: values, what runs next, open pauses</td></tr>
+<tr><td><code>get_state_history(config)</code></td><td>All snapshots, newest first</td></tr>
+<tr><td><code>update_state(config, values)</code></td><td>Adds a new snapshot with your change. Reducers apply</td></tr>
+<tr><td><code>invoke(None, config)</code></td><td>Continues a run that stopped</td></tr>
+<tr><td><code>delete_thread(thread_id)</code></td><td>Removes everything of one conversation</td></tr>
+</tbody></table></div>
+<h3>Size, safety and your own saver</h3>
+<ul><li>Every snapshot holds the full state. Long conversations grow, so delete old threads, or use <code>DeltaChannel</code>.</li><li>Values are stored by <code>JsonPlusSerializer</code>, which knows LangChain objects, dates and enums. A setting lets it fall back to pickle for others.</li><li><code>EncryptedSerializer</code> encrypts what is saved, with a key you give.</li><li>To save somewhere else, write a class with five methods that store and read snapshots, and test it with the package <code>langgraph-checkpoint-conformance</code>.</li></ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a>, <a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a>, <a href="https://docs.langchain.com/oss/python/integrations/checkpointers">Checkpointer integrations</a></p>
+<h2>Pauses for a person</h2>
+<p><code>interrupt()</code> stops the graph inside a node and sends a question out. The state is saved, and nothing runs until somebody answers with <code>Command(resume=…)</code> on the same thread. That can be next month, on another computer.</p>
+<pre data-py>from pydantic import BaseModel
+from langgraph.types import Command, interrupt
+
+class Decision(BaseModel):
+    approved: bool
+    note: str | None = None
+
+def ask_manager(state: Basket):
+    answer = interrupt({"question": "Refund £12?"}, response_schema=Decision)
+    return {"titles": ["refunded"] if answer.approved else []}
+
+# later:  graph.invoke(Command(resume={"approved": True}), config)</pre>
+<p>With <code>response_schema</code>, the answer is checked. A wrong answer raises an error and the pause stays open. Plain JSON Schema is passed on but not checked.</p>
+<h3>What people use it for</h3>
+<ul><li><b>Approve or reject</b> before something that can’t be undone.</li><li><b>Read and change</b> a text or a state before it is used.</li><li><b>Inside a tool</b>, so the tool always asks, wherever it is used.</li><li><b>Ask again</b> until the answer makes sense: one question for each run of the node, and an edge back to itself.</li><li><b>Several questions at once.</b> When parallel nodes pause, answer them together with their ids: <code>Command(resume={id1: …, id2: …})</code>.</li></ul>
+<h3>Rules that prevent surprises</h3>
+<ol><li>The node starts again from its first line after the answer. Anything above <code>interrupt()</code> runs twice, so make it harmless or move it to another node.</li><li>Don’t put <code>interrupt()</code> inside a <code>try</code> that catches every exception. The pause works by raising one.</li><li>Keep several <code>interrupt()</code> calls in one node in the same order each time. Answers are matched by position.</li><li>Send simple values that can be saved as JSON, not functions or objects.</li><li>If a node calls another graph that pauses, both the node and the inner node start again from their first line.</li></ol>
+<p><code>interrupt_before</code> and <code>interrupt_after</code> are something else: fixed stops for looking around while you debug. The docs advise against them for asking people.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a>, <a href="https://docs.langchain.com/oss/python/concepts/human-in-the-loop">Human-in-the-loop overview</a></p>
+<h2>Time travel</h2>
+<p>Every snapshot is a place you can return to.</p>
+<ul><li><b>Replay:</b> call the graph with the config of an old snapshot. Steps before it are not run again. Steps after it are, with real calls to models and services, and pauses ask again.</li><li><b>Fork:</b> change an old snapshot with <code>update_state</code>, then continue from it. The original stays as it was.</li><li><code>as_node</code> says which node your change should seem to come from. That decides what runs next.</li><li>With several questions in a row, fork between them to change a later answer and keep the earlier ones.</li><li>A graph inside a graph counts as one step, unless it has its own memory (<code>checkpointer=True</code>). Then you can go back to a point inside it.</li></ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">Use time-travel</a>, <a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a></p>
+<h2>Memory between conversations: stores</h2>
+<p>A checkpointer remembers one conversation. A <b>store</b> remembers facts across all of them.</p>
+<div class="table"><table><thead><tr><td></td><th>Checkpointer</th><th>Store</th></tr></thead><tbody>
+<tr><td>Keeps</td><td>Snapshots of the state</td><td>Facts you choose, as small JSON documents</td></tr>
+<tr><td>Reaches</td><td>One thread</td><td>Every thread</td></tr>
+<tr><td>Used for</td><td>Continuing, pausing, going back</td><td>Preferences, facts, shared knowledge</td></tr>
+</tbody></table></div>
+<pre data-py>from langgraph.store.memory import InMemoryStore
+
+store = InMemoryStore()
+store.put(("customer-42", "likes"), "genre", {"value": "science fiction"})
+found = store.search(("customer-42",), limit=10)</pre>
+<ul><li>Facts live in a <b>namespace</b>, like a folder path. A search finds everything that starts with the path you give, so <code>("customer-42",)</code> also finds what is in <code>("customer-42", "likes")</code>.</li><li>A search stops at <code>limit</code> and doesn’t tell you that there was more. Use <code>offset</code> to read on.</li><li>Give the store an embedding model and it can search by meaning.</li><li>The order of results differs between stores. Sort them yourself if it matters.</li><li>For real use there are stores for PostgreSQL, Redis and others. You can write your own from <code>BaseStore</code>.</li></ul>
+<h3>Three kinds of memory</h3>
+<div class="table"><table><thead><tr><th>Kind</th><th>What it holds</th><th>Example</th></tr></thead><tbody>
+<tr><td>Facts (semantic)</td><td>Things that are true</td><td>“Prefers paperbacks”</td></tr>
+<tr><td>Experiences (episodic)</td><td>How something was done before</td><td>A past refund that went well, used as an example</td></tr>
+<tr><td>Rules (procedural)</td><td>How to behave</td><td>A prompt that the agent improves</td></tr>
+</tbody></table></div>
+<p>Facts can be saved <b>during</b> the conversation, which is immediate but adds waiting time, or <b>in the background</b> afterwards, which is calmer but needs a good moment to run.</p>
+<h3>Keeping one conversation short</h3>
+<p>Models can only read so much. Trim old messages before the call, delete them from the state, or replace them with a summary. All three are explained with code in the docs.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/stores">Stores</a>, <a href="https://docs.langchain.com/oss/python/langgraph/add-memory">Memory</a>, <a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a>, <a href="https://docs.langchain.com/oss/python/concepts/memory">Memory overview</a>, <a href="https://docs.langchain.com/oss/python/concepts/context">Context overview</a></p>
+<h2>Live output</h2>
+<p><code>stream()</code> and <code>astream()</code> give you what happens while it happens. Choose one or more modes. Pass <code>version="v2"</code> and every piece has the same form: a <code>type</code>, the <code>ns</code> (which inner graph it came from) and the <code>data</code>.</p>
+<div class="table"><table><thead><tr><th>Mode</th><th>You get</th></tr></thead><tbody>
+<tr><td><code>values</code></td><td>The full state after each round</td></tr>
+<tr><td><code>updates</code></td><td>Only what each node changed</td></tr>
+<tr><td><code>messages</code></td><td>The model’s words as they are written, with the name of the node</td></tr>
+<tr><td><code>custom</code></td><td>Anything a node or tool sends with <code>get_stream_writer()</code></td></tr>
+<tr><td><code>checkpoints</code></td><td>Each snapshot, as <code>get_state()</code> shows it. Needs a checkpointer</td></tr>
+<tr><td><code>tasks</code></td><td>The start and end of each node, with results and errors. Needs a checkpointer</td></tr>
+<tr><td><code>debug</code></td><td>Everything</td></tr>
+</tbody></table></div>
+<pre data-py>for part in graph.stream({"customer": "Ada", "titles": []}, config, stream_mode=["updates", "custom"], version="v2"):
+    print(part["type"], part["data"])</pre>
+<ul><li><code>subgraphs=True</code> also shows what happens inside inner graphs.</li><li><code>messages</code> works even if a node calls the model with <code>invoke</code>. Filter by node name or by a tag, or add the tag <code>nostream</code> to hide a model’s words.</li><li>With a model that isn’t from LangChain, send its words yourself with <code>custom</code>.</li><li>Turn streaming off for a model that can’t do it with <code>streaming=False</code> or <code>disable_streaming=True</code>.</li><li>On Python older than 3.11, async code must pass <code>config</code> along by hand.</li><li><code>invoke(..., version="v2")</code> returns an object with <code>.value</code> and <code>.interrupts</code>, instead of hiding the pause in the state.</li></ul>
+<p>You may meet <code>stream_events(version="v3")</code>, called event streaming. The docs now tell you how to move from it to <code>stream()</code>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a>, <a href="https://docs.langchain.com/oss/python/migrate/event-streaming">Move from event streaming to stream()</a></p>
+<h2>Graphs inside graphs</h2>
+<p>A <b>subgraph</b> is a graph used as a node. It keeps big systems readable, lets teams work apart, and lets one part have its own private state.</p>
+<div class="table"><table><thead><tr><th>The two graphs</th><th>How to join them</th></tr></thead><tbody>
+<tr><td>Share some keys</td><td><code>add_node("payment", payment_graph)</code></td></tr>
+<tr><td>Share nothing</td><td>A node that translates, calls <code>payment_graph.invoke(…)</code>, and translates back</td></tr>
+</tbody></table></div>
+<p>How much does the inner graph remember? You decide when you compile it:</p>
+<div class="table"><table><thead><tr><th><code>compile(checkpointer=…)</code></th><th>Can pause?</th><th>Remembers its last call?</th><th>Same graph twice at once?</th></tr></thead><tbody>
+<tr><td><code>None</code>, the default</td><td>Yes</td><td>No, each call starts fresh</td><td>Yes</td></tr>
+<tr><td><code>True</code></td><td>Yes</td><td>Yes, for the whole conversation</td><td>No, they would write to the same place</td></tr>
+<tr><td><code>False</code></td><td>No</td><td>No</td><td>Yes, and it is the fastest</td></tr>
+</tbody></table></div>
+<p>Only the outer graph needs a real checkpointer. <code>get_state(config, subgraphs=True)</code> shows the state inside, if there is any.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a>, <a href="https://docs.langchain.com/oss/python/langgraph/add-memory">Memory</a></p>
+<h2>When things go wrong</h2>
+<h3>Try again</h3>
+<p><code>RetryPolicy</code> has these settings. A retry only happens for errors that may go away.</p>
+<div class="table"><table><thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>max_attempts</code></td><td>3</td><td>All tries, with the first one</td></tr>
+<tr><td><code>initial_interval</code></td><td>0.5 s</td><td>Wait before the second try</td></tr>
+<tr><td><code>backoff_factor</code></td><td>2.0</td><td>Each wait is this much longer</td></tr>
+<tr><td><code>max_interval</code></td><td>128 s</td><td>The longest wait</td></tr>
+<tr><td><code>jitter</code></td><td>On</td><td>Adds a little chance to each wait, so many runs don’t retry at once</td></tr>
+<tr><td><code>retry_on</code></td><td>A built-in rule</td><td>Which errors to retry</td></tr>
+</tbody></table></div>
+<p>The built-in rule does <b>not</b> retry <code>ValueError</code>, <code>TypeError</code>, <code>KeyError</code>, <code>RuntimeError</code>, <code>OSError</code> and others that usually mean a mistake in the code. For web calls it retries only server errors (5xx). Several policies can be given as a list, and the first that fits is used.</p>
+<p>A node may run more than once, so send an <b>idempotency key</b> with a payment: the same key means “this is the same payment”. Save the key in the state in an earlier node, so it survives.</p>
+<h3>Stop waiting</h3>
+<ul><li><code>run_timeout</code> limits one try, whatever happens.</li><li><code>idle_timeout</code> limits the time without any sign of life. New output, a state change or <code>runtime.heartbeat()</code> starts the clock again.</li><li>Both raise <code>NodeTimeoutError</code>, which is tried again under the normal rule. They need async nodes.</li></ul>
+<h3>Do something else</h3>
+<pre data-py>from langgraph.errors import NodeError
+
+def refund_failed(state: Basket, error: NodeError) -&gt; Command:
+    return Command(update={"titles": Overwrite([])}, goto="tell_customer")</pre>
+<p>An <code>error_handler</code> runs after the last try. It can change the state and choose where to go, for example to undo earlier steps. If the program dies during the handler, it gets the same error again when the run continues. A pause is not an error, so <code>interrupt()</code> never goes to the handler.</p>
+<p>If a model made a mistake it can fix, such as a bad tool argument, don’t raise at all: put the error text in the state and go back to the model. Let truly unexpected errors stop the run, so you notice them.</p>
+<h3>Stop politely</h3>
+<p>A server that is about to restart can ask a run to finish its current round, save and stop:</p>
+<pre data-py>import signal
+from langgraph.errors import GraphDrained
+from langgraph.runtime import RunControl
+
+control = RunControl()
+signal.signal(signal.SIGTERM, lambda *_: control.request_drain("restart"))
+try:
+    graph.invoke({"customer": "Ada", "titles": []}, config, control=control)
+except GraphDrained:
+    pass  # saved: continue later with graph.invoke(None, config)</pre>
+<p>It never cuts a node off in the middle, and a node that is trying again finishes its tries first.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-nodes">Configure nodes</a></p>
+<h2>The Functional API in detail</h2>
+<ul><li><code>@entrypoint</code> marks the main function. It takes <b>one</b> input. Ask for <code>previous</code>, <code>config</code>, <code>store</code>, <code>writer</code> or <code>runtime</code> by name to get them.</li><li><code>previous</code> is what the last run on this thread returned. With <code>entrypoint.final(value=…, save=…)</code> you return one thing and remember another.</li><li><code>@task</code> marks a piece of work whose result is saved. A call gives you something to wait for: <code>.result()</code>, or <code>await</code>. Tasks take retry, cache and time limit settings, as nodes do.</li><li><code>interrupt()</code>, <code>Command(resume=…)</code> and all stream modes work here too.</li></ul>
+<p>After a pause, the function runs <b>again from the first line</b>, and finished tasks give back their saved results. So:</p>
+<ol><li>Put everything that changes the world or can differ, such as sending, writing, the time or a random number, inside a task.</li><li>Make what goes in and out of the entrypoint and tasks savable as JSON.</li><li>Make a task safe to run twice: it may have started and died before its result was saved.</li></ol>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/backward-compatibility">Backward compatibility</a></p>
+<h2>Drawing your graph</h2>
+<p><code>graph.get_graph().draw_mermaid()</code> gives the drawing as text for any Mermaid viewer. <code>draw_mermaid_png()</code> makes a picture, by default through the website mermaid.ink, so use the Pyppeteer or Graphviz way if your process is private. Add <code>xray=True</code> to see inside inner graphs. A node that returns a <code>Command</code> needs a return type such as <code>Command[Literal["ship", "ask"]]</code>, or its arrows are missing.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/graph-api-visualize">Visualize your graph</a></p>
+<h2>Testing</h2>
+<ul><li>Build the graph fresh in each test, with a new <code>InMemorySaver</code>.</li><li>Test one node by itself: <code>graph.nodes["ask_warehouse"].invoke(state)</code>. This skips the checkpointer.</li><li>Test a part: use <code>update_state(…, as_node="a")</code> to pretend that A has just run, then <code>invoke(None, config, interrupt_after="c")</code>.</li><li>Replace the model with a fake one from LangChain, so tests are quick and free.</li></ul>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/test">Test</a>, <a href="https://docs.langchain.com/oss/python/langchain/test/unit-testing">Unit testing</a></p>
+<h2>Changing a graph that is already in use</h2>
+<p>A new version of your code meets conversations saved by the old one. LangGraph always runs the newest code.</p>
+<div class="table"><table><thead><tr><th>Change</th><th>Finished threads</th><th>Paused threads</th></tr></thead><tbody>
+<tr><td>Add a node, change arrows</td><td>Safe</td><td>Safe</td></tr>
+<tr><td>Rename or remove a node</td><td>Safe</td><td>Breaks, if that node is next</td></tr>
+<tr><td>Add a state key</td><td>Safe</td><td>Safe, if it may be missing</td></tr>
+<tr><td>Rename a state key</td><td>Its old value is lost</td><td>Its old value is lost</td></tr>
+<tr><td>Make an optional key required, or change its type</td><td>May break</td><td>May break</td></tr>
+</tbody></table></div>
+<ul><li>Keep an old node as an empty one until nobody is waiting in it. You can search for paused threads first.</li><li>If a change is allowed but would change the <b>meaning</b> for people who are in the middle, save a version number in the state and let old threads take the old path.</li><li>In the Functional API, and in nodes with tasks or several pauses, don’t change the order of tasks and pauses for threads that are running. Results are matched by position.</li></ul>
+<p>LangGraph has no tool that keeps old workers for old runs. Temporal does: see <a href="https://docs.temporal.io/worker-versioning">Worker Versioning</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/backward-compatibility">Backward compatibility</a>, <a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a></p>
+<h2>From your computer to real use</h2>
+<h3>What a project looks like</h3>
+<p>A LangGraph app has your graphs, a file with the packages, perhaps a <code>.env</code> with secrets, and <code>langgraph.json</code>, which names them:</p>
+<pre data-text>{
+  "dependencies": ["."],
+  "graphs": {"desk": "./shop/desk.py:graph"},
+  "env": ".env"
+}</pre>
+<h3>Run it and look inside</h3>
+<p><code>langgraph new</code> makes a project from a template. <code>langgraph dev</code> starts a local <b>Agent Server</b> at port 2024, which keeps everything in memory. <b>Studio</b>, a free page from LangSmith, connects to it. There you see the graph, run it step by step, change the state, answer pauses with a form, and start again from any point.</p>
+<h3>Put it online</h3>
+<p>You can run a graph inside any Python web server: it is a library. LangSmith sells the Agent Server as a service, with a queue, saved threads, scheduled runs and several copies. You can also run that server on your own machines; read its licence terms first. Without it, <b>you</b> bring the queue, the restart after a crash and the scaling.</p>
+<h3>See what happened</h3>
+<p>Set <code>LANGSMITH_TRACING=true</code> and an API key, and each run is recorded in LangSmith. You can record only some runs, add tags, send runs to a chosen project, and use an <b>anonymizer</b> to hide private data before it leaves.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/application-structure">Application structure</a>, <a href="https://docs.langchain.com/oss/python/langgraph/local-server">Run a local server</a>, <a href="https://docs.langchain.com/oss/python/langgraph/studio">LangSmith Studio</a>, <a href="https://docs.langchain.com/oss/python/langgraph/deploy">Deployment</a>, <a href="https://docs.langchain.com/oss/python/langgraph/observability">LangSmith Observability</a></p>
+<h2>Showing a graph on a web page</h2>
+<p>LangChain’s packages for React, Vue, Svelte and Angular have <code>useStream</code>, which connects a page to a running graph. The LangGraph docs show two things that a normal chat window can’t do:</p>
+<ul><li><b>A card for each step.</b> <code>stream.subgraphs</code> lists the nodes as they start, each with its status (running, complete or error) and its own messages, so you can draw a progress bar for the process.</li><li><b>Your own live data.</b> <code>useChannel</code> collects what nodes send with the stream writer, for example “42 of 100 books checked”. <code>useChannelEffect</code> runs code for each piece without drawing the page again.</li></ul>
+<p>Messages, tool cards, approval forms, rejoining and time travel come from LangChain’s side: see <a href="#langchain-deep">LangChain in depth</a>.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/langgraph/frontend/overview">Overview</a>, <a href="https://docs.langchain.com/oss/python/langgraph/frontend/graph-execution">Graph execution</a>, <a href="https://docs.langchain.com/oss/python/langgraph/frontend/custom-stream-channels">Custom stream channels</a>, <a href="https://docs.langchain.com/oss/python/langgraph/ui">Build a chat UI</a></p>
+<h2>Errors you may meet</h2>
+<div class="table"><table><thead><tr><th>Error</th><th>What it usually means</th></tr></thead><tbody>
+<tr><td><code>GRAPH_RECURSION_LIMIT</code></td><td>A loop doesn’t end, or your limit is too low</td></tr>
+<tr><td><code>INVALID_CONCURRENT_GRAPH_UPDATE</code></td><td>Two nodes wrote to the same key in one round. Add a reducer</td></tr>
+<tr><td><code>INVALID_GRAPH_NODE_RETURN_VALUE</code></td><td>A node didn’t return a dictionary of changes</td></tr>
+<tr><td><code>MISSING_CHECKPOINTER</code></td><td>You used a pause or history without a checkpointer</td></tr>
+<tr><td><code>MULTIPLE_SUBGRAPHS</code></td><td>One node called several inner graphs that keep memory</td></tr>
+<tr><td><code>INVALID_CHAT_HISTORY</code></td><td>A tool request in the messages has no answer</td></tr>
+<tr><td><code>EmptyInputError</code></td><td>You tried to continue a thread that was never saved</td></tr>
+</tbody></table></div>
+<p>Two more from practice: a <code>thread_id</code> that is too long for the PostgreSQL column fails, so use a short id. And <code>MemorySaver</code>, the old name of <code>InMemorySaver</code>, forgets everything on restart.</p>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/common-errors">Errors</a>, <a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></p>
+<h2>Versions and moving up</h2>
+<p>LangGraph 1.0 is a long-term version. It kept the graph API as it was. <code>create_react_agent</code> is deprecated: use LangChain’s <code>create_agent</code>. The package <code>langgraph-supervisor</code> is no longer maintained: wrap agents as tools instead. From 1.3, LangGraph needs Python 3.11 or newer.</p>
+<div class="table"><table><thead><tr><th>Came with</th><th>Feature</th></tr></thead><tbody>
+<tr><td>1.1</td><td><code>version="v2"</code> for streams and <code>invoke</code></td></tr>
+<tr><td>1.2</td><td>Time limits, error handlers, node defaults, polite stopping, <code>DeltaChannel</code>, typed answers to pauses (1.2.12)</td></tr>
+<tr><td>1.3</td><td>Python 3.11 as the minimum</td></tr>
+</tbody></table></div>
+<p class="docs">Official docs: <a href="https://docs.langchain.com/oss/python/migrate/langgraph-v1">LangGraph v1 migration guide</a>, <a href="https://docs.langchain.com/oss/python/releases/langgraph-v1">What&#x27;s new in LangGraph v1</a>, <a href="https://docs.langchain.com/oss/python/migrate/langgraph-supervisor">Migrate from langgraph-supervisor</a>, <a href="https://docs.langchain.com/oss/python/releases/changelog">Changelog</a>, <a href="https://docs.langchain.com/oss/python/versioning">Versioning</a>, <a href="https://docs.langchain.com/oss/python/release-policy">Release policy</a></p>
+<h2>Using it with Temporal</h2>
+<p>Temporal has an official plugin for LangGraph. Each node or task says where it runs: <code>"activity"</code> for work that touches the outside world, <code>"workflow"</code> for quick decisions. Temporal then brings retries, timeouts and the restart after a crash. Pauses are answered through Temporal messages, only the <code>custom</code> stream mode is passed on, and LangGraph stores are not supported. The course has a full lesson: <a href="#langgraph-temporal">LangGraph + Temporal</a>.</p>
+<h2>Every official page</h2>
+<p>These are all the LangGraph pages in the official docs on 23 December 2026. The parts above explain them. The list is here so you can check that nothing is missing.</p>
+<details class="docs-map"><summary>Langgraph <small>36 pages</small></summary><ul class="links"><li><a href="https://docs.langchain.com/oss/python/langgraph/add-memory">Memory</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/agentic-rag">Build a custom RAG agent with LangGraph</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/application-structure">Application structure</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/backward-compatibility">Backward compatibility</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/case-studies">Case studies</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/checkpointers">Checkpointers</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/deploy">Deployment</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/fault-tolerance">Fault tolerance</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/frontend/custom-stream-channels">Custom stream channels</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/frontend/graph-execution">Graph execution</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/frontend/overview">Overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/functional-api">Functional API overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">Graph API overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-control-flow">Build sequences, branches, and loops</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-nodes">Configure nodes</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-send-command">Use Send and Command</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-state">Define and update state</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api-visualize">Visualize your graph</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">Interrupts</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/local-server">Run a local server</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/observability">LangSmith Observability</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph overview</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/persistence">Persistence</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/pregel">LangGraph runtime</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/quickstart">Quickstart</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/sql-agent">Build a custom SQL agent</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/stores">Stores</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/streaming">Streaming</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/studio">LangSmith Studio</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/test">Test</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/thinking-in-graph-api">Thinking in the Graph API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/ui">Build a chat UI</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-graph-api">Build checklist for the Graph API</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-subgraphs">Subgraphs</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">Use time-travel</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/workflows-agents">Workflows and agents</a></li></ul></details>
+<details class="docs-map"><summary>Other pages <small>3 pages</small></summary><ul class="links"><li><a href="https://docs.langchain.com/oss/python/migrate/langgraph-supervisor">Migrate from langgraph-supervisor</a></li><li><a href="https://docs.langchain.com/oss/python/migrate/langgraph-v1">LangGraph v1 migration guide</a></li><li><a href="https://docs.langchain.com/oss/python/releases/langgraph-v1">What&#x27;s new in LangGraph v1</a></li></ul></details>

@@ -100,7 +100,7 @@ class FromDocs extends HTMLElement {
 // --- pages ---
 
 let current;
-const OWN = { "pydantic-ai": "pydantic_ai", langchain: "langchain", langgraph: "langgraph", temporalio: "temporal" }; // package → colour
+const OWN = { "pydantic-ai": "pydantic_ai", langchain: "langchain", langgraph: "langgraph", temporalio: "temporal", "pydantic-ai-harness": "pydantic_ai" }; // package → colour
 const place = () => { const [id, section] = location.hash.slice(1).split("/"); return { id: PAGES.some((p) => p.id === id) ? id : "welcome", section }; };
 
 function drawMenu() {
@@ -119,7 +119,8 @@ function drawMenu() {
 
 /** "Lesson 2 of 4", how long it takes, and which version it was checked with. */
 function facts(info) {
-  const minutes = Math.max(2, Math.round(page.textContent.split(/\s+/).length / 200)), { group } = info;
+  const listed = [...page.querySelectorAll(".docs-map")].map((d) => d.textContent).join(" "); // lists of links are not read
+  const words = (text) => text.split(/\s+/).length, minutes = Math.max(2, Math.round((words(page.textContent) - words(listed)) / 200)), { group } = info;
   const version = group.guide && live.course.versions?.[group.guide];
   const date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return `<p class="facts"><span>${group.title}${group.items.length > 1 ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span><span>${minutes} min</span>${version ? `<span>Checked with version ${version} on ${date}</span>` : ""}</p>`;

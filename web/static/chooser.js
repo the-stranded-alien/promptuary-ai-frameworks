@@ -5,7 +5,8 @@ const QUESTIONS = [
   ["agent", "A language model has to choose tools or steps by itself"],
   ["single", "A single model call would do, with no tools"],
   ["middleware", "My team already uses LangChain, or I want its middleware and integrations"],
-  ["graph", "The process has many branches, loops or parallel paths, and I want to see it as a graph"],
+  ["harness", "It works with files, commands or helper agents, or on long tasks"],
+  ["graph", "The process has many branches, loops or parallel paths, and I want to see its state and rewind it"],
   ["pause", "It has to pause for a person"],
   ["crash", "It must finish by itself after a crash or a deploy"],
   ["long", "It can take hours, days or weeks"],
@@ -23,10 +24,15 @@ export function recommend(has) {
     picks.push(has.middleware ? "langchain" : "pydantic_ai");
     why.push(has.middleware ? "LangChain runs your agent, because you want its ecosystem and middleware." : "Pydantic AI runs your agent, so the rest of your code receives checked, typed answers.");
   } else if (has.single) why.push("For one model call you can use the provider’s SDK. A small Pydantic AI agent is also fine if you want a typed answer.");
+  if (has.harness) {
+    if (!picks.length) picks.push("pydantic_ai");
+    why.push(picks[0] === "langchain" ? "Deep Agents, from the same company, adds files, helpers and plans." : "The Pydantic AI Harness adds files, sandboxes, helpers, plans and memory. You need no second framework for that.");
+  }
   const durable = has.crash || has.long;
-  if (has.graph || (has.pause && !durable)) {
+  if (has.pause && !durable && !has.graph && picks.length) why.push(picks[0] === "langchain" ? "HumanInTheLoopMiddleware pauses the agent for a person. Add a checkpointer on disk." : "Mark the tool with requires_approval, and save the conversation until someone answers.");
+  if (has.graph || (has.pause && !durable && !picks.length)) {
     picks.push("langgraph");
-    why.push(has.graph ? "LangGraph makes the branches and loops visible, and holds the state of the process." : "LangGraph can pause with interrupt() and save the case until someone answers. Remember to use a checkpointer on disk.");
+    why.push(has.graph ? "LangGraph makes the branches and loops visible, and holds the state of the process. For only a few branches, plain Python is easier." : "LangGraph can pause with interrupt() and save the case until someone answers. Remember to use a checkpointer on disk.");
   }
   if (durable) {
     picks.push("temporal");
