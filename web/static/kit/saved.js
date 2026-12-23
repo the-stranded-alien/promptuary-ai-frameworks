@@ -33,50 +33,97 @@ export function readSpeech() {
 }
 
 // --- progress ---
+// Two things are kept: the lessons that are done (KEYS.read, a list, as it always was) and the library
+// (KEYS.library): saved lessons, and what you opened with how far you got.
 
-const ASIDE = `${KEYS.read}-unreadable`; // progress we could not read. It is never deleted by itself.
-let unsaved = null; // progress this browser refused to store. It lasts until the page closes.
+const ASIDE = (key) => `${key}-unreadable`; // data we could not read. It is never deleted by itself.
+const unsaved = new Map(); // data this browser refused to store. It lasts until the page closes.
+const isId = (id) => typeof id === "string" && /^[a-z0-9-]{1,60}$/.test(id);
+const HISTORY_MAX = 200;
 
 /** The lessons that are done, or null when what is stored cannot be read. */
-function parse(raw) {
+function parseLessons(raw) {
   try { const list = JSON.parse(raw || "[]"); return Array.isArray(list) ? new Set(list.filter((id) => typeof id === "string")) : null; } catch { return null; }
 }
-export const readLessons = () => (unsaved ? new Set(unsaved) : parse(get(KEYS.read)) ?? new Set());
+/** Keeps what is usable. One bad item doesn't hide the others. */
+function cleanLibrary(data) {
+  const history = (Array.isArray(data.history) ? data.history : []).filter((h) => isId(h?.id)).map((h) => ({ id: h.id, progress: Math.min(100, Math.max(0, Math.round(Number(h.progress)) || 0)), at: Number(h.at) || 0 }));
+  return { saved: Array.isArray(data.saved) ? [...new Set(data.saved.filter(isId))] : [], history };
+}
+function parseLibrary(raw) {
+  try { const data = JSON.parse(raw || "{}"); return data && typeof data === "object" && !Array.isArray(data) ? cleanLibrary(data) : null; } catch { return null; }
+}
+const STORES = [[KEYS.read, parseLessons], [KEYS.library, parseLibrary]];
 
-export const isDamaged = () => !parse(get(KEYS.read));
-/** Progress that could not be read, as text, or null. There can be more than one piece. */
-export function unreadable() {
-  const now = get(KEYS.read), kept = get(ASIDE);
-  return [kept, parse(now) ? null : now].filter((x) => x !== null).join("\n") || null;
+export const readLessons = () => (unsaved.has(KEYS.read) ? new Set(unsaved.get(KEYS.read)) : parseLessons(get(KEYS.read)) ?? new Set());
+export const readLibrary = () => structuredClone(unsaved.get(KEYS.library) ?? parseLibrary(get(KEYS.library)) ?? { saved: [], history: [] });
+
+export const isDamaged = () => STORES.some(([key, parse]) => !parse(get(key)));
+/** Data that could not be read, as text, or null. There can be more than one piece. */
+export const unreadable = () => STORES.flatMap(([key, parse]) => { const now = get(key); return [get(ASIDE(key)), parse(now) ? null : now]; }).filter((x) => x !== null).join("\n") || null;
+/** Moves damaged data out of the way, so that saving never destroys it. False when that is not possible. */
+function putAside(key) {
+  const raw = get(key), kept = get(ASIDE(key));
+  if (STORES.find((s) => s[0] === key)[1](raw)) return true;
+  return kept?.split("\n").includes(raw) || set(ASIDE(key), kept === null ? raw : `${kept}\n${raw}`);
 }
-/** Moves a damaged list out of the way, so that saving never destroys it. False when that is not possible. */
-function putAside() {
-  const raw = get(KEYS.read);
-  if (parse(raw)) return true;
-  const kept = get(ASIDE);
-  return kept?.split("\n").includes(raw) || set(ASIDE, kept === null ? raw : `${kept}\n${raw}`);
-}
-export function saveLessons(lessons) {
-  const saved = putAside() && set(KEYS.read, JSON.stringify([...lessons]));
-  unsaved = saved ? null : new Set(lessons);
-  dispatchEvent(new Event("progress"));
+function store(key, value, text, quiet) {
+  const saved = putAside(key) && set(key, text);
+  if (saved) unsaved.delete(key); else unsaved.set(key, value);
+  if (!quiet) dispatchEvent(new Event("progress"));
   if (!saved) dispatchEvent(new Event("not-saved"));
   return saved;
+}
+export const saveLessons = (lessons) => store(KEYS.read, new Set(lessons), JSON.stringify([...lessons]));
+export const saveLibrary = (library, quiet) => store(KEYS.library, library, JSON.stringify(library), quiet);
+
+export const isRemembering = () => get(KEYS.remember) !== "off";
+/** Remembers that a lesson was opened, and the furthest point reached in it. */
+export function recordProgress(id, progress) {
+  if (!isRemembering()) return;
+  const { saved, history } = readLibrary(), before = history.find((h) => h.id === id);
+  saveLibrary({ saved, history: [{ id, progress: Math.min(100, Math.max(before?.progress ?? 0, Math.round(progress))), at: Date.now() }, ...history.filter((h) => h !== before)].slice(0, HISTORY_MAX) }, true);
 }
 
 // --- backup ---
 
-export const makeBackup = () => JSON.stringify({
-  app: COURSE.app, version: 1, appVersion: APP_VERSION, createdAt: new Date().toISOString(), counts: { lessons: readLessons().size },
-  lessons: [...readLessons()], settings: { look: get(KEYS.look), theme: get(KEYS.theme), contrast: get(KEYS.contrast), motion: get(KEYS.motion), speech: readSpeech(), ...(KEYS.backend ? { backend: get(KEYS.backend) } : {}), reading: readReading() },
-}, null, 1);
+/** The settings a backup holds, by name. The address of your backend is not one: a file must not decide what a page connects to. */
+const SETTINGS = {
+  look: (v) => v === "bold" || v === "calm", theme: (v) => ["light", "dark", "sepia"].includes(v), contrast: (v) => v === "high" || v === "normal", motion: (v) => v === "less" || v === "full", remember: (v) => v === "off",
+};
+export const SETTING_KEYS = [...Object.keys(SETTINGS), "reading", "speech"].map((k) => KEYS[k]);
 
-/** Checks a backup before anything changes. Throws an Error with words for the reader. */
+export const makeBackup = () => {
+  const lessons = [...readLessons()], library = readLibrary();
+  return JSON.stringify({
+    app: COURSE.app, version: 2, appVersion: APP_VERSION, createdAt: new Date().toISOString(), counts: { lessons: lessons.length, saved: library.saved.length, history: library.history.length },
+    lessons, library, settings: { ...Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, get(KEYS[k])])), reading: readReading(), speech: readSpeech() },
+  }, null, 1);
+};
+
+/** Checks a backup before anything changes. Throws an Error with words for the reader. Reads version 1 too, which had no library. */
 export function openBackup(text) {
   let data;
   try { data = JSON.parse(text); } catch { throw new Error(`This file isn’t a backup. Choose a file named ${COURSE.app}-backup.`); }
   if (data?.app !== COURSE.app) throw new Error(`This isn’t a backup from ${COURSE.called}.`);
-  if (!(data.version <= 1)) throw new Error(`This backup is from a newer version of ${COURSE.called}. Reload the page and try again.`);
+  if (!(data.version <= 2)) throw new Error(`This backup is from a newer version of ${COURSE.called}. Reload the page and try again.`);
   if (!Array.isArray(data.lessons)) throw new Error("This backup is damaged: the list of lessons is missing.");
-  return { lessons: data.lessons.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,60}$/.test(id)), createdAt: data.createdAt };
+  const given = data.settings && typeof data.settings === "object" ? data.settings : null, settings = given && {};
+  for (const k in given && SETTINGS) settings[KEYS[k]] = SETTINGS[k](given[k]) ? given[k] : null;
+  for (const k of ["reading", "speech"]) if (given) settings[KEYS[k]] = given[k] && typeof given[k] === "object" ? JSON.stringify(given[k]) : null;
+  return { lessons: [...new Set(data.lessons.filter(isId))], library: cleanLibrary(data.library ?? {}), settings, createdAt: Number.isNaN(Date.parse(data.createdAt)) ? null : data.createdAt };
+}
+
+/** Adds a backup to what is here. Nothing is removed. Gives back how much is new, and a way to undo exactly that. */
+export function addBackup(backup) {
+  const done = readLessons(), here = readLibrary(), mine = new Map(here.history.map((h) => [h.id, h]));
+  const lessons = backup.lessons.filter((id) => !done.has(id)), saved = backup.library.saved.filter((id) => !here.saved.includes(id)), history = new Map(mine);
+  for (const h of backup.library.history) { const own = mine.get(h.id); history.set(h.id, own ? { id: h.id, progress: Math.max(own.progress, h.progress), at: Math.max(own.at, h.at) } : h); }
+  const kept = [saveLessons(new Set([...done, ...lessons])), saveLibrary({ saved: [...here.saved, ...saved], history: [...history.values()].sort((a, b) => b.at - a.at).slice(0, HISTORY_MAX) })].every(Boolean);
+  const undo = () => {
+    saveLessons(new Set([...readLessons()].filter((id) => !lessons.includes(id))));
+    const now = readLibrary(), same = (a, b) => a && b && a.at === b.at && a.progress === b.progress;
+    saveLibrary({ saved: now.saved.filter((id) => !saved.includes(id)), history: now.history.map((h) => (same(h, history.get(h.id)) ? mine.get(h.id) : h)).filter(Boolean) });
+  };
+  return { lessons: lessons.length, saved: saved.length, history: history.size - mine.size, kept, undo };
 }

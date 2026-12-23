@@ -117,6 +117,7 @@ const everyLesson = LOOKS.flatMap(([look, storage], n) => !on(`look${n + 1}`) ? 
     want(!/Promptuary/.test(facts.title) && (facts.title === COURSE.name || facts.title.endsWith(` · ${COURSE.name}`)), `${id}: title is ${facts.title}`)
   }
   if (part) return
+  await go(page, lesson.next[0]); await page.click('.save'); await page.click('[data-done]'); await go(page, 'library'); await axe(page, `library, ${look}`)
   for (const name of ['settings', 'help']) {
     await page.click(`#${name}-button`)
     if (name === 'settings') for (const s of ['appearance', 'accessibility', 'reading', 'features', 'storage', 'app', 'versions', 'about']) { await page.click(`[data-section=${s}]`); await axe(page, `Settings ${s}, ${look}`) }
@@ -163,7 +164,8 @@ const behaviour = !on('use') ? [] : [job(async () => {
   await fresh.setInputFiles('#settings-dialog input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"promptuary-notes"}') })
   await fresh.getByText(`This isn’t a backup from ${COURSE.called}.`).waitFor()
   await fresh.setInputFiles('#settings-dialog input[type=file]', await file.path())
-  await fresh.getByText('3 lessons added').waitFor(); want((await fresh.locator('#menu a .done').count()) === 3, 'restore')
+  await fresh.getByText('3 lessons done').waitFor(); await axe(fresh, 'a backup before it is added'); await fresh.click('[data-act=add]'); await fresh.getByText('3 lessons added').waitFor(); want((await fresh.locator('#menu a .done').count()) === 3, 'restore')
+  await fresh.click('#settings-button')
   await fresh.click('[data-section=reading]'); await fresh.check('input[value=lora]', { force: true }); await fresh.check('input[value=large]', { force: true })
   await fresh.waitForFunction(() => { const s = getComputedStyle(document.querySelector('main .lead')); return /^Lora/.test(s.fontFamily) && Math.round(parseFloat(s.fontSize)) === 23 }).catch(() => problems.add('Reading settings change nothing')) // a new size is there one frame later
   await fresh.click('[data-section=appearance]'); await fresh.check('input[value=dark]', { force: true }); await fresh.check('input[value=bold]', { force: true }); await fresh.keyboard.press('Escape'); await fresh.reload()
@@ -203,6 +205,22 @@ const safe = !on('use') ? [] : [job(async () => {
   want((await full.locator('#menu a .done').count()) === 1, 'progress that could not be saved disappears from the screen')
 })()]
 
+// Your library: save, mark as done, where you stopped, and the same in another tab.
+const library = !on('use') ? [] : [job(async () => {
+  const page = await open(`#${lesson.next[0]}`), other = await page.context().newPage(), id = lesson.next[0], text = (p) => p.locator('main').innerText()
+  page.setDefaultTimeout(15000); other.setDefaultTimeout(15000)
+  await other.goto(`${BASE}#library`); await other.getByText('Press Save at the top').waitFor(); await axe(other, 'the empty library')
+  await page.bringToFront(); await page.click('.save'); want((await page.getAttribute('.save', 'aria-pressed')) === 'true', 'Save'); await other.locator(`.shelf a[href="#${id}"]`).waitFor().catch(() => problems.add('a saved lesson does not show in another tab'))
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight / 2)); await page.waitForTimeout(100); await go(page, 'library'); want(/\d+% read, today/.test(await text(page)), 'Continue is empty')
+  await go(page, id); await page.click('[data-done]'); want(/You have done this lesson/.test(await text(page)), 'Mark as done'); want((await page.locator('#menu a .done').count()) === 1, 'Mark as done shows no tick'); await axe(page, 'a lesson that is done and saved')
+  await go(page, 'library'); want(!/% read/.test(await text(page)) && /1 of \d+ lessons/.test(await text(page)), 'a lesson that is done is still under Continue'); await axe(page, 'library')
+  if (shots) await page.screenshot({ path: join(shots, 'library.png') })
+  await page.click('[data-unsave]'); want(/Press Save at the top/.test(await text(page)), 'Remove'); await page.click('.toast button'); want((await page.locator('[data-unsave]').count()) === 1, 'Remove has no Undo')
+  await page.click('[data-backup]'); await page.click('[data-act=deleteHistory]'); await page.click('#settings-button'); await page.click('#settings-dialog nav [data-section=storage]'); want(await page.isDisabled('[data-act=deleteHistory]'), 'the history is not deleted'); await page.keyboard.press('Escape'); await page.click('.toast button').catch(() => problems.add('Undo after deleting the history'))
+  await go(page, id); await page.click('[data-done]'); want(!(await page.locator('#menu a .done').count()), 'Mark as not done')
+  await page.setViewportSize({ width: 320, height: 700 }); await page.evaluate(() => { location.hash = 'library' }); await page.locator('[data-unsave]').waitFor(); want(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the library is too wide at 320px')
+})()]
+
 // Every setting does what it says, is still there after a reload, and can be taken back. Nothing flashes: the page is right before its first script.
 const settings = !on('use') ? [] : [job(async () => {
   const page = await open(`#${lesson.next[0]}`), root = async (f) => { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); return page.evaluate(f) }, // see axe()
@@ -235,7 +253,7 @@ const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
 const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => ['light', 'dark'].map(job(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) }))) : []
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
-const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...settings, ...offline, ...pictures])
+const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...settings, ...library, ...offline, ...pictures])
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
 console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks, 3 themes and high contrast, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)

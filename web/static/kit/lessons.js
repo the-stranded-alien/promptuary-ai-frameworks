@@ -4,8 +4,9 @@ import { CHECKED, GROUPS, PAGES } from "../course.js";
 import { icon } from "../icons.js";
 import { LiveChart } from "./charts.js";
 import { StepDiagram } from "./diagram.js";
-import { readLessons, readSpeech, saveLessons } from "./saved.js";
-import { setUpShell, toast } from "./shell.js";
+import { doneRow, libraryPage, paintButtons, saveButton } from "./library.js";
+import { readLessons, readSpeech, recordProgress, saveLessons } from "./saved.js";
+import { openSettings, setUpShell, toast } from "./shell.js";
 import { esc, slug } from "./text.js";
 
 const page = document.getElementById("page"), menu = document.getElementById("menu"), menuButton = document.getElementById("menu-button");
@@ -38,13 +39,13 @@ class QuickCheck extends HTMLElement {
 
 let current;
 let extra = {}; // what only this course does: facts(info, page) and draw(page, id)
-const place = () => { const [id, section] = location.hash.slice(1).split("/"); return { id: PAGES.some((p) => p.id === id) ? id : "welcome", section }; };
+const place = () => { const [id, section] = location.hash.slice(1).split("/"); return { id: id === "library" || PAGES.some((p) => p.id === id) ? id : "welcome", section }; };
 
 function drawMenu() {
   const read = readLessons();
   let part;
   const share = Math.round((PAGES.filter((p) => read.has(p.id)).length / PAGES.length) * 100);
-  menu.innerHTML = `<div class="menu-progress"><p><b>Your progress</b><span>${PAGES.filter((p) => read.has(p.id)).length} of ${PAGES.length}</span></p><div class="bar" aria-hidden="true"><i style="width:${share}%"></i></div></div><div class="menu-list">${GROUPS.map((g) => {
+  menu.innerHTML = `<div class="menu-progress"><p><b>Your progress</b><span>${PAGES.filter((p) => read.has(p.id)).length} of ${PAGES.length}</span></p><div class="bar" aria-hidden="true"><i style="width:${share}%"></i></div><a class="to-library" href="#library" ${current === "library" ? 'aria-current="page"' : ""}>${icon("Bookmark", 16)}Your library</a></div><div class="menu-list">${GROUPS.map((g) => {
     const done = g.items.filter((p) => read.has(p.id)).length, here = g.items.some((p) => p.id === current);
     const head = g.part && g.part !== part ? `<p class="menu-part">${g.part}</p>` : "";
     part = g.part;
@@ -54,15 +55,15 @@ function drawMenu() {
   <div class="menu-foot"><p>${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p><p><a href="https://github.com/the-stranded-alien/${COURSE.app}" target="_blank" rel="noopener">Code on GitHub</a></p><a href="https://promptuary.in" target="_blank" rel="noopener">More Promptuary apps</a></div>`;
 }
 
-/** The button that reads a lesson aloud, where the browser can. */
-export const listenButton = () => ("speechSynthesis" in window ? `<button class="listen">${icon("Speak", 16)}<b>Listen</b></button>` : "");
+/** The buttons beside the facts: read aloud, where the browser can, and save. */
+export const lessonButtons = ({ id }) => saveButton(id) + ("speechSynthesis" in window ? `<button class="listen">${icon("Speak", 16)}<b>Listen</b></button>` : "");
 
 const LEVELS = ["", "Beginner", "Intermediate", "Advanced"];
 /** Which lesson this is, how hard, how long, and when it was checked. */
 function facts(info) {
   if (extra.facts) return extra.facts(info, page);
   const { group, level, needs = [] } = info, date = new Date(CHECKED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), name = (id) => esc(PAGES.find((p) => p.id === id).name);
-  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${info.minutes} min</span><span>Checked on ${date}</span>` : ""}${listenButton()}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="#${id}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
+  return `<p class="facts"><span>${esc(group.title)}${level ? `, lesson ${info.lesson} of ${group.items.length}` : ""}</span>${level ? `<span class="level l${level}">${LEVELS[level]}</span><span>${info.minutes} min</span><span>Checked on ${date}</span>` : ""}${lessonButtons(info)}</p>${needs.length ? `<p class="needs"><b>Read first:</b> ${needs.map((id) => `<a href="#${id}">${name(id)}</a>`).join(", ")}</p>` : ""}`;
 }
 
 function say(text, done) {
@@ -138,6 +139,8 @@ export async function show({ again = false } = {}) {
   const { id, section } = place(), i = PAGES.findIndex((p) => p.id === id), first = !current;
   closeMenu();
   if (id === current && !again) { if (!jump(section)) scrollTo(0, 0); return; }
+  leave();
+  if (id === "library") { visit = null; stopReading(); current = id; page.className = "guide"; page.dataset.at = id; delete page.dataset.fw; drawLibrary(); drawMenu(); document.title = `Your library · ${COURSE.name}`; scrollTo(0, 0); if (!first) page.focus({ preventScroll: true }); return; }
   const response = await fetch(`chapters/${id}.html`, { cache: "no-cache" }).catch(() => ({ ok: false }));
   const html = response.ok ? await response.text() : `<h1>${PAGES[i].name}</h1><p class="lead">This page couldn’t be loaded. Check your connection, then reload.</p>`;
   if (id !== place().id) return; // you have already gone somewhere else
@@ -148,14 +151,14 @@ export async function show({ again = false } = {}) {
   const { colour, story } = PAGES[i].group;
   page.className = story ? "story" : "guide"; page.dataset.at = id;
   if (colour) { page.dataset.fw = colour; page.style.setProperty("--fw", COURSE.colour(colour)); } else delete page.dataset.fw;
-  page.innerHTML = html + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
+  page.innerHTML = html + (id === "welcome" ? "" : doneRow(id)) + `<nav class="next" aria-label="Previous and next lesson">${link(PAGES[i - 1], "back")}${link(PAGES[i + 1], "on")}</nav>`;
   if (id !== "welcome") page.querySelector("h1").insertAdjacentHTML("beforebegin", facts(PAGES[i]));
   extra.draw?.(page, id);
   contents(id);
   offerNext();
   page.querySelectorAll(".example figcaption").forEach((c) => c.insertAdjacentHTML("beforeend", COPY));
   [...page.querySelectorAll(".table")].forEach((box, n) => { if (box.closest("agency-demo")) return; box.tabIndex = 0; box.setAttribute("role", "region"); box.ariaLabel = `Table ${n + 1}`; });
-  markRead();
+  markRead(); paintButtons();
   page.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
   document.title = id === "welcome" ? COURSE.name : `${PAGES[i].name} · ${COURSE.name}`;
   const before = JSON.parse(sessionStorage.getItem("place") || "null");
@@ -164,8 +167,19 @@ export async function show({ again = false } = {}) {
   else if (!jump(section)) scrollTo(0, 0);
   if (!first) page.focus({ preventScroll: true });
   page.querySelector(".next .on")?.addEventListener("click", () => saveLessons(readLessons().add(id)));
-  if (!PAGES[i + 1]) saveLessons(readLessons().add(id));
+  arrive(id);
 }
+
+const drawLibrary = () => { page.innerHTML = `${libraryPage()}<nav class="next" hidden></nav>`; };
+page.addEventListener("click", (e) => { if (e.target.closest("[data-backup]")) openSettings("storage"); });
+
+/** How far down a lesson you got. A lesson you only passed through is not remembered. */
+let visit = null;
+const measure = () => { if (visit) { visit.moved = true; visit.far = Math.max(visit.far, (scrollY + innerHeight) / document.documentElement.scrollHeight); } };
+function arrive(id) { visit = id === "welcome" ? null : { id, far: Math.min(1, innerHeight / document.documentElement.scrollHeight), since: Date.now(), moved: false }; }
+function leave() { if (visit && (visit.moved || Date.now() - visit.since > 5000)) { recordProgress(visit.id, visit.far * 100); visit.moved = false; } }
+addEventListener("scroll", measure, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) leave(); });
 
 function closeMenu(back) {
   if (!document.body.classList.contains("menu-open")) return;
@@ -183,9 +197,9 @@ addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySe
 addEventListener("click", (e) => { if (e.target === document.querySelector(".frame")) closeMenu(); });
 addEventListener("hashchange", () => { if (location.hash !== "#page") show(); });
 document.querySelector(".skip").onclick = (e) => { e.preventDefault(); page.focus(); };
-addEventListener("progress", () => { drawMenu(); markRead(); });
-addEventListener("pagehide", stopReading);
-setUpShell({ step(by) { const next = PAGES[PAGES.findIndex((p) => p.id === current) + by]; if (next) location.hash = next.id; } });
+addEventListener("progress", () => { drawMenu(); markRead(); paintButtons(); if (current === "library") drawLibrary(); });
+addEventListener("pagehide", () => { leave(); stopReading(); });
+setUpShell({ step(by) { const at = PAGES.findIndex((p) => p.id === current), next = PAGES[at + by]; if (at >= 0 && next) location.hash = next.id; } });
 
 /** Remembers how far down you are, for the next time this page is drawn. */
 export const keepPlace = () => sessionStorage.setItem("place", JSON.stringify({ id: current, y: scrollY }));

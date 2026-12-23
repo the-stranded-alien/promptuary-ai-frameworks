@@ -2,7 +2,7 @@
 import { APP_VERSION, COURSE, KEYS, RELEASES } from "../config.js";
 import { icon } from "../icons.js";
 import { PAGES } from "../course.js";
-import { get, isDamaged, makeBackup, openBackup, RATES, READING, readLessons, readReading, readSpeech, saveLessons, set, still, unreadable } from "./saved.js";
+import { addBackup, get, isDamaged, isRemembering, makeBackup, openBackup, RATES, READING, readLessons, readLibrary, readReading, readSpeech, saveLessons, saveLibrary, set, SETTING_KEYS, still, unreadable } from "./saved.js";
 import { esc, makeIndex, rank, slug, snippet } from "./text.js";
 
 const $ = (id) => document.getElementById(id);
@@ -73,7 +73,7 @@ const title = (id, text, note = "") => `<header class="dialog-title"><div><h2 id
 
 // --- Settings ---
 
-const SECTIONS = [["appearance", "Appearance", "Appearance"], ["accessibility", "Accessibility", "Accessibility"], ["reading", "Reading", "Reading"], ..."speechSynthesis" in window ? [["features", "Features", "Features"]] : [], ["storage", "Storage", "Storage"], ["app", "App", "App"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
+const SECTIONS = [["appearance", "Appearance", "Appearance"], ["accessibility", "Accessibility", "Accessibility"], ["reading", "Reading", "Reading"], ["features", "Features", "Features"], ["storage", "Storage", "Storage"], ["app", "App", "App"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
 const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
 /** Two to four choices side by side. The first one of `choices` that equals `now` is pressed. */
 const segments = (name, label, now, choices) => `<div class="segments" role="radiogroup" aria-label="${label}">${choices.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}" ${value === now ? "checked" : ""}>${text}</label>`).join("")}</div>`;
@@ -98,24 +98,28 @@ const PANELS = {
       <button class="btn" data-act="reading">Use the normal settings</button>`;
   },
   features: () => {
+    const remember = `<label class="set-row"><div><b>Remember what I read</b><p>Shows where you stopped, in Your library. Turning it off keeps what is there: delete that in Storage.</p></div><input type="checkbox" role="switch" class="switch" id="remember" ${isRemembering() ? "checked" : ""}></label>`;
+    if (!("speechSynthesis" in window)) return remember;
     const now = readSpeech(), voices = speechSynthesis.getVoices().filter((v) => /^en/.test(v.lang));
-    return `<p class="hint">“Listen” at the top of a lesson reads it aloud with a voice of your device.</p>
+    return `${remember}<p class="hint">“Listen” at the top of a lesson reads it aloud with a voice of your device.</p>
       ${row("Voice", "", `<select id="voice" aria-label="Voice"><option value="">Your device’s own</option>${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === now.voice ? "selected" : ""}>${esc(v.name)}${v.localService ? "" : ", uses the internet"}</option>`).join("")}</select>`)}
       ${row("Speed", "", segments("rate", "Speed", now.rate, RATES.map((x) => [x, `${x}×`])))}
       <button class="btn" data-act="try">${icon("Speak", 16)}Try it</button>`;
   },
   storage: () => {
-    const done = readLessons().size, last = get(KEYS.backup), used = Object.values(KEYS).reduce((n, k) => n + (get(k)?.length || 0), 0);
+    const done = readLessons().size, { saved, history } = readLibrary(), last = get(KEYS.backup), used = Object.values(KEYS).reduce((n, k) => n + (get(k)?.length || 0), 0);
     return `<div class="space"><p><span>Space used</span><span><b>${used < 1000 ? "less than 1 KB" : `${Math.round(used / 1000)} KB`}</b> of about 5 MB</span></p></div>
-    ${row("Your progress", `${lessons(done)} of ${PAGES.length} done. Kept in this browser only.`, "")}
+    ${row("Your library", `${lessons(done)} of ${PAGES.length} done, ${saved.length} saved. Kept in this browser only.`, "")}
     ${row("Keep my progress", "Browsers may clear site data when the disk is nearly full. Ask this one not to.", `<button class="btn" data-act="keep">${icon("Shield", 16)}Keep my progress</button>`)}
-    ${unreadable() ? row("Progress that couldn’t be read", "Something damaged the list of lessons you have done. It is kept as it was. Download it before you clear this browser.", `<button class="btn" data-act="damaged">${icon("Download", 16)}Download it</button>`) : ""}
+    ${unreadable() ? row("Progress that couldn’t be read", "Something damaged a part of your library. It is kept as it was. Download it before you clear this browser.", `<button class="btn" data-act="damaged">${icon("Download", 16)}Download it</button>`) : ""}
     ${COURSE.offline ? row("Read without a connection", "Keeps every lesson on this device, about 5 MB. Lessons you have opened are kept by themselves.", `<button class="btn" data-act="offline">${icon("Download", 16)}Keep all lessons</button>`) : ""}
-    ${row("Back up", last ? `Last backup: ${day(last)}.` : "Saves your progress to one file on your device.", `<button class="btn" data-act="backup">${icon("Download", 16)}Back up</button>`)}
-    ${row("Restore", "Adds the lessons from a backup to what’s here. Nothing is removed.", `<button class="btn" data-act="restore">${icon("Upload", 16)}Restore…</button><input type="file" accept=".json,application/json" hidden aria-label="Backup file">`)}
-    <p class="hint" id="storage-says" role="status"></p>
+    ${row("Back up", last ? `Last backup: ${day(last)}.` : "Saves your library and your settings to one file on your device.", `<button class="btn" data-act="backup">${icon("Download", 16)}Back up</button>`)}
+    ${row("Restore", "Adds a backup to what’s here. Nothing is removed.", `<button class="btn" data-act="restore">${icon("Upload", 16)}Restore…</button><input type="file" accept=".json,application/json" hidden aria-label="Backup file">`)}
+    <div id="restoring"></div><p class="hint" id="storage-says" role="status"></p>
     ${row("Reset my settings", "Look, theme, fonts and the rest go back to normal. Your progress stays.", `<button class="btn" data-act="reset">Reset my settings</button>`)}
-    ${row("Delete my progress", "Marks every lesson as not done. Your settings stay.", `<button class="btn danger" data-act="delete" ${done ? "" : "disabled"}>${icon("Trash", 16)}Delete my progress</button>`)}`;
+    ${row("Delete my progress", "Marks every lesson as not done. The rest stays.", `<button class="btn danger" data-act="delete" ${done ? "" : "disabled"}>${icon("Trash", 16)}Delete my progress</button>`)}
+    ${row("Delete my saved lessons", "Empties the list. The lessons stay in the course.", `<button class="btn danger" data-act="deleteSaved" ${saved.length ? "" : "disabled"}>${icon("Trash", 16)}Delete saved lessons</button>`)}
+    ${row("Delete my reading history", "Forgets which lessons you opened and how far you got.", `<button class="btn danger" data-act="deleteHistory" ${history.length ? "" : "disabled"}>${icon("Trash", 16)}Delete history</button>`)}`;
   },
   app: () => `<p class="hint">Installed, ${COURSE.called} opens in its own window, from your dock or home screen.${COURSE.offline ? " Lessons you have opened work without a connection either way." : ""}</p>
     <div class="set-row"><img src="icon-192.png" alt="" width="42" height="42"><div style="flex:1"><b>${COURSE.name}</b><p>Version ${APP_VERSION}</p></div>${installed ? '<span class="chip">Installed</span>' : offer ? '<button class="btn main" data-act="install">Install</button>' : ""}</div>
@@ -155,17 +159,42 @@ function download(name, text) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+/** Sets every setting at once: what is missing goes back to normal. Gives back a way to undo it. */
+function putSettings(values) {
+  const before = Object.fromEntries(SETTING_KEYS.map((k) => [k, get(k)]));
+  SETTING_KEYS.forEach((k) => set(k, values[k] ?? null)); paintLook(); paintReading(); paintMotion();
+  return () => putSettings(before);
+}
+/** Empties one list of the library, with Undo. */
+function empty(name, says) {
+  const before = readLibrary()[name];
+  saveLibrary({ ...readLibrary(), [name]: [] });
+  $("settings-dialog").close();
+  toast(says, { label: "Undo", run() { const now = readLibrary(), id = (x) => x.id ?? x, there = new Set(now[name].map(id)); saveLibrary({ ...now, [name]: [...now[name], ...before.filter((x) => !there.has(id(x)))] }); } });
+}
+let waiting; // a backup that was read and is waiting for a yes
+function showBackup(backup) {
+  waiting = backup;
+  const { lessons: done, library: { saved, history }, settings, createdAt } = backup;
+  $("restoring").innerHTML = `<div class="restoring" role="group" aria-label="The backup you chose"><b>${createdAt ? `Backup of ${day(createdAt)}` : "Backup without a date"}</b><p>${lessons(done.length)} done, ${saved.length} saved, ${history.length} in your history.</p>${settings ? '<label><input type="checkbox" id="with-settings"> Bring back its settings too, instead of mine</label>' : ""}<div><button class="btn main" data-act="add">Add it</button><button class="btn" data-act="cancel">Cancel</button></div></div>`;
+  $("restoring").querySelector("button").focus();
+}
+
 const ACTIONS = {
   reading() { changeReading(null); showSection("reading"); },
   async install() { const asked = offer; offer = undefined; await asked?.prompt(); redrawApp(); },
   try() { dispatchEvent(new CustomEvent("read-aloud", { detail: COURSE.sample.text })); },
   reset() {
-    const names = [KEYS.look, KEYS.theme, KEYS.contrast, KEYS.motion, KEYS.reading, KEYS.speech], before = names.map(get);
-    const put = (values) => { names.forEach((k, i) => set(k, values[i] ?? null)); paintLook(); paintReading(); paintMotion(); };
-    put([]);
+    const undo = putSettings({});
     $("settings-dialog").close();
-    toast("Your settings are back to normal.", { label: "Undo", run: () => put(before) });
+    toast("Your settings are back to normal.", { label: "Undo", run: undo });
   },
+  add() {
+    const { lessons: n, saved, undo, kept } = addBackup(waiting), settings = $("with-settings")?.checked ? putSettings(waiting.settings) : null;
+    $("settings-dialog").close();
+    if (kept) toast(`Restored: ${lessons(n)} added${saved ? `, ${saved} saved` : ""}${settings ? ", with your settings" : ""}.`, { label: "Undo", run() { undo(); settings?.(); } });
+  },
+  cancel() { showSection("storage"); },
   async keep(say) {
     const yes = await navigator.storage?.persist?.().catch(() => false);
     say(yes ? "Protected. The browser won’t clear your progress by itself." : "The browser said no for now. Keep a backup instead.");
@@ -185,6 +214,8 @@ const ACTIONS = {
     say(`Backup of ${lessons(readLessons().size)} downloaded.`);
   },
   damaged(say) { download(`${COURSE.app}-unreadable.txt`, unreadable()); say("Downloaded. Your browser still has its copy."); },
+  deleteSaved() { empty("saved", "Your saved lessons were deleted."); },
+  deleteHistory() { empty("history", "Your reading history was deleted."); },
   restore() { $("settings-dialog").querySelector("input[type=file]").click(); },
   delete() {
     const before = readLessons();
@@ -208,27 +239,24 @@ function setUpSettings() {
     if ("reading" in e.target.dataset) changeReading({ [e.target.name]: e.target.value });
     if (e.target.name === "contrast") changeLook(KEYS.contrast, e.target.value || null);
     if (e.target.name === "motion") { keepSetting(KEYS.motion, e.target.value || null); paintMotion(); }
+    if (e.target.id === "remember") keepSetting(KEYS.remember, e.target.checked ? null : "off");
     if (e.target.id === "justify") changeReading({ justify: e.target.checked ? "on" : "off" });
     if (e.target.id === "voice") keepSetting(KEYS.speech, JSON.stringify({ ...readSpeech(), voice: e.target.value }));
     if (e.target.name === "rate") keepSetting(KEYS.speech, JSON.stringify({ ...readSpeech(), rate: Number(e.target.value) }));
     if (e.target.type !== "file" || !e.target.files[0]) return;
     try {
-      const backup = openBackup(await e.target.files[0].text());
-      const before = readLessons(), all = new Set([...before, ...backup.lessons]);
-      if (!saveLessons(all)) return say("The lessons couldn’t be saved: this browser’s storage is full or turned off. They stay ticked until you close the page.");
-      showSection("storage");
-      say(`Restored. ${lessons(all.size - before.size)} added${backup.createdAt && !Number.isNaN(Date.parse(backup.createdAt)) ? ` from the backup of ${day(backup.createdAt)}` : ""}.`);
+      showBackup(openBackup(await e.target.files[0].text())); say("");
     } catch (error) { e.target.value = ""; say(error.message); }
   });
 }
 
 // --- Help ---
 
-const KEYS_HELP = [[mac ? "⌘ K" : "Ctrl K", "Search the lessons"], ["[", "Previous lesson"], ["]", "Next lesson"], ["?", "Open Help"], ["Esc", "Close a dialog"]];
+const KEYS_HELP = [[mac ? "⌘ K" : "Ctrl K", "Search the lessons"], ["S", "Save this lesson"], ["[", "Previous lesson"], ["]", "Next lesson"], ["?", "Open Help"], ["Esc", "Close a dialog"]];
 function openHelp() {
   $("help-dialog").innerHTML = `${title("help-title", "Help")}<div class="dialog-body" tabindex="0" role="region" aria-label="Help topics">
     ${COURSE.help.map(([heading, text]) => `<h3>${heading}</h3>${text}`).join("\n    ")}
-    <h3>Your progress</h3><p>A lesson counts as done when you press Next at its end. Progress stays in this browser. You can back it up in Settings. Fonts and text size are there too, under Reading.</p><p><button class="btn" data-storage>Open Storage</button></p>
+    <h3>Your progress</h3><p>A lesson counts as done when you press Next or Mark as done at its end. Save keeps one for later. Both are in Your library, at the top of the menu, and stay in this browser. You can back them up in Settings. Fonts and text size are there too, under Reading.</p><p><button class="btn" data-storage>Open Storage</button></p>
     <h3>Shortcuts</h3><dl class="keys">${KEYS_HELP.map(([k, what]) => `<div><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join("")}</dl></div>`;
   $("help-dialog").showModal();
 }
@@ -285,7 +313,7 @@ export function setUpShell({ step }) {
   paintMotion();
   if ("speechSynthesis" in window) speechSynthesis.getVoices(); // Chrome loads the list after the first time it is asked
   for (const query of ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"]) matchMedia(query).addEventListener("change", paintLook);
-  addEventListener("storage", (e) => { if ([KEYS.look, KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.motion, null].includes(e.key)) paintMotion(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
+  addEventListener("storage", (e) => { if ([KEYS.look, KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.motion, null].includes(e.key)) paintMotion(); if ([KEYS.read, KEYS.library, null].includes(e.key)) dispatchEvent(new Event("progress")); });
   let told = false; // once is enough: every lesson would say it again
   addEventListener("not-saved", () => { if (!told) toast("Your progress couldn’t be saved: this browser’s storage is full or turned off.", { label: "Back up", run: () => ACTIONS.backup(() => {}) }); told = true; });
   if (isDamaged()) toast("Some of your progress couldn’t be read. It is kept safe.", { label: "Show me", run: () => openSettings("storage") });
@@ -312,6 +340,7 @@ export function setUpShell({ step }) {
     }
     if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]") || e.target.closest?.("input, select, textarea, [contenteditable]")) return;
     if (e.key === "?") { e.preventDefault(); openHelp(); }
+    if (e.key === "s") document.querySelector("#page .save")?.click();
     if (e.key === "[") step(-1);
     if (e.key === "]") step(1);
   });

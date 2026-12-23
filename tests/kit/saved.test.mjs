@@ -40,7 +40,7 @@ test('every lesson of the course survives a backup', async () => {
   assert.deepEqual(saved.openBackup(saved.makeBackup()).lessons, ids)
 })
 test('other files are refused in words', () => {
-  for (const [text, says] of [['nonsense', /isn’t a backup/], ['null', /isn’t a backup from/], ['{"app":"promptuary-notes"}', /isn’t a backup from/], [JSON.stringify({ app: COURSE.app, version: 2, lessons: [] }), /newer version/], [JSON.stringify({ app: COURSE.app, version: 1 }), /damaged/]]) assert.throws(() => saved.openBackup(text), says)
+  for (const [text, says] of [['nonsense', /isn’t a backup/], ['null', /isn’t a backup from/], ['{"app":"promptuary-notes"}', /isn’t a backup from/], [JSON.stringify({ app: COURSE.app, version: 3, lessons: [] }), /newer version/], [JSON.stringify({ app: COURSE.app, version: 1 }), /damaged/]]) assert.throws(() => saved.openBackup(text), says)
   assert.deepEqual(saved.openBackup(JSON.stringify({ app: COURSE.app, version: 1, lessons: ['raft', 5, '<b>', null] })).lessons, ['raft'])
 })
 
@@ -90,6 +90,52 @@ test('a damaged choice of voice falls back too, and a backup holds every setting
   store.set(KEYS.speech, '{"voice":"x","rate":1.25}'); store.set(KEYS.motion, 'less')
   const { settings } = JSON.parse(saved.makeBackup())
   assert.deepEqual([settings.speech, settings.motion, settings.reading.width], [{ voice: 'x', rate: 1.25 }, 'less', 'normal'])
+})
+
+// The library: saved lessons and history. Its names and its shape are written out, as above.
+const LIBRARY = `${KEYS.theme.replace(/-theme$/, '')}-library`
+test('the library is kept under one name, and one bad item does not hide the others', () => {
+  assert.equal(KEYS.library, LIBRARY)
+  store.set(LIBRARY, JSON.stringify({ saved: ['raft', 5, 'raft', '<b>'], history: [{ id: 'a', progress: 140, at: 5 }, null, { id: 7 }, { id: 'b' }] }))
+  assert.deepEqual(saved.readLibrary(), { saved: ['raft'], history: [{ id: 'a', progress: 100, at: 5 }, { id: 'b', progress: 0, at: 0 }] })
+})
+test('a damaged library is put aside, and the lessons that are done are not touched', () => {
+  store.set(KEYS.read, '["a"]'); store.set(LIBRARY, '{"saved":["x"')
+  assert.equal(saved.isDamaged(), true)
+  saved.saveLibrary({ saved: ['y'], history: [] })
+  assert.equal(store.get(`${LIBRARY}-unreadable`), '{"saved":["x"'); assert.equal(saved.unreadable(), '{"saved":["x"'); assert.equal(saved.isDamaged(), false)
+  assert.equal(store.get(KEYS.read), '["a"]')
+})
+test('history keeps the furthest point, the newest first, and nothing when it is turned off', () => {
+  saved.recordProgress('a', 60); saved.recordProgress('b', 10); saved.recordProgress('a', 20)
+  assert.deepEqual(saved.readLibrary().history.map((h) => [h.id, h.progress]), [['a', 60], ['b', 10]])
+  store.set(KEYS.remember, 'off'); saved.recordProgress('c', 50); assert.equal(saved.readLibrary().history.length, 2)
+  store.delete(KEYS.remember); for (let i = 0; i < 300; i++) saved.recordProgress(`l${i}`, 1); assert.equal(saved.readLibrary().history.length, 200)
+})
+test('back up, empty, restore gives everything back, settings too', () => {
+  saved.saveLessons(new Set(['a', 'b'])); saved.saveLibrary({ saved: ['b', 'c'], history: [{ id: 'c', progress: 40, at: 9 }] })
+  store.set(KEYS.theme, 'sepia'); store.set(KEYS.look, 'bold'); store.set(KEYS.reading, JSON.stringify({ ...saved.readReading(), width: 'wide' }))
+  const everything = [[...saved.readLessons()], saved.readLibrary(), saved.readReading()], file = saved.makeBackup()
+  store.clear()
+  const backup = saved.openBackup(file), { lessons, saved: kept, history } = saved.addBackup(backup)
+  assert.deepEqual([lessons, kept, history], [2, 2, 1])
+  for (const [k, v] of Object.entries(backup.settings)) if (v !== null) store.set(k, v)
+  assert.deepEqual([[...saved.readLessons()], saved.readLibrary(), saved.readReading()], everything)
+  assert.equal(store.get(KEYS.theme), 'sepia'); assert.equal(store.get(KEYS.look), 'bold')
+})
+test('a backup adds and never removes, and Undo takes back only what it added', () => {
+  saved.saveLessons(new Set(['mine'])); saved.saveLibrary({ saved: ['mine'], history: [{ id: 'mine', progress: 80, at: 5 }] })
+  const { undo } = saved.addBackup(saved.openBackup(JSON.stringify({ app: COURSE.app, version: 2, lessons: ['theirs', 'mine'], library: { saved: ['theirs'], history: [{ id: 'mine', progress: 30, at: 7 }, { id: 'theirs', progress: 10, at: 1 }] } })))
+  assert.deepEqual([...saved.readLessons()], ['mine', 'theirs'])
+  assert.deepEqual(saved.readLibrary(), { saved: ['mine', 'theirs'], history: [{ id: 'mine', progress: 80, at: 7 }, { id: 'theirs', progress: 10, at: 1 }] })
+  saved.saveLessons(saved.readLessons().add('later')); undo()
+  assert.deepEqual([...saved.readLessons()], ['mine', 'later'])
+  assert.deepEqual(saved.readLibrary(), { saved: ['mine'], history: [{ id: 'mine', progress: 80, at: 5 }] })
+})
+test('a backup cannot bring in a setting that does not exist, or an address to connect to', () => {
+  const { settings } = saved.openBackup(JSON.stringify({ app: COURSE.app, version: 1, lessons: [], settings: { theme: 'neon', look: 'bold', contrast: 5, backend: 'http://bad.example', reading: 'x' } }))
+  assert.equal(settings[KEYS.theme], null); assert.equal(settings[KEYS.look], 'bold'); assert.equal(settings[KEYS.contrast], null)
+  assert.ok(!JSON.stringify(settings).includes('bad.example'))
 })
 
 test('versions: the same number everywhere, newest first, at most four notes', () => {

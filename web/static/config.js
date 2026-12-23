@@ -1,6 +1,7 @@
 // What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
-export const APP_VERSION = "0.8";
+export const APP_VERSION = "0.9";
 export const RELEASES = [
+  { version: "0.9", date: "2026-12-24", notes: ["Your library: where you stopped, what you saved and what you have done", "Mark a lesson as done, or not done, whenever you like", "A backup now holds your library and settings, and shows what is inside before you add it"] },
   { version: "0.8", date: "2026-12-23", notes: ["Sepia, a warm theme for long reading", "Settings has new sections: Accessibility, Features and App", "Choose the column width, straight edges, and the voice and speed of Listen", "Listen: every lesson can be read aloud"], open: ["appearance", "Choose your theme"] },
   { version: "0.7", date: "2026-12-23", notes: ["A calmer look that is easier on the eyes when you read for long", "The look you know is still there: choose Bold in Settings, Appearance"], open: ["appearance", "Choose your look"] },
   { version: "0.6", date: "2026-12-23", notes: ["Progress that can’t be read is kept aside, and you can download it in Settings", "You are told when your browser can’t save your progress"] },
@@ -13,7 +14,7 @@ export const RELEASES = [
 ];
 
 // Names are permanent: they hold people's progress. chapters-read and backend-address are from before this was a Promptuary app.
-export const KEYS = { look: "ai-frameworks-look", seen: "ai-frameworks-seen-version", read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", motion: "ai-frameworks-motion", speech: "ai-frameworks-speech", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
+export const KEYS = { look: "ai-frameworks-look", seen: "ai-frameworks-seen-version", read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", motion: "ai-frameworks-motion", speech: "ai-frameworks-speech", library: "ai-frameworks-library", remember: "ai-frameworks-remember", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
 
 export const COURSE = {
   app: "promptuary-ai-frameworks", // in the names of backups, and the repo on GitHub: never change it
