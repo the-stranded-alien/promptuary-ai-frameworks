@@ -123,5 +123,7 @@ export async function findBackend(handlers) {
   ({ onChange, onNewVersion } = handlers);
   paint();
   const saved = get(KEYS.backend);
+  // The public site only serves files, so there is nothing to ask there
+  if (!saved && location.hostname === "ai-frameworks.promptuary.in") return;
   try { await connect(saved || here()); } catch { if (saved) keepTrying(saved); }
 }
