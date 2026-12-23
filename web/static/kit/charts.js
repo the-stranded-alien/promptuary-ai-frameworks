@@ -21,8 +21,8 @@ export class LiveChart extends HTMLElement {
     });
     this.draw();
     // ECharts is only fetched when a chart comes near the screen.
-    this.seen = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting || this.loading) return;
+    this.seen = new IntersectionObserver(async (entries) => {
+      if (!entries.at(-1).isIntersecting || this.loading) return; // the last one is the newest: several can come at once
       this.loading = true; this.seen.disconnect();
       const { init } = await import("../vendor/charts.js").catch(() => ({}));
       if (!init) { this.querySelector(".canvas").hidden = true; return; } // the sentence below still tells the result

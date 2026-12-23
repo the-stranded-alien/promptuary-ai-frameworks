@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import MarkdownIt from 'markdown-it'
 import temml from 'temml'
+import { lists, readPaths } from './lists.mjs'
 import { addPages, write } from './pages.mjs'
 import { searchIndex } from './search-index.mjs'
 import { ROOT, SITE, tool } from './where.mjs'
@@ -120,15 +121,9 @@ function render(lesson) {
 
 // --- pages made from the rest ---
 
-const LEVELS = ['', 'Beginner', 'Intermediate', 'Advanced']
+let ways
 const GENERATE = {
-  map: () => modules.filter((m) => m.items.some((l) => l.level)).map((m) => `<h2>${esc(m.title)}</h2><p>${esc(m.about)}</p><ul class="map">${m.items.map((l) => `<li><a href="#${l.id}">${esc(l.name)}</a>${l.level ? ` <span class="level l${l.level}">${LEVELS[l.level]}</span>` : ''}</li>`).join('')}</ul>`).join('\n'),
-  paths: () => read('paths.txt').trim().split(/\n\n+/).map((block) => {
-    const [head, about, ...rest] = block.split('\n'), ids = rest.join(' ').split(/[\s,]+/).filter(Boolean)
-    for (const i of ids) if (!lessons.has(i)) bad('paths.txt', `${i} does not exist`)
-    return `<h2>${esc(head)}</h2><p>${esc(about)}</p><ol class="path">${ids.filter((i) => lessons.has(i)).map((i) => `<li><a href="#${i}">${esc(lessons.get(i).name)}</a></li>`).join('')}</ol>`
-  }).join('\n'),
-  parts: () => `<div class="cards">${modules.filter((m) => m.items.some((l) => l.level)).map((m) => `<a class="card" href="#${m.items[0].id}" style="--fill:var(--pr-${m.colour})"><b>${esc(m.title)}</b><span>${esc(m.about)}</span><small>${m.items.length} lessons</small></a>`).join('')}</div>`,
+  ...lists(modules, () => (ways ??= readPaths(read('paths.txt'), lessons, bad))),
   words: () => {
     const all = read('glossary.txt').trim().split('\n').filter(Boolean).map((l) => { const [w, what, to] = l.split('|').map((s) => s.trim()); if (!what) bad('glossary.txt', l); if (to && !lessons.has(to)) bad('glossary.txt', `${w} links to ${to}`); return { w, what, to } }).sort((a, b) => a.w.localeCompare(b.w, 'en', { sensitivity: 'base' }))
     all.forEach((x, i) => { if (all[i + 1]?.w === x.w) bad('glossary.txt', `${x.w} is there twice`) })

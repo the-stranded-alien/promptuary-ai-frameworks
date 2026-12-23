@@ -1,0 +1,27 @@
+Your first agent, with Pydantic AI
+One framework, from the first idea to an agent you could run at work. The best start for most people.
+plain-words agent-basics setup pydantic-intro pydantic-agents pydantic-tools pydantic-output pydantic-production
+
+An agent that can work on files
+Give an agent files, commands, helpers and memory, and keep it from doing harm.
+agent-basics pydantic-intro pydantic-agents pydantic-tools harness-intro harness-work harness-helpers harness-safety harness-build
+
+Agents with LangChain
+Ready-made parts, middleware, memory, and what changes when real people use it.
+plain-words agent-basics setup langchain-intro langchain-agents langchain-middleware langchain-memory langchain-production
+
+Processes you can draw
+LangGraph: state, branches, loops and pauses, saved after every step.
+plain-words agent-basics patterns setup langgraph-intro langgraph-state langgraph-control langgraph-persistence langgraph-production
+
+Reliable agents
+Work that must not get lost: an agent in Pydantic AI, inside a process that Temporal keeps alive.
+plain-words agent-basics pydantic-intro pydantic-agents temporal-intro temporal-basics temporal-ui temporal-reliability temporal-messages temporal-production together-two project
+
+Choose for a project
+For people who must decide. Little code, and clear reasons for and against each framework.
+plain-words agent-basics patterns compare versus together-two together-three choose
+
+See everything break
+The story: a small dragon adoption agency with one framework, then two, three and four. You cut the power yourself.
+plain-words story pydantic-ai langchain langgraph temporal pydantic-langchain pydantic-langgraph langgraph-temporal pydantic-temporal pydantic-langgraph-temporal all-four final-shift

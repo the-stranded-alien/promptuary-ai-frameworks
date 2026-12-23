@@ -42,13 +42,15 @@ page.addEventListener("click", (e) => {
 // --- the page ---
 
 const empty = (text) => `<p class="empty">${text}</p>`;
-const item = (id, note, more = "") => `<li><a href="${to(id)}">${info(id).name}</a>${note ? `<small>${note}</small>` : ""}${more}</li>`;
+const item = (id, note, more = "", far) => `<li><a href="${to(id)}" ${far ? `data-far="${far}"` : ""}>${info(id).name}</a>${note ? `<small>${note}</small>` : ""}${more}</li>`;
+
+export const opened = (h) => `${h.progress}% read, ${when(h.at)}`;
 
 export function libraryPage() {
   const { saved, history } = readLibrary(), done = readLessons(), known = (id) => info(id);
   const open = history.filter((h) => known(h.id) && !done.has(h.id)).slice(0, 6), kept = saved.filter(known), finished = [...done].filter(known);
   return `<h1>Your library</h1><p class="lead">Where you stopped, what you saved and what you have done. It is kept in this browser only.</p>
-  <h2>Continue</h2>${open.length ? `<ul class="shelf">${open.map((h) => item(h.id, `${h.progress}% read, ${when(h.at)}`, `<span class="bar" aria-hidden="true"><i style="width:${h.progress}%"></i></span>`)).join("")}</ul>` : empty("Lessons you have opened but not finished appear here.")}
+  <h2>Continue</h2>${open.length ? `<ul class="shelf">${open.map((h) => item(h.id, opened(h), `<span class="bar" aria-hidden="true"><i style="width:${h.progress}%"></i></span>`, h.progress / 100)).join("")}</ul>` : empty("Lessons you have opened but not finished appear here.")}
   <h2>Saved</h2>${kept.length ? `<ul class="shelf">${kept.map((id) => item(id, `${info(id).group.title}${done.has(id) ? ", done" : ""}`, `<button class="pr-icon-btn" data-unsave="${id}" aria-label="Remove ${info(id).name}" data-tooltip="Remove">${icon("X", 16)}</button>`)).join("")}</ul>` : empty("Press Save at the top of a lesson to keep it here.")}
   <h2>Done</h2>${finished.length ? `<p>${finished.length} of ${PAGES.length} lessons.</p>${GROUPS.map((group) => [group, group.items.filter((p) => done.has(p.id))]).filter(([, items]) => items.length).map(([group, items]) => `<h3>${group.title} <small>${items.length} of ${group.items.length}</small></h3><ul class="shelf small">${items.map((p) => item(p.id)).join("")}</ul>`).join("")}` : empty("A lesson is done when you press Next at its end, or Mark as done.")}
   <div class="actions"><button class="btn" data-backup>${icon("Download", 16)}Back up or restore</button></div>`;

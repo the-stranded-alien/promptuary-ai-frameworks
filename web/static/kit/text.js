@@ -30,6 +30,21 @@ export function snippet(entry, query) {
   return `${at ? "…" : ""}${text.slice(at, at + 110)}…`;
 }
 
+/** The text, safe for a page, with every word of the search marked. */
+export function mark(text, query) {
+  const words = plain(query).split(/\s+/).filter((w) => w.length > 1).sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), low = plain(text);
+  if (!words.length || low.length !== text.length) return esc(text); // an accent can make the two differ in length
+  let out = "", end = 0;
+  for (const m of low.matchAll(new RegExp(words.join("|"), "g"))) { out += `${esc(text.slice(end, m.index))}<mark>${esc(text.slice(m.index, m.index + m[0].length))}</mark>`; end = m.index + m[0].length; }
+  return out + esc(text.slice(end));
+}
+/** Things to do and to open: every word begins a word of the name, or of the words that also fit. Whole words of the name count more: they come before the lessons. */
+export function match(things, query, most = 4) {
+  const words = plain(query).split(/\s+/).filter(Boolean), flat = (text) => ` ${plain(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `, starts = (text, w) => flat(text).includes(` ${w}`), whole = (text, w) => flat(text).includes(` ${w} `);
+  if (plain(query).trim().length < 2) return [];
+  return things.map((t) => ({ t, score: words.every((w) => whole(t.name, w)) ? 3 : words.every((w) => starts(t.name, w)) ? 2 : words.every((w) => starts(`${t.name} ${t.also ?? ""}`, w)) ? 1 : 0 })).filter((x) => x.score).sort((a, b) => b.score - a.score).slice(0, most).map((x) => ({ ...x.t, exact: x.score === 3 }));
+}
+
 /** Lessons whose address or name is close to what somebody typed. */
 export function near(path, pages) {
   const parts = slug(path.replace(/\.html?$/, "")).split("-").filter((w) => w.length > 2);

@@ -54,3 +54,5 @@ Run `./build-ui` after changing anything in `snippets/`, `agency/` or `web/serve
 ## Addresses
 
 Every lesson is a real page, such as `/choose/`, written by the build from `tools/kit/page.template.html`. Never edit `<lesson>/index.html`, `index.html`, `404.html`, `sitemap.xml`, `robots.txt`, `built.js` or `sw.js` by hand: run `npm run build`. In the lessons a link is still `#id` or `#id/section`; the build and the page turn it into an address. Old links such as `/#id/section` must work for ever. A lesson that gets a new id loses its links, so don't rename one.
+
+The paths are in `tools/paths.txt`. `chapters/paths.html`, `chapters/map.html` and the part of `chapters/welcome.html` between the `paths` comments are made by the build.

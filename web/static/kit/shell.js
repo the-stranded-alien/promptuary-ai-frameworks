@@ -3,13 +3,13 @@ import { APP_VERSION, COURSE, KEYS, RELEASES } from "../config.js";
 import { icon } from "../icons.js";
 import { PAGES } from "../course.js";
 import { SIZE } from "../built.js";
-import { go as open, ROOT } from "./address.js";
+import { ROOT } from "./address.js";
 import { addBackup, get, isDamaged, isRemembering, makeBackup, openBackup, RATES, READING, readLessons, readLibrary, readReading, readSpeech, saveLessons, saveLibrary, set, SETTING_KEYS, still, unreadable } from "./saved.js";
 import { canAI, isAI, language, LANGUAGES } from "./reader.js";
-import { esc, makeIndex, rank, slug, snippet } from "./text.js";
+import { mac, openHelp, openSearch, setUpHelp } from "./find.js";
+import { esc } from "./text.js";
 
 const $ = (id) => document.getElementById(id);
-const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const lessons = (n) => `${n} ${n === 1 ? "lesson" : "lessons"}`;
 const asks = (query) => matchMedia(query).matches;
@@ -27,11 +27,11 @@ export function toast(text, action) {
 // --- theme ---
 
 const theme = () => (["light", "dark", "sepia"].includes(get(KEYS.theme)) ? get(KEYS.theme) : "system");
-const isDark = () => theme() === "dark" || (theme() === "system" && asks("(prefers-color-scheme: dark)"));
-const isHigh = () => (get(KEYS.contrast) ? get(KEYS.contrast) === "high" : asks("(prefers-contrast: more)"));
+export const isDark = () => theme() === "dark" || (theme() === "system" && asks("(prefers-color-scheme: dark)"));
+export const isHigh = () => (get(KEYS.contrast) ? get(KEYS.contrast) === "high" : asks("(prefers-contrast: more)"));
 
 /** Calm is for long reading, Bold is the look the courses began with. */
-const look = () => (get(KEYS.look) === "bold" ? "bold" : "calm");
+export const look = () => (get(KEYS.look) === "bold" ? "bold" : "calm");
 
 function paintLook() {
   const root = document.documentElement, dark = isDark();
@@ -45,7 +45,7 @@ function paintLook() {
   button.ariaLabel = button.dataset.tooltip = label;
 }
 function keepSetting(key, value) { if (!set(key, value)) toast("This browser won’t save settings, so this lasts until you close the page."); }
-function changeLook(key, value) {
+export function changeLook(key, value) {
   keepSetting(key, value);
   if (document.startViewTransition && !still()) document.startViewTransition(paintLook);
   else paintLook();
@@ -67,16 +67,16 @@ const paintReading = (reading = readReading()) => Object.keys(READING).forEach((
 
 // --- dialogs ---
 
-function closeOnBackdrop(dialog) {
+export function closeOnBackdrop(dialog) {
   let started = false;
   dialog.addEventListener("mousedown", (e) => (started = e.target === dialog));
   dialog.addEventListener("click", (e) => { if ((started && e.target === dialog) || e.target.closest("[data-close]")) dialog.close(); });
 }
-const title = (id, text, note = "") => `<header class="dialog-title"><div><h2 id="${id}">${text}</h2>${note && `<p>${note}</p>`}</div><button class="pr-icon-btn" data-close aria-label="Close" data-tooltip="Close">${icon("X")}</button></header>`;
+export const title = (id, text, note = "") => `<header class="dialog-title"><div><h2 id="${id}">${text}</h2>${note && `<p>${note}</p>`}</div><button class="pr-icon-btn" data-close aria-label="Close" data-tooltip="Close">${icon("X")}</button></header>`;
 
 // --- Settings ---
 
-const SECTIONS = [["appearance", "Appearance", "Appearance"], ["accessibility", "Accessibility", "Accessibility"], ["reading", "Reading", "Reading"], ["features", "Features", "Features"], ["storage", "Storage", "Storage"], ["app", "App", "App"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
+export const SECTIONS = [["appearance", "Appearance", "Appearance"], ["accessibility", "Accessibility", "Accessibility"], ["reading", "Reading", "Reading"], ["features", "Features", "Features"], ["storage", "Storage", "Storage"], ["app", "App", "App"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
 const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
 /** Two to four choices side by side. The first one of `choices` that equals `now` is pressed. */
 const segments = (name, label, now, choices) => `<div class="segments" role="radiogroup" aria-label="${label}">${choices.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}" ${value === now ? "checked" : ""}>${text}</label>`).join("")}</div>`;
@@ -258,56 +258,6 @@ function setUpSettings() {
   });
 }
 
-// --- Help ---
-
-const KEYS_HELP = [[mac ? "⌘ K" : "Ctrl K", "Search the lessons"], ["S", "Save this lesson"], ["[", "Previous lesson"], ["]", "Next lesson"], ["?", "Open Help"], ["Esc", "Close a dialog"]];
-function openHelp() {
-  $("help-dialog").innerHTML = `${title("help-title", "Help")}<div class="dialog-body" tabindex="0" role="region" aria-label="Help topics">
-    ${COURSE.help.map(([heading, text]) => `<h3>${heading}</h3>${text}`).join("\n    ")}
-    <h3>Your progress</h3><p>A lesson counts as done when you press Next or Mark as done at its end. Save keeps one for later. Both are in Your library, at the top of the menu, and stay in this browser. You can back them up in Settings. Fonts and text size are there too, under Reading.</p><p><button class="btn" data-storage>Open Storage</button></p>
-    <h3>Shortcuts</h3><dl class="keys">${KEYS_HELP.map(([k, what]) => `<div><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join("")}</dl></div>`;
-  $("help-dialog").showModal();
-}
-
-// --- search ---
-
-let index;
-/** Loaded the first time somebody searches. */
-const buildIndex = () => (index ??= fetch(new URL("search.json", ROOT)).then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then((all) => makeIndex(all, PAGES)));
-
-async function openSearch() {
-  const dialog = $("search-dialog");
-  if (dialog.open) return;
-  dialog.innerHTML = `<div class="palette-field">${icon("Search")}<input type="text" role="combobox" aria-expanded="true" aria-controls="results" aria-label="Search the lessons" placeholder="Search the lessons" autocomplete="off" spellcheck="false" autofocus><kbd>Esc</kbd></div><div id="results" role="listbox" aria-label="Results"></div><p class="palette-none" role="status"></p>`;
-  const input = dialog.querySelector("input"), box = $("results"), none = dialog.querySelector(".palette-none");
-  dialog.showModal();
-  let at = 0, entries = [];
-  const select = (i) => {
-    const options = [...box.children];
-    if (!options.length) return input.removeAttribute("aria-activedescendant");
-    at = (i + options.length) % options.length;
-    options.forEach((o, n) => o.setAttribute("aria-selected", n === at));
-    options[at].scrollIntoView({ block: "nearest" });
-    input.setAttribute("aria-activedescendant", options[at].id);
-  };
-  const go = (option) => { if (option) { dialog.close(); open(...option.dataset.to.split("/")); } };
-  const draw = () => {
-    const query = input.value.trim(), done = readLessons();
-    const found = query ? rank(entries, query) : PAGES.filter((p) => !done.has(p.id)).slice(0, 7).map((page) => ({ page, heading: "", text: "" }));
-    box.innerHTML = found.map((e, i) => `<div role="option" id="result-${i}" data-to="${e.page.id}${e.heading ? `/${slug(e.heading)}` : ""}"><b>${esc(e.heading || e.page.name)}</b><small>${esc(e.heading ? `${e.page.group.title}: ${e.page.name}` : e.page.group.title)}</small>${query && e.text.trim() ? `<span>${esc(snippet(e, query))}</span>` : ""}</div>`).join("");
-    none.textContent = found.length ? "" : query ? `Nothing found for “${query}”. Try one shorter word, such as “${COURSE.tryWord}”.` : "You have finished every lesson.";
-    select(0);
-  };
-  input.oninput = draw;
-  input.onkeydown = (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); select(at + (e.key === "ArrowDown" ? 1 : -1)); }
-    if (e.key === "Enter") { e.preventDefault(); go(box.children[at]); }
-  };
-  box.onclick = (e) => go(e.target.closest("[role=option]"));
-  draw();
-  try { entries = await buildIndex(); draw(); } catch { index = undefined; none.textContent = "The lessons couldn’t be loaded for searching. Check your connection and try again."; }
-}
-
 // --- start ---
 
 export function setUpShell({ step }) {
@@ -327,18 +277,13 @@ export function setUpShell({ step }) {
   if (isDamaged()) toast("Some of your progress couldn’t be read. It is kept safe.", { label: "Show me", run: () => openSettings("storage") });
   // Calm replaced the look people knew. They hear it once, and can go back with one press.
   else if (!get(KEYS.seen) && !get(KEYS.look) && [KEYS.read, KEYS.theme, KEYS.contrast, KEYS.reading].some(get)) toast("New: a calmer look for long reading.", { label: "Use the bold look", run: () => changeLook(KEYS.look, "bold") });
+  else if (get(KEYS.seen) && get(KEYS.seen) !== APP_VERSION) toast(`New in ${APP_VERSION}: ${RELEASES[0].notes[0]}.`, { label: "What’s new", run: () => openSettings("versions") });
   set(KEYS.seen, APP_VERSION);
   setUpSettings();
-  closeOnBackdrop($("help-dialog"));
-  closeOnBackdrop($("search-dialog"));
-  $("help-dialog").addEventListener("click", (e) => {
-    const go = e.target.closest("[data-go]")?.dataset.go;
-    if (go) { $("help-dialog").close(); open(go); }
-    if (e.target.closest("[data-storage]")) { $("help-dialog").close(); openSettings("storage"); }
-  });
+  setUpHelp();
   $("theme-button").onclick = () => changeLook(KEYS.theme, isDark() ? "light" : "dark");
   $("settings-button").onclick = () => openSettings();
-  $("help-button").onclick = openHelp;
+  $("help-button").onclick = () => openHelp();
   $("search-button").onclick = $("search-icon").onclick = openSearch;
   addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {

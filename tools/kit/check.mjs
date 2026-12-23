@@ -249,7 +249,7 @@ const settings = !on('use') ? [] : [job(async () => {
   await section('accessibility'); await pick('contrast', 'high'); want(await root(() => document.documentElement.classList.contains('high-contrast')), 'high contrast'); await pick('contrast', ''); want(!(await root(() => document.documentElement.classList.contains('high-contrast'))), 'high contrast does not follow the system again')
   const still = () => root(() => parseFloat(getComputedStyle(document.querySelector('.next-link')).transitionDuration) < 0.001); want(await still(), 'the device asks for less movement'); await pick('motion', 'full'); want(!(await still()), 'Reduce motion, Off'); await pick('motion', 'less'); want(await still(), 'Reduce motion, On')
   const width = () => root(() => document.querySelector('main > p:not(.lead, .facts, .needs)').getBoundingClientRect().width), normal = await width()
-  await section('reading'); await pick('width', 'narrow'); want((await width()) < normal - 20, 'Column width, Narrow'); await page.check('#justify'); want(await root(() => getComputedStyle(document.querySelector('main > p:not(.lead, .facts, .needs)')).textAlign === 'justify'), 'Justify text')
+  await section('reading'); await pick('width', 'narrow'); let narrow; for (let i = 0; i < 40 && !((narrow = await width()) < normal - 20); i++) await page.waitForTimeout(50); want(narrow < normal - 20, `Column width, Narrow: ${narrow} after ${normal}`); await page.check('#justify'); want(await root(() => getComputedStyle(document.querySelector('main > p:not(.lead, .facts, .needs)')).textAlign === 'justify'), 'Justify text')
   await section('features'); await pick('rate', '1.25')
   await page.route('**/app.js', (r) => r.abort()); await page.reload({ waitUntil: 'load' })
   want(await root(() => { const d = document.documentElement; return d.classList.contains('theme-sepia') && d.dataset.width === 'narrow' && d.dataset.justify === 'on' }), 'the page flashes the normal settings first')
@@ -258,6 +258,33 @@ const settings = !on('use') ? [] : [job(async () => {
   await section('storage'); await page.click('[data-act=reset]'); want(await root(() => { const d = document.documentElement; return !d.classList.contains('theme-sepia') && d.dataset.width === 'normal' }), 'Reset my settings')
   await page.click('.toast button'); want(await root(() => { const d = document.documentElement; return d.classList.contains('theme-sepia') && d.dataset.width === 'narrow' }), 'Reset my settings has no Undo')
   await page.click('#settings-button'); await section('app'); await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { document.title = 'asked' }; dispatchEvent(e) }); await page.click('[data-act=install]'); want((await page.title()) === 'asked', 'Install does nothing')
+})()]
+
+// Finding your way: paths, filters, Continue, what ⌘K knows, Help and what's new.
+const finding = !on('use') ? [] : [job(async () => {
+  const ids = PAGES.filter((p) => p.level).map((p) => p.id), first = await open()
+  await first.locator('.ways a').first().click(); await at(first, 'paths'); await first.waitForFunction(() => location.hash); await first.locator('.path-now a').first().click(); await first.waitForFunction(() => Number(document.querySelector('main .facts .level')?.className.at(-1)) > 0) // a new reader: two clicks to a lesson
+  await first.keyboard.press('Control+k'); const input = '#search-dialog input', options = first.locator('#results [role=option]')
+  await first.fill(input, 'dark'); await options.first().waitFor(); want(/Use the dark theme/.test(await options.first().innerText()), 'search does not know the dark theme'); want((await first.locator('#results mark').count()) > 0, 'search marks nothing'); await first.keyboard.press('Enter'); want(await first.evaluate(() => document.documentElement.classList.contains('dark')), 'the action from the search did nothing')
+  await first.keyboard.press('Control+k'); await first.fill(input, 'line spac'); await options.filter({ hasText: 'Reading' }).first().click(); want((await first.locator('#section-title').innerText()) === 'Reading', 'search does not open Settings'); await first.keyboard.press('Escape')
+  await first.keyboard.press('Control+k'); await first.fill(input, 'shortcuts'); await options.filter({ hasText: 'Help' }).first().click(); want((await first.locator('#help-dialog section:visible h3').allInnerTexts()).includes('Shortcuts'), 'search does not open Help'); await axe(first, 'Help, searched')
+  await first.fill('#help-dialog input', 'zzzz'); want(/Nothing found/.test(await first.locator('#help-dialog [role=status]').innerText()), 'Help says nothing when nothing fits'); await first.fill('#help-dialog input', 'backup'); await first.locator('#help-dialog [data-open=storage]:visible').first().click(); want((await first.locator('#section-title').innerText()) === 'Storage', 'Help does not open Storage'); await first.keyboard.press('Escape')
+  const seen = { [KEYS.library]: JSON.stringify({ saved: [ids[4]], history: [{ id: ids[3], at: Date.now(), progress: 60 }] }), [KEYS.read]: JSON.stringify([ids[0], ids[1]]) }
+  const back = await open('', { storage: { ...seen, [KEYS.seen]: '0.1' } }); want(/^New in /.test(await back.locator('#toast').innerText()), 'an update says nothing'); await back.click('#toast button'); want((await back.locator('#section-title').innerText()) === 'Versions', 'the toast does not open Versions'); await back.keyboard.press('Escape')
+  await back.keyboard.press('Control+k'); const top = await back.locator('#results [role=option]').first().innerText(); want(/60% read, today/.test(top), `search does not begin with the last lesson but with ${top}`); await back.keyboard.press('Escape')
+  want((await back.locator('#continue').innerText()).startsWith('Continue: '), 'no Continue'); await back.click('#continue'); await at(back, ids[3]); want(await back.evaluate(() => { const part = (scrollY + innerHeight) / document.documentElement.scrollHeight; return part > 0.5 && part < 0.7 }), 'Continue does not go back to the place')
+  await back.reload(); await at(back, ids[3]); want((await back.locator('#toast').innerText()) === '', 'the update is told twice')
+  await go(back, 'map'); const shown = () => back.locator('.map li:visible').count(), count = await shown(); await axe(back, 'the filters')
+  await back.selectOption('[name=show]', 'done'); want((await shown()) === 2, 'filter: done'); await back.selectOption('[name=show]', 'saved'); want((await shown()) === 1, 'filter: saved'); await back.selectOption('[name=show]', ''); await back.selectOption('[name=level]', '3'); want((await shown()) === PAGES.filter((p) => p.level === 3).length, 'filter: level'); await back.selectOption('[name=time]', 'short'); want((await shown()) === PAGES.filter((p) => p.level === 3 && p.minutes <= 10).length, 'filter: length')
+  await go(back, ids[0]); await go(back, 'map'); want((await back.locator('[name=level]').inputValue()) === '3', 'the filters are forgotten'); await back.click('.filters [type=reset]'); want((await shown()) === count, 'Show all')
+  await back.setViewportSize({ width: 320, height: 700 }); want(await back.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the filters are too wide at 320px')
+})()]
+
+// On a slow computer "not in view" and "in view" can arrive in one message. The chart must still be drawn.
+const slowCharts = !on('use') ? [] : [job(async () => {
+  const id = PAGES.find((p) => readFileSync(join(SITE, 'chapters', `${p.id}.html`), 'utf8').includes('<live-chart'))?.id; if (!id) return
+  const page = await open(); await page.context().addInitScript(() => { window.IntersectionObserver = class { constructor(tell) { this.tell = tell } observe() { setTimeout(() => this.tell([{ isIntersecting: false }, { isIntersecting: true }]), 50) } disconnect() {} } })
+  await page.goto(`${BASE}${id}/`); await page.locator('live-chart svg').first().waitFor({ timeout: 10000 }).catch(() => problems.add('a chart is not drawn when it comes into view on a slow computer'))
 })()]
 
 // The reading tools. The browser's own AI is played by a stand-in here: what matters is what the page does with it.
@@ -300,7 +327,7 @@ const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => [
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
 // Nothing may wait for ever: a part that is stuck says which one it is.
-const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, reader, offline, pictures }
+const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, slowCharts, reader, offline, pictures }
 const results = await Promise.allSettled(Object.entries(GROUPS_).flatMap(([name, jobs]) => jobs.map((job, i) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} ${i + 1} took longer than ten minutes`)), LIMIT) })]).finally(() => clearTimeout(timer)) })))
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)} ${r.reason.stack?.match(/check\.mjs:\d+:\d+/)?.[0] ?? ""}`)
 await browser.close(); server.close()

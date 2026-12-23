@@ -27,8 +27,8 @@ def test_every_page_is_in_the_menu_and_every_link_works():
 def test_the_guides_come_before_the_story_and_do_not_need_it():
     menu = re.findall(r'\["([a-z-]+)", "', (server.STATIC / "chapters.js").read_text())
     for name in menu[: menu.index("story")]:
-        if name in ("welcome", "choose", "setup"):
-            continue  # these three point ahead to the story
+        if name in ("welcome", "paths", "map", "choose", "setup"):
+            continue  # these point ahead to the story
         assert not re.search("dragon|Greta|Milo", (server.STATIC / "chapters" / f"{name}.html").read_text()), name
 
 

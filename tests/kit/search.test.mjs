@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { SITE } from '../../tools/kit/where.mjs'
-const { esc, makeIndex, near, rank, slug, snippet } = await import(join(SITE, 'kit/text.js'))
+const { esc, makeIndex, mark, match, near, rank, slug, snippet } = await import(join(SITE, 'kit/text.js'))
 const { PAGES } = await import(join(SITE, 'course.js')), { COURSE } = await import(join(SITE, 'config.js'))
 
 const group = { title: 'Basics' }, pages = [{ id: 'a', name: 'Caching', group }, { id: 'b', name: 'Queues', group }]
@@ -29,4 +29,12 @@ test('search.json has every page, and the example word finds something', () => {
 test('a wrong address leads to lessons with a similar name', () => {
   const list = [{ id: 'hash-tables', name: 'Hash tables' }, { id: 'raft', name: 'Consensus: Raft' }]
   assert.deepEqual(near('/hash-table.html', list).map((p) => p.id), ['hash-tables']); assert.deepEqual(near('/en/consensus/', list).map((p) => p.id), ['raft']); assert.deepEqual(near('/', list), [])
+})
+
+test('found words are marked, and the text stays safe', () => {
+  assert.equal(mark('Cache <b> Café', 'cafe cache'), '<mark>Cache</mark> &#60;b&#62; <mark>Café</mark>'); assert.equal(mark('a+b', 'a+b'), '<mark>a+b</mark>'); assert.equal(mark('Raft', ''), 'Raft')
+})
+test('actions are found by name first, then by other words', () => {
+  const things = [{ name: 'Storage settings', also: 'backup restore' }, { name: 'Back up, restore or delete' }]
+  assert.deepEqual(match(things, 'restore').map((t) => [t.name[0], t.exact]), [['B', true], ['S', false]]); assert.equal(match(things, 'stor')[0].exact, false); assert.equal(match(things, 'storage')[0].exact, true); assert.deepEqual(match(things, 'b'), []); assert.deepEqual(match(things, 'age'), [])
 })

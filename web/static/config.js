@@ -1,6 +1,7 @@
 // What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
-export const APP_VERSION = "0.11";
+export const APP_VERSION = "0.12";
 export const RELEASES = [
+  { version: "0.12", date: "2026-12-24", notes: ["Pick a goal on the first page, and see how far you are on each path", "Continue takes you back to the place where you stopped reading", "Search also finds settings, actions and help, and marks the words it found", "Choose lessons by level, length and what you have done"] },
   { version: "0.11", date: "2026-12-24", notes: ["New buttons on every lesson: listen, pause, share and change the font", "In some browsers, summarise or translate a lesson on your own device", "A thin line shows how far you have read, and every lesson has a link to report a mistake", "Every lesson says how hard it is and what to read first"] },
   { version: "0.10", date: "2026-12-24", notes: ["Every lesson has its own address, so you can share it and find it by searching", "Old links still open the right lesson, and Back returns to where you were reading", "Lessons can be read without a connection, and also without JavaScript"] },
   { version: "0.9", date: "2026-12-24", notes: ["Your library: where you stopped, what you saved and what you have done", "Mark a lesson as done, or not done, whenever you like", "A backup now holds your library and settings, and shows what is inside before you add it"] },

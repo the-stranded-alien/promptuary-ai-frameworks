@@ -5,6 +5,7 @@ import { icon } from "../icons.js";
 import { go, publicAddress, read, ROOT, to } from "./address.js";
 import { LiveChart } from "./charts.js";
 import { StepDiagram } from "./diagram.js";
+import { drawPaths } from "./paths.js";
 import { doneRow, libraryPage, paintButtons } from "./library.js";
 import { leaveReader, paintLine, paintReader, readerBar } from "./reader.js";
 import { readLessons, recordProgress, saveLessons } from "./saved.js";
@@ -97,14 +98,6 @@ function followSection(heads, nav) {
   following();
 }
 
-/** On the first page, offer the next lesson you have not read. */
-function offerNext() {
-  const button = document.getElementById("continue"), read = readLessons(), next = PAGES.find((p) => p.id !== "welcome" && !read.has(p.id));
-  if (!button || !next || !PAGES.some((p) => p.id !== "welcome" && read.has(p.id))) return;
-  button.href = to(next.id);
-  button.textContent = `Continue: ${next.name}`;
-}
-
 /** A tick on links to lessons you have done, in the paths and the map. */
 function markRead() { const done = readLessons(); page.querySelectorAll(":is(.path,.map) a").forEach((a) => a.parentElement.classList.toggle("is-done", done.has(read(a.href)?.id))); }
 
@@ -142,15 +135,14 @@ export async function show({ again = false, y = 0 } = {}) {
   page.querySelectorAll('img[src^="img/"]').forEach((img) => { img.src = new URL(img.getAttribute("src"), ROOT); });
   extra.draw?.(page, id);
   contents();
-  offerNext();
   page.querySelectorAll(".example figcaption").forEach((c) => c.insertAdjacentHTML("beforeend", COPY));
   [...page.querySelectorAll(".table")].forEach((box, n) => { if (box.closest("agency-demo")) return; box.tabIndex = 0; box.setAttribute("role", "region"); box.ariaLabel = `Table ${n + 1}`; });
-  markRead(); paintButtons(); paintReader();
+  markRead(); drawPaths(); paintButtons(); paintReader();
   page.querySelectorAll('a[href^="http"]').forEach((a) => { a.target = "_blank"; a.rel = "noreferrer"; });
   document.title = id === "welcome" ? COURSE.name : `${PAGES[i].name} · ${COURSE.name}`;
   const before = JSON.parse(sessionStorage.getItem("place") || "null");
   sessionStorage.removeItem("place");
-  if (before?.id === id) scrollTo(0, before.y);
+  if (before?.id === id) scrollTo(0, before.y ?? before.far * document.documentElement.scrollHeight - innerHeight);
   else if (y || !jump(section)) scrollTo(0, y);
   if (!first) page.focus({ preventScroll: true });
   page.querySelector(".next .on")?.addEventListener("click", () => saveLessons(readLessons().add(id)));
@@ -195,7 +187,7 @@ document.addEventListener("click", (e) => {
   if (at) { e.preventDefault(); go(at.id, at.section); }
 });
 document.querySelector(".skip").onclick = (e) => { e.preventDefault(); page.focus(); };
-addEventListener("progress", () => { drawMenu(); markRead(); paintButtons(); if (current === "library") drawLibrary(); });
+addEventListener("progress", () => { drawMenu(); markRead(); drawPaths(); paintButtons(); if (current === "library") drawLibrary(); });
 addEventListener("pagehide", () => { leave(); leaveReader(); });
 setUpShell({ step(by) { const at = PAGES.findIndex((p) => p.id === current), next = PAGES[at + by]; if (at >= 0 && next) go(next.id); } });
 
