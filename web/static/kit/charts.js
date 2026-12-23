@@ -27,7 +27,7 @@ export class LiveChart extends HTMLElement {
       if (!init) { this.querySelector(".canvas").hidden = true; return; } // the sentence below still tells the result
       this.start = () => { if (!this.isConnected) return; this.chart?.dispose(); this.chart = init(this.querySelector(".canvas"), document.documentElement.classList.contains("dark") ? "promptuary-dark" : "promptuary", { renderer: "svg" }); this.draw(); };
       this.start();
-      this.look = new MutationObserver(this.start); this.look.observe(document.documentElement, { attributeFilter: ["class"] });
+      this.look = new MutationObserver(this.start); this.look.observe(document.documentElement, { attributeFilter: ["class", "data-look"] });
       this.size = new ResizeObserver(() => this.chart?.resize()); this.size.observe(this.querySelector(".canvas"));
     }, { rootMargin: "300px" });
     this.seen.observe(this);

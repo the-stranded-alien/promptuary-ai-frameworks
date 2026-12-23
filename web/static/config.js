@@ -1,6 +1,7 @@
 // What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
-export const APP_VERSION = "0.6";
+export const APP_VERSION = "0.7";
 export const RELEASES = [
+  { version: "0.7", date: "2026-12-23", notes: ["A calmer look that is easier on the eyes when you read for long", "The look you know is still there: choose Bold in Settings, Appearance"], open: ["appearance", "Choose your look"] },
   { version: "0.6", date: "2026-12-23", notes: ["Progress that can’t be read is kept aside, and you can download it in Settings", "You are told when your browser can’t save your progress"] },
   { version: "0.5.1", date: "2026-12-23", notes: ["A link to the course now shows a picture when you share it"] },
   { version: "0.5", date: "2026-12-23", notes: ["Four long pages, one for each framework, with every feature in its official docs", "Build a harness: five new lessons with files, helpers, memory, rules and saved steps", "Pydantic AI is explained as it is today: often enough on its own", "The advice for choosing and combining frameworks is new"] },
@@ -11,7 +12,7 @@ export const RELEASES = [
 ];
 
 // Names are permanent: they hold people's progress. chapters-read and backend-address are from before this was a Promptuary app.
-export const KEYS = { read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
+export const KEYS = { look: "ai-frameworks-look", seen: "ai-frameworks-seen-version", read: "chapters-read", backend: "backend-address", theme: "ai-frameworks-theme", contrast: "ai-frameworks-contrast", backup: "ai-frameworks-last-backup", reading: "ai-frameworks-reading" };
 
 export const COURSE = {
   app: "promptuary-ai-frameworks", // in the names of backups, and the repo on GitHub: never change it

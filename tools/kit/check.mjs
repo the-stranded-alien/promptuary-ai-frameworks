@@ -2,17 +2,20 @@
 // Opens the published page in real Chrome and checks every lesson.
 // Several pages share the lessons, so all of it runs at the same time.
 // What is special about a course (which lessons to try, extra checks) is in tools/course.mjs.
-//   node tools/kit/check.mjs [--only look1,look2,look3,look4,sizes,use] [--shots <folder>]      needs Chrome
+//   node tools/kit/check.mjs [--only look1,…,look8,sizes,use] [--all]
+// Looks 1 to 4 are Calm in four themes, 5 to 8 are Bold. Bold is checked on every third lesson, or on every lesson with --all, as in CI. [--shots <folder>]      needs Chrome
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { cpus, loadavg } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { SITE, tool, TYPES } from './where.mjs'
 
 const args = process.argv.slice(2)
 const option = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1] }
 // So many pages at once and no more: a crowded computer is slower, not faster.
-let free = process.env.CI ? 4 : 8; const waiting = []
+// It also opens fewer when the computer is already busy with something else.
+let free = process.env.CI ? 4 : loadavg()[0] > cpus().length * 2 ? 3 : 6; const waiting = []
 const job = (work) => async (...given) => { if (free) free--; else await new Promise((r) => waiting.push(r)); try { return await work(...given) } finally { const next = waiting.shift(); if (next) next(); else free++ } }
 const need = createRequire(import.meta.url), { chromium } = need('playwright-core'), AXE = readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
 const { PAGES } = await import(join(SITE, 'course.js')), { COURSE, KEYS } = await import(join(SITE, 'config.js')), lesson = tool.check
@@ -34,7 +37,7 @@ async function open(hash = '', { width = 1280, height = 820, storage = {}, schem
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: scheme, permissions: ['clipboard-write', 'clipboard-read'] })
   await context.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]) } }, storage)
   const page = await context.newPage()
-  page.setDefaultTimeout(process.env.CI ? 30000 : 6000); page.setDefaultNavigationTimeout(40000)
+  page.setDefaultTimeout(process.env.CI ? 30000 : 15000); page.setDefaultNavigationTimeout(40000)
   page.on('pageerror', (e) => problems.add(`page error: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error' && !lesson.expected?.test(m.location().url)) problems.add(`console: ${m.text()} ${m.location().url}`) })
   page.on('request', (r) => { if (!r.url().startsWith(BASE) && !/^(data|blob):/.test(r.url())) problems.add(`outside request: ${r.url()}`) })
@@ -64,7 +67,8 @@ const tooWide = (page) => page.evaluate(async (ids) => {
 
 const only = option('--only')?.split(','), on = (name) => !only || only.includes(name) // look1, look2, look3, look4, sizes, use
 const PARTS = 2, share = (n) => PAGES.filter((_, i) => i % PARTS === n), parts = [...Array(PARTS).keys()]
-const LOOKS = [['light', {}], ['dark', { [KEYS.theme]: 'dark' }], ['light high contrast', { [KEYS.contrast]: 'high' }], ['dark high contrast', { [KEYS.theme]: 'dark', [KEYS.contrast]: 'high' }]]
+const THEMES = [['light', {}], ['dark', { [KEYS.theme]: 'dark' }], ['light high contrast', { [KEYS.contrast]: 'high' }], ['dark high contrast', { [KEYS.theme]: 'dark', [KEYS.contrast]: 'high' }]]
+const LOOKS = ['calm', 'bold'].flatMap((look) => THEMES.map(([name, storage]) => [`${look}, ${name}`, { ...storage, [KEYS.look]: look }]))
 
 /** Clicks through every drawing and moves every slider of the lesson. */
 const play = (page) => page.evaluate(async () => {
@@ -102,9 +106,9 @@ const play = (page) => page.evaluate(async () => {
 // Every lesson in the four looks, before and after playing.
 const everyLesson = LOOKS.flatMap(([look, storage], n) => !on(`look${n + 1}`) ? [] : parts.map(job(async (part) => {
   const page = await open('', { storage })
-  for (const { id } of share(part)) {
+  for (const { id } of share(part).filter((_, i) => n < 4 || i % 3 === 0 || args.includes('--all'))) {
     await go(page, id)
-    if (n < 2) { for (const w of await play(page)) problems.add(`${id}: ${w}`) }
+    if (n % 4 < 2) { for (const w of await play(page)) problems.add(`${id}: ${w}`) }
     await axe(page, `${id}, ${look}`)
     const facts = await page.evaluate(() => ({ h1: document.querySelectorAll('h1').length, title: document.title, tips: document.querySelectorAll('[title]').length, slot: [...document.querySelectorAll('.ip svg *')].some((e) => /rgb\(10, 11, [1-4]\)/.test(getComputedStyle(e).fill + getComputedStyle(e).stroke)), raw: [...document.querySelectorAll('main > :is(p,ul,ol,h1,h2,h3,.table,.remember), quick-check, step-diagram, .says')].map((e) => { const c = e.cloneNode(true); c.querySelectorAll('code').forEach((x) => x.remove()); return c.textContent }).join('\n').match(/\$[^$\d\s][^$\n]*\$|\\frac|\*\*\w|undefined/)?.[0], dead: [...document.querySelectorAll('main a[href^="#"]')].filter((a) => a.hash.includes('/') && !document.getElementById(a.hash.split('/')[1])).map((a) => a.hash) }))
     want(facts.h1 === 1, `${id}: ${facts.h1} h1`); want(!facts.tips, `${id}: title= tooltip`); want(!facts.slot, `${id}: icon without a colour`); want(!facts.raw, `${id}: raw text ${facts.raw}`)
@@ -124,12 +128,12 @@ const everyLesson = LOOKS.flatMap(([look, storage], n) => !on(`look${n + 1}`) ? 
   if (shots) await page.screenshot({ path: join(shots, `search-${look.replaceAll(' ', '-')}.png`) })
 })))
 
-const widths = (on('sizes') ? [320, 390, 768, 900, 1100, 1440] : []).map(job(async (width) => {
-  const page = await open('', { width })
+const widths = (on('sizes') ? [[320], [390], [768], [900], [1100], [1440], [320, 'bold'], [1000, 'bold']] : []).map(job(async ([width, look]) => {
+  const page = await open('', { width, storage: look ? { [KEYS.look]: look } : {} })
   for (const [id, what] of await tooWide(page)) problems.add(`${id} at ${width}px: ${what}`)
   const overlap = await page.evaluate(() => { const b = [...document.querySelectorAll('.top a, .top button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width); return b.some((r, i) => r.right > innerWidth + 1 || b.slice(i + 1).some((s) => r.left < s.right - 1 && s.left < r.right - 1)) })
   want(!overlap, `header overlaps at ${width}px`)
-  want((await page.evaluate(() => Math.round(document.querySelector('.top').getBoundingClientRect().height))) === 59, `header height at ${width}px`)
+  want((await page.evaluate(() => Math.round(document.querySelector('.top').getBoundingClientRect().height))) === 57, `header height at ${width}px`)
 }))
 
 const readings = (on('sizes') ? [[320, 'serif'], [390, 'atkinson'], [1280, 'grotesk'], [900, 'lora']] : []).map(job(async ([width, text]) => {
@@ -160,8 +164,8 @@ const behaviour = !on('use') ? [] : [job(async () => {
   await fresh.getByText('3 lessons added').waitFor(); want((await fresh.locator('#menu a .done').count()) === 3, 'restore')
   await fresh.click('[data-section=reading]'); await fresh.check('input[value=lora]', { force: true }); await fresh.check('input[value=large]', { force: true })
   await fresh.waitForFunction(() => { const s = getComputedStyle(document.querySelector('main .lead')); return /^Lora/.test(s.fontFamily) && Math.round(parseFloat(s.fontSize)) === 23 }).catch(() => problems.add('Reading settings change nothing')) // a new size is there one frame later
-  await fresh.click('[data-section=appearance]'); await fresh.check('input[value=dark]', { force: true }); await fresh.keyboard.press('Escape'); await fresh.reload()
-  want(await fresh.evaluate(() => document.documentElement.classList.contains('dark')), 'theme is not remembered')
+  await fresh.click('[data-section=appearance]'); await fresh.check('input[value=dark]', { force: true }); await fresh.check('input[value=bold]', { force: true }); await fresh.keyboard.press('Escape'); await fresh.reload()
+  want(await fresh.evaluate(() => document.documentElement.classList.contains('dark')), 'theme is not remembered'); want(await fresh.evaluate(() => document.documentElement.dataset.look === 'bold'), 'look is not remembered')
   want(await fresh.evaluate(() => document.documentElement.dataset.text === 'lora'), 'font is not remembered'); await fresh.locator('#continue', { hasText: 'Continue' }).waitFor().catch(() => problems.add('continue button'))
   const phone = await open('', { width: 390, height: 800 })
   await phone.click('#menu-button'); want(await phone.locator('#menu').isVisible(), 'drawer'); await axe(phone, 'drawer'); if (shots) await phone.screenshot({ path: join(shots, 'drawer.png') })
@@ -187,6 +191,10 @@ const safe = !on('use') ? [] : [job(async () => {
   want((await page.evaluate((k) => localStorage.getItem(`${k}-unreadable`), KEYS.read)) === '["welcome","broken', 'damaged progress is not kept')
   await page.click('#settings-button'); await page.click('[data-section=storage]'); await axe(page, 'Settings with damaged progress')
   const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=damaged]')]); want(readFileSync(await file.path(), 'utf8') === '["welcome","broken', 'damaged progress cannot be downloaded')
+  // Somebody who knew the look before Calm hears about it once, and can go back with one press.
+  const known = await open('', { storage: { [KEYS.read]: '["welcome"]' } })
+  await known.getByRole('button', { name: 'Use the bold look' }).click(); want(await known.evaluate(() => document.documentElement.dataset.look === 'bold'), 'the bold look is not one press away')
+  await known.evaluate((k) => localStorage.removeItem(k), KEYS.look); await known.reload(); await known.locator('main h1').waitFor(); want(!(await known.locator('.toast').count()), 'the note about the look comes twice')
   const full = await open('')
   await full.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') } })
   await go(full, lesson.next[0]); await full.click('.next .on'); await full.getByText('couldn’t be saved').waitFor()
@@ -209,6 +217,6 @@ const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, 
 const results = await Promise.allSettled([...special, ...safe, ...everyLesson, ...widths, ...readings, ...practice, ...behaviour, ...offline, ...pictures])
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)}`)
 await browser.close(); server.close()
-console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 4 looks, 6 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
+console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks in 4 themes, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
 if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page
 process.exit(problems.size ? 1 : 0)

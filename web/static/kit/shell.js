@@ -27,10 +27,14 @@ const theme = () => (["light", "dark"].includes(get(KEYS.theme)) ? get(KEYS.them
 const isDark = () => theme() === "dark" || (theme() === "system" && asks("(prefers-color-scheme: dark)"));
 const isHigh = () => (get(KEYS.contrast) ? get(KEYS.contrast) === "high" : asks("(prefers-contrast: more)"));
 
+/** Calm is for long reading, Bold is the look the courses began with. */
+const look = () => (get(KEYS.look) === "bold" ? "bold" : "calm");
+
 function paintLook() {
   const root = document.documentElement, dark = isDark();
   root.classList.toggle("dark", dark);
   root.classList.toggle("high-contrast", isHigh());
+  root.dataset.look = look();
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--surface").trim();
   const label = `Switch to ${dark ? "light" : "dark"} theme`, button = $("theme-button");
   button.innerHTML = icon(dark ? "Sun" : "Moon");
@@ -63,7 +67,9 @@ const title = (id, text, note = "") => `<header class="dialog-title"><div><h2 id
 const SECTIONS = [["appearance", "Appearance", "Appearance"], ["reading", "Reading", "Reading"], ["storage", "Storage", "Storage"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
 const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
 const PANELS = {
-  appearance: () => `<fieldset class="themes"><legend>Theme</legend>${[["system", "System", "SystemTheme"], ["light", "Light", "Sun"], ["dark", "Dark", "Moon"]].map(([id, label, ic]) => `
+  appearance: () => `<fieldset class="themes two"><legend>Look</legend>${[["calm", "Calm", "Easy on the eyes, for long reading"], ["bold", "Bold", "Thick lines and strong colours"]].map(([id, label, hint]) => `
+      <label class="theme-card"><input type="radio" name="look" value="${id}" ${look() === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${label}</span><small>${hint}</small></label>`).join("")}</fieldset>
+    <fieldset class="themes"><legend>Theme</legend>${[["system", "System", "SystemTheme"], ["light", "Light", "Sun"], ["dark", "Dark", "Moon"]].map(([id, label, ic]) => `
       <label class="theme-card"><input type="radio" name="theme" value="${id}" ${theme() === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${icon(ic, 16)}${label}</span></label>`).join("")}</fieldset>
     <p class="hint">System follows your device, and changes when it does.</p>
     <label class="set-row"><div><b>High contrast</b><p>Stronger text and borders. Works with light and dark.</p></div><input type="checkbox" role="switch" class="switch" id="contrast" ${isHigh() ? "checked" : ""}></label>`,
@@ -88,7 +94,7 @@ const PANELS = {
     <p class="hint" id="storage-says" role="status"></p>
     ${row("Delete my progress", "Marks every lesson as not done. Your settings stay.", `<button class="btn danger" data-act="delete" ${done ? "" : "disabled"}>${icon("Trash", 16)}Delete my progress</button>`)}`;
   },
-  versions: () => RELEASES.map((r) => `<div class="release"><h4>${r.version}</h4><time datetime="${r.date}">${day(r.date)}</time><ul>${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul></div>`).join(""),
+  versions: () => RELEASES.map((r) => `<div class="release"><h4>${r.version}</h4><time datetime="${r.date}">${day(r.date)}</time><ul>${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul>${r.open ? `<button class="btn" data-section="${r.open[0]}">${r.open[1]}</button>` : ""}</div>`).join(""),
   about: () => `<div class="about"><img src="favicon.svg" alt="" width="48" height="48"><h4>Promptuary ${COURSE.name} <span class="chip">Version ${APP_VERSION}</span></h4>
     <p>${COURSE.about}</p>
     <p class="private">${icon("Lock", 16)}Runs on your device. Nothing is uploaded.</p>
@@ -156,6 +162,7 @@ function setUpSettings() {
     if (act) ACTIONS[act](say);
   });
   dialog.addEventListener("change", async (e) => {
+    if (e.target.name === "look") changeLook(KEYS.look, e.target.value);
     if (e.target.name === "theme") changeLook(KEYS.theme, e.target.value === "system" ? null : e.target.value);
     if ("reading" in e.target.dataset) changeReading({ [e.target.name]: e.target.value });
     if (e.target.id === "contrast") changeLook(KEYS.contrast, e.target.checked ? "high" : "normal");
@@ -231,10 +238,13 @@ export function setUpShell({ step }) {
   paintLook();
   paintReading();
   for (const query of ["(prefers-color-scheme: dark)", "(prefers-contrast: more)"]) matchMedia(query).addEventListener("change", paintLook);
-  addEventListener("storage", (e) => { if ([KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
+  addEventListener("storage", (e) => { if ([KEYS.look, KEYS.theme, KEYS.contrast, null].includes(e.key)) paintLook(); if ([KEYS.reading, null].includes(e.key)) paintReading(); if ([KEYS.read, null].includes(e.key)) dispatchEvent(new Event("progress")); });
   let told = false; // once is enough: every lesson would say it again
   addEventListener("not-saved", () => { if (!told) toast("Your progress couldn’t be saved: this browser’s storage is full or turned off.", { label: "Back up", run: () => ACTIONS.backup(() => {}) }); told = true; });
   if (isDamaged()) toast("Some of your progress couldn’t be read. It is kept safe.", { label: "Show me", run: () => openSettings("storage") });
+  // Calm replaced the look people knew. They hear it once, and can go back with one press.
+  else if (!get(KEYS.seen) && !get(KEYS.look) && [KEYS.read, KEYS.theme, KEYS.contrast, KEYS.reading].some(get)) toast("New: a calmer look for long reading.", { label: "Use the bold look", run: () => changeLook(KEYS.look, "bold") });
+  set(KEYS.seen, APP_VERSION);
   setUpSettings();
   closeOnBackdrop($("help-dialog"));
   closeOnBackdrop($("search-dialog"));

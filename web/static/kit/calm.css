@@ -1,0 +1,51 @@
+/* Calm, the look of every course unless the reader chooses Bold (Settings, Appearance).
+   kit.css draws Bold: ink lines, flat fills, hard shadows. This file quietens it for long reading. Loaded last. */
+html:not([data-look=bold]){
+  &{--bg-app:#FAFAF8;--surface:#FFFFFF;--surface-2:#F6F6F3;--surface-3:#EFEEEA;--code-bg:#F7F7F4;--text-1:#25232C;--text-2:#54515E;--text-3:#6B6875;--ink-line:#DEDCD5;--draw:#8B8894;--line:1px solid var(--ink-line);--thick:1px solid var(--ink-line);--hard:transparent;--shadow-sm:none;--shadow-md:none;--shadow-lg:0 8px 28px rgb(20 18 30/.10);--shadow-xl:0 18px 60px rgb(20 18 30/.20)}
+  &.dark{--bg-app:#17161B;--surface:#1D1C22;--surface-2:#232229;--surface-3:#2B2A32;--code-bg:#1B1A20;--text-1:#DDDBE3;--text-2:#B0ADBA;--text-3:#95929F;--ink-line:#35333D;--draw:#85828F;--shadow-xl:0 18px 60px rgb(0 0 0/.5)}
+  body{background-image:none}
+  main,.reading-preview{--fs-lg:calc(17px*var(--s));--lh:1.7}
+  .top{background:var(--surface)}.top::before{display:none}
+  #menu{background:var(--bg-app)}
+  h1{font-size:calc(clamp(28px,3.4vw,38px)*var(--s,1));font-weight:750;line-height:1.15}
+  h2{font-size:calc(23px*var(--s,1));font-weight:700}
+  main .lead{color:var(--text-2)}main>:is(p,ul,ol):not(.path,.map,.trace){max-width:70ch}main>.lead{max-width:62ch}
+  .hl{margin:0;padding:0;background:none;color:inherit;border:0;border-radius:0;box-shadow:none;transform:none;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.12em;text-underline-offset:.14em}
+  :is(.button,.btn,.actions button,dialog form button){font-weight:600;box-shadow:none}
+  :is(.button,.btn,.actions button,dialog form button):not(:disabled):is(:hover,:active){transform:none;box-shadow:none}
+  .actions .button{min-height:44px;border-width:1px}button.main.main,.button.main{border-color:transparent}
+  .pr-icon-btn:hover{background:var(--surface-3);--ip-mc-stroke:var(--mark);--ip-mc-fill:var(--accent);--ip-mc-inner-stroke:var(--mark-in)}
+  .card,&.dark .card{--ink-line:inherit;border:1px solid var(--edge);background:var(--surface);color:var(--text-1);border-radius:var(--radius-md);box-shadow:none}
+  &{--edge:#DEDCD5;--mark:color-mix(in srgb,var(--accent) 45%,#14102a);--mark-in:#fff}
+  &.dark{--edge:#35333D;--mark:color-mix(in srgb,var(--accent) 35%,#fff);--mark-in:#17161B}
+  .card b::before{content:"";display:inline-block;width:11px;height:11px;margin-right:9px;border-radius:3px;background:var(--fill)}.card b{font-size:calc(18px*var(--s,1));font-weight:700}.card small{color:var(--text-2);font-weight:450}
+  .card:hover,.next-link:hover{transform:none;box-shadow:none;background:var(--surface-2)}
+  .next-link.on{background:var(--surface);color:var(--text-1);border-color:var(--accent)}.next-link.on small{color:var(--text-2)}
+  .remember{border:0;border-left:3px solid var(--accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;background:var(--accent-soft);font-weight:450}
+  .facts{gap:4px 14px}.facts span,.facts .level.level{padding:0;border:0;background:none;color:var(--text-2);font-weight:450}.facts>span:first-child,main[data-fw] .facts>span:first-child{background:none;color:var(--text-1);font-weight:600}
+  .listen{border:0;background:none;padding:0 4px;color:var(--text-2)}
+  main[data-fw] h2::before{display:none}main[data-fw] .facts>span:first-child::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:3px;background:var(--fw)}
+  th,&.dark th{background:var(--surface-2);font-weight:650}
+  #menu .menu-list a[aria-current]{background:var(--accent-soft);color:var(--text-1);font-weight:600;outline:0}
+  .bar{height:6px;border:0;border-radius:9px;background:var(--surface-3)}.bar i{box-shadow:none;border-radius:9px}
+  .contents a[aria-current]{border-left-width:2px;padding-left:12px;font-weight:600}
+  .dialog-title{background:var(--surface)}
+  .settings-body nav button[aria-current]{background:var(--surface-3);color:var(--text-1);outline:0;--ip-mc-stroke:var(--mark);--ip-mc-fill:var(--accent);--ip-mc-inner-stroke:var(--mark-in)}
+  .theme-card:has(:checked),.choice:has(:checked),.choice:has(:checked):hover{border-color:var(--accent-ink);background:var(--accent-soft);color:var(--text-1);box-shadow:inset 0 0 0 1px var(--accent-ink);--ip-mc-stroke:var(--mark);--ip-mc-fill:var(--accent);--ip-mc-inner-stroke:var(--mark-in)}
+  :is(step-diagram,live-chart)>header,.example figcaption{background:var(--surface-2)}
+  .panel li{border-left:2px solid var(--draw)}.panel li.new{background:color-mix(in srgb,var(--accent) 20%,var(--surface));color:var(--text-1);border-color:var(--accent-ink)}.dots i{border-width:1.5px;border-color:var(--draw)}
+  thead td{background:var(--surface-2)}.flow li::before{background:var(--surface-3);color:var(--text-1);border:0}
+  .stage-scroll{background-image:none}.stage .line{stroke:var(--draw);stroke-width:1.5}.stage .line.on{stroke:var(--accent-ink);stroke-width:3}.stage .head{fill:var(--draw)}.stage .head-on{fill:var(--accent-ink)}
+  .stage .box{border:1.5px solid color-mix(in srgb,var(--b,var(--draw)) 50%,var(--surface));box-shadow:none}
+  .box.on,.stage .box.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--text-1);border-color:var(--accent-ink);transform:none;box-shadow:none}.box.on :is(b,small){color:var(--text-1)}
+  .maths{border:0;border-radius:var(--radius-sm);background:var(--surface-2)}
+  :is(.code,.out){border-width:1px}code{border:0;background:var(--surface-3)}pre code{background:none}
+  output{border:0;background:var(--surface-3);color:var(--text-1)}
+  .toast-area .toast{border:0;box-shadow:var(--shadow-lg)}:focus-visible{outline-width:2px}
+  .stage .box[data-kind]{--b:var(--c)}.packet{border:1.5px solid var(--draw);box-shadow:none}
+  #menu summary b[style]{position:relative;padding-left:21px}#menu summary b[style]::before{position:absolute;left:0;top:.38em;width:11px;height:11px;border:0;border-radius:3px}
+  .contents a:not([aria-current]){border-color:var(--ink-line)}
+  /* High contrast keeps the shapes and makes lines and text strong */
+  &.high-contrast{--ink-line:var(--border-strong);--edge:var(--border-strong);--draw:var(--text-2);--text-3:var(--text-2);--accent-soft:color-mix(in srgb,var(--accent) 14%,transparent)}
+  &.high-contrast:not(.dark){--text-1:#13111F;--text-2:#2E2B38}&.high-contrast.dark{--text-1:#FFFFFF;--text-2:#E6E3FA}
+}

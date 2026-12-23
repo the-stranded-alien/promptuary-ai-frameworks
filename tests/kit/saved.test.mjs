@@ -18,7 +18,7 @@ const saved = await import(join(SITE, 'kit/saved.js'))
 beforeEach(() => { store = new Map(); full = false; heard = [] })
 const old = JSON.parse(readFileSync(join(ROOT, 'tests/saved-data.json'), 'utf8')) // how a browser and a backup looked in an earlier version
 
-test('the names in the browser are the ones people already have', () => assert.deepEqual(KEYS, old.keys))
+test('the names in the browser are the ones people already have', () => { for (const [k, name] of Object.entries(old.keys)) assert.equal(KEYS[k], name) })
 test('progress and settings of an earlier version are read', () => {
   for (const [k, v] of Object.entries(old.browser)) store.set(k, v)
   assert.deepEqual([...saved.readLessons()], old.lessons)
@@ -93,6 +93,6 @@ test('versions: the same number everywhere, newest first, at most four notes', (
 })
 test('the page uses the same names before the first paint', () => {
   const html = readFileSync(join(SITE, 'index.html'), 'utf8')
-  for (const k of ['theme', 'contrast', 'reading']) assert.ok(html.includes(`'${KEYS[k]}'`), KEYS[k])
+  for (const k of ['look', 'theme', 'contrast', 'reading']) assert.ok(html.includes(`'${KEYS[k]}'`), KEYS[k])
   assert.ok(html.includes(`<title>${COURSE.name}</title>`)); assert.ok(COURSE.app.endsWith(tool.id))
 })

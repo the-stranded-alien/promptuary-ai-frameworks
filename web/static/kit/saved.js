@@ -55,7 +55,7 @@ export function saveLessons(lessons) {
 
 export const makeBackup = () => JSON.stringify({
   app: COURSE.app, version: 1, appVersion: APP_VERSION, createdAt: new Date().toISOString(), counts: { lessons: readLessons().size },
-  lessons: [...readLessons()], settings: { theme: get(KEYS.theme), contrast: get(KEYS.contrast), ...(KEYS.backend ? { backend: get(KEYS.backend) } : {}), reading: readReading() },
+  lessons: [...readLessons()], settings: { look: get(KEYS.look), theme: get(KEYS.theme), contrast: get(KEYS.contrast), ...(KEYS.backend ? { backend: get(KEYS.backend) } : {}), reading: readReading() },
 }, null, 1);
 
 /** Checks a backup before anything changes. Throws an Error with words for the reader. */
