@@ -3,13 +3,15 @@ import { CHARTS } from "../chart-list.js";
 import { esc } from "./text.js";
 import { still } from "./saved.js";
 
+/** Where the sliders and choices stand before anybody moves them. */
+export const valuesOf = (spec) => ({ choice: 0, ...Object.fromEntries((spec.sliders || []).map(([key, , , , start]) => [key, start])) });
 
 let made = 0;
 export class LiveChart extends HTMLElement {
   connectedCallback() {
     if (this.spec) return;
     const spec = (this.spec = CHARTS[this.getAttribute("name")]), id = `chart-${++made}`, heading = esc(this.getAttribute("heading"));
-    this.values = { choice: 0, ...Object.fromEntries((spec.sliders || []).map(([key, , , , start]) => [key, start])) };
+    this.values = valuesOf(spec);
     this.innerHTML = `<header><b>${heading}</b></header>
       ${spec.sliders ? `<div class="sliders">${spec.sliders.map(([key, label, min, max, start, step = 1]) => `<label for="${id}-${key}"><span>${esc(label)} <output>${start}</output></span><input type="range" id="${id}-${key}" name="${key}" min="${min}" max="${max}" step="${step}" value="${start}"></label>`).join("")}</div>` : ""}
       ${spec.choices ? `<fieldset class="choices"><legend>${esc(spec.choices[0])}</legend>${spec.choices[1].map(([text], i) => `<label class="choice"><input type="radio" name="${id}" value="${i}" ${i ? "" : "checked"}>${esc(text)}</label>`).join("")}</fieldset>` : ""}

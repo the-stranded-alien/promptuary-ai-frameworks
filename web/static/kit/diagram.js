@@ -90,7 +90,7 @@ export class StepDiagram extends HTMLElement {
     const end = spot(to), start = from ? spot(from) : end;
     for (const point of [start, end]) point.x = Math.max(0, Math.min(point.x, this.stage.offsetWidth - this.packet.offsetWidth));
     this.moving?.revert?.();
-    if (still() || !from) { this.packet.style.transform = `translate(${end.x}px,${end.y}px)`; return; }
+    if (still() || !from || this.closest("[data-still]")) { this.packet.style.transform = `translate(${end.x}px,${end.y}px)`; return; }
     this.moving = animate(this.packet, { translateX: [start.x, end.x], translateY: [start.y, end.y], duration: 650, ease: "inOutQuad" });
   }
   /** On a phone the drawing is wider than the screen: bring the active box into view, without moving the page. */

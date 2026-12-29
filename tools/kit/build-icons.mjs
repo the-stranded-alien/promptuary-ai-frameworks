@@ -15,6 +15,7 @@ const ICONS = {
   Search: 'Search', Settings: 'SettingTwo', Help: 'Help', Sun: 'Sun', Moon: 'Moon', SystemTheme: 'Computer', X: 'Close', Check: 'Check',
   Copy: 'Copy', Download: 'Download', Upload: 'Upload', Trash: 'Delete', Lock: 'Lock', Info: 'Info', Shield: 'Shield',
   Storage: 'HardDisk', Versions: 'History', Appearance: 'Platte', Menu: 'MenuUnfoldOne', Reading: 'FontSize', Link: 'LinkOne', Down: 'Down', Play: 'Play', Pause: 'PauseOne', Sepia: 'BookOpen', Bookmark: 'Bookmark', Sparkle: 'Magic', Translate: 'Translate', Accessibility: 'Contrast', Features: 'Lightning', App: 'DownloadComputer', Speak: 'VolumeNotice',
+  Slides: 'Ppt', Back: 'Left', Next: 'Right', Overview: 'GridFour', FullScreen: 'FullScreen', Notes: 'Notes', Reset: 'Refresh',
 }
 const SLOTS = ['#0a0b01', '#0a0b02', '#0a0b03', '#0a0b04']
 const out = Object.entries(ICONS).map(([name, source]) => {

@@ -4,6 +4,7 @@ import { icon } from "../icons.js";
 import { PAGES } from "../course.js";
 import { go, ROOT } from "./address.js";
 import { opened } from "./library.js";
+import { slides } from "./reader.js";
 import { nextUp } from "./paths.js";
 import { readLessons, readLibrary } from "./saved.js";
 import { changeLook, closeOnBackdrop, isDark, isHigh, look, openSettings, SECTIONS, title } from "./shell.js";
@@ -17,6 +18,7 @@ export const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 const SHORTCUTS = [[mac ? "⌘ K" : "Ctrl K", "Search lessons, settings and help"], ["S", "Save this lesson"], ["[", "Previous lesson"], ["]", "Next lesson"], ["?", "Open Help"], ["Esc", "Close a dialog"]];
 const to = (section, text) => `<p><button class="btn" data-open="${section}">${text}</button></p>`, page = (id, text) => `<p><button class="btn" data-go="${id}">${text}</button></p>`;
+const SLIDE_KEYS = [["→", "Next step or slide. Also Space and Page Down"], ["←", "Back. Also Page Up"], ["Home", "First slide. End is the last"], ["12 ↵", "Go to slide 12"], ["N", "Speaker window, with notes and a timer"], ["O", "Overview of all slides"], ["F", "Full screen"], ["B", "Black screen"], ["T", "Light, dark or sepia"], ["Esc", "Close"]];
 /** Each course adds its own in config.js, and they come first. */
 const TOPICS = [
   ...COURSE.help,
@@ -24,6 +26,7 @@ const TOPICS = [
   ["Drawings and charts", "<p>Press Next under a drawing to go one step on, or Play to watch it. Move the sliders of a chart: the sentence below says what changed.</p>"],
   ["Your progress", `<p>A lesson counts as done when you press Next or Mark as done at its end. Save keeps one for later. Both are in Your library, at the top of the menu, and stay in this browser.</p>${page("library", "Open your library")}`],
   ["Practice, and why things come back", `<p>A word you have seen and a question you missed come back after 1, 3, 7, 16 and 35 days. Just before you forget is the best time to repeat. What is ready today is in Your library.</p>${page("practice", "Test yourself")}${page("flashcards", "Flash cards")}`],
+  ["Slides: present or download a lesson", `<p>Press Slides at the top of a lesson. Present it, or a whole module, or download it as PowerPoint or PDF. Presenting doesn’t mark a lesson as done.</p><dl class="keys">${SLIDE_KEYS.map(([k, what]) => `<div><dt><kbd>${k}</kbd></dt><dd>${what}</dd></div>`).join("")}</dl><p>To record without any buttons, add <code>?present=lesson&amp;clean=1</code> to the address of a lesson. With <code>present=module</code> it is the whole module, and with <code>slide=12</code> it begins there.</p>`],
   ["Fonts, text size and column width", `<p>Choose a font, larger text, more space between lines, or a wider column.</p>${to("reading", "Open Reading")}`],
   ["Dark, sepia, high contrast and the Bold look", `<p>The course follows your device until you choose. Calm is made for long reading. Bold has thick lines and strong colours.</p>${to("appearance", "Open Appearance")}`],
   ["Listen, summarise and translate", `<p>The buttons at the top of a lesson read it aloud and share it. In some browsers they also summarise or translate it. All of it happens on your device.</p>${to("features", "Open Features")}`],
@@ -61,6 +64,7 @@ function things() {
     ...(button("[data-done]") ? [act("Check", button("[data-done]").textContent.trim(), "finished progress", press("[data-done]"))] : []),
     ...(button("[data-tool=listen]") ? [act("Speak", "Listen to this lesson", "read aloud speech", press("[data-tool=listen]"))] : []),
     ...(button("[data-tool=share]") ? [act("Link", "Share this lesson", "copy link address", press("[data-tool=share]"))] : []),
+    ...(button("[data-tool=slides]") ? [act("Slides", "Present this lesson", "slides slideshow presentation powerpoint video record", () => slides((m) => m.present({ scope: "lesson", id: $("page").dataset.at }))), act("Download", "Download the slides", "powerpoint pptx pdf presentation present", () => slides((m) => m.openSlides($("page").dataset.at)))] : []),
     act(dark ? "Sun" : "Moon", `Use the ${dark ? "light" : "dark"} theme`, "appearance colour mode night", () => changeLook(KEYS.theme, dark ? "light" : "dark")),
     act("Settings", `Turn high contrast ${high ? "off" : "on"}`, "accessibility theme", () => changeLook(KEYS.contrast, high ? "normal" : "high")),
     act("Settings", `Use the ${bold ? "Calm" : "Bold"} look`, "appearance style", () => changeLook(KEYS.look, bold ? null : "bold")),

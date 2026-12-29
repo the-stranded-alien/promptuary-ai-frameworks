@@ -1,0 +1,132 @@
+/* Slides: the stage, the speaker window, the overview, the dialog and print. Loaded only when somebody uses them.
+   A slide is always 1920 × 1080 and is scaled as a whole. Nothing on it may depend on the size of the window, or on Settings, Reading. */
+.slide{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:1920px;height:1080px;padding:76px 100px 0;overflow:hidden;background:var(--bg-app);color:var(--text-1);text-align:left;
+  --font-sans:"Inter",system-ui,sans-serif;--font-mono:"JetBrains Mono",monospace;font:400 42px/1.35 var(--font-sans);letter-spacing:-.01em;hyphens:none;user-select:none}
+.slide.dense{font-size:36px}
+.slide :is(h2,h3,p,ul,ol,li,table,pre){margin:0}
+.slide header{display:flex;align-items:flex-start;gap:26px}
+.slide.slide h2{flex:1;margin:0;font:700 64px/1.14 var(--font-sans);letter-spacing:-.03em;text-wrap:balance}
+.slide .mark{flex:none;display:inline-block;width:14px;height:56px;margin-top:9px;border-radius:5px;background:var(--module)}
+.slide .part{flex:none;margin-top:18px;font:500 32px/1.3 var(--font-mono);color:var(--text-3)}
+.slide .body{display:flex;flex-direction:column;justify-content:safe center;min-height:0;padding:36px 0 28px 40px}
+.slide footer{display:flex;align-items:center;gap:12px;height:76px;border-top:2px solid var(--ink-line);color:var(--text-3);font-size:24px;line-height:1}
+.slide footer img{display:block}.slide footer b{font-weight:700;color:var(--text-2)}.slide footer em{flex:1;margin-left:16px;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slide .number{font:600 26px/1 var(--font-mono);color:var(--text-2)}
+
+/* what can be on it */
+.said{display:grid;gap:32px}
+.slide .said>:is(ul,ol),.slide .steps{display:grid;gap:26px;padding-left:1.35em}.dense .said>:is(ul,ol){gap:20px}
+.slide li::marker{color:var(--accent-ink);font-weight:700}
+.slide li :is(ul,ol){padding-left:1.2em}
+.slide strong,.slide b{font-weight:700}
+.slide :is(code,kbd){padding:.04em .22em;border:0;border-radius:8px;background:var(--surface-3);color:inherit;font:500 max(32px,.88em)/1.3 var(--font-mono);overflow-wrap:anywhere}
+.slide pre.code{max-height:none;padding:30px 36px;overflow:hidden;border:2px solid var(--ink-line);border-radius:18px;background:var(--code-bg);font:400 32px/1.45 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+.slide table{width:100%;border-collapse:collapse;border:2px solid var(--ink-line);background:var(--surface);font-size:34px;line-height:1.3}.dense table{font-size:32px}
+.slide :is(th,td){padding:17px 26px;border-bottom:2px solid var(--ink-line);text-align:left;vertical-align:top;overflow-wrap:break-word}.dense :is(th,td){padding:13px 22px}.slide :is(th,thead td){background:var(--surface-2);color:var(--text-2);font-weight:650}
+.slide .remember{max-width:none;margin:0;padding:30px 40px;border:0;border-left:10px solid var(--accent);border-radius:0 18px 18px 0;background:var(--accent-soft);box-shadow:none;font-weight:500}
+.is-remember .remember{padding:52px 64px;font-size:60px;line-height:1.28;letter-spacing:-.02em}.dense.is-remember .remember{font-size:50px}
+.slide .maths{max-width:none;margin:0;padding:30px 40px;overflow:hidden;border:0;border-radius:18px;background:var(--surface-2)}.slide .maths math{font-size:50px}.slide .maths>.m math{font-size:50px}
+
+/* the first slide, and a chapter */
+.slide:is(.is-title,.is-chapter){grid-template-rows:minmax(0,1fr) auto}
+.is-title .body,.is-chapter .body{gap:30px;padding:0 160px 40px 40px}
+.slide:is(.is-title,.is-chapter) h2{flex:none;font-size:112px;line-height:1.06;letter-spacing:-.04em}
+.slide .above{display:flex;align-items:center;gap:22px;font-size:38px;font-weight:600;color:var(--text-2)}.slide .above .mark{width:44px;height:16px;margin:0}
+.slide .under{max-width:1450px;font-size:42px;line-height:1.4;color:var(--text-2)}.slide .module{font-size:36px;color:var(--text-3)}
+.slide .link{font-size:32px;color:var(--accent-ink)}
+
+.slide :is(.said,.under) span{font-size:inherit}
+
+/* a question */
+.ask{display:grid;gap:30px}.ask>p{font-size:46px;font-weight:650;line-height:1.28}.dense .ask{gap:22px}.dense .ask>p{font-size:42px}
+.slide .ask ul{display:grid;gap:18px;padding:0;list-style:none}.dense .ask ul{gap:14px}
+.ask li{display:flex;gap:22px;padding:20px 28px;border:3px solid var(--ink-line);border-radius:18px;background:var(--surface);font-size:38px}.dense .ask li{padding:15px 26px;font-size:34px}.ask li>span{flex:1;min-width:0}
+.ask .tick{flex:none;width:38px;height:38px;margin-top:6px;border:3px solid var(--text-3);border-radius:50%;font:700 26px/32px var(--font-sans);text-align:center}
+.ask .why{padding-left:28px;border-left:8px solid var(--success);font-size:36px;color:var(--text-2);visibility:hidden}.dense .ask .why{font-size:33px}
+.answered .ask .yes{border-color:var(--success);background:var(--success-soft)}.answered .yes .tick{border-color:var(--success);background:var(--success);color:var(--bg-app)}.answered .yes .tick::before{content:"✓"}
+.answered .ask .why{visibility:visible}
+
+/* something shown live: steps on the left, what should happen on the right */
+.is-demo .said{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:34px 64px;align-items:center}.is-demo .said>*{grid-column:1}
+.is-demo .expect{grid-column:2;grid-row:1/span 6;display:grid;gap:22px;padding:40px 44px;border:3px solid var(--accent-ink);border-radius:24px;background:var(--surface);font-size:38px}
+.slide .expect h3{font:650 32px/1.3 var(--font-sans);color:var(--accent-ink)}
+.is-demo .said:not(:has(.expect)){grid-template-columns:minmax(0,1fr)}
+
+/* drawings: kit.css measures everything in --s, so they stay sharp at any size */
+.slide :is(.drawing,.graph){flex:1;min-width:0;min-height:0;max-width:none;margin:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+:is(.drawing,.graph)>header,.drawing .player{display:none!important}
+.slide .drawing{--s:1;--k:1;--fs-sm:calc(13px*var(--s)*var(--k));--fs-2xs:calc(11px*var(--s)*var(--k));--fs-xs:calc(12px*var(--s));display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 160px;gap:24px 40px;height:100%;letter-spacing:0;line-height:1.35}
+.drawing .stage-scroll{grid-area:1/1;display:grid;place-items:center;padding:0;overflow:visible;background:none}.drawing .stage{margin:0}
+.drawing .stage .box{border-width:calc(1.6px*var(--s));border-radius:calc(8px*var(--s))}.drawing .stage .box[data-kind=you]{border-radius:calc(37px*var(--s))}.drawing .stage .box[data-kind=store]{border-bottom-width:calc(5px*var(--s))}
+.drawing .box[data-mark]:not([data-mark=""])::after{right:calc(-9px*var(--s));bottom:calc(-9px*var(--s));width:calc(20px*var(--s));height:calc(20px*var(--s));font-size:calc(12px*var(--s))}
+.slide .line-label{font-weight:650;background:var(--bg-app)}.drawing .packet{padding:.15em .6em;border-radius:calc(5px*var(--s))}
+.drawing .panel{grid-area:1/2;align-self:center;width:460px;padding:26px 28px;border:2px solid var(--ink-line);border-radius:18px;background:var(--surface)}.drawing .panel p{margin:0 0 14px;font-size:32px;color:var(--text-2)}.slide .drawing .panel ul{display:grid;gap:8px;min-height:0;padding:0;font:400 32px/1.3 var(--font-mono)}.drawing .panel li{padding:4px 14px;border-left-width:5px}.slide .panel code{font-size:1em}.slide .stage code{font-size:.9em}
+.drawing .caption{grid-area:2/1/3/3;display:grid;align-items:start;padding:0;border:0;font-size:40px;line-height:1.3}.slide .drawing .caption p{max-width:none;min-height:0}
+.drawing .caption p[aria-hidden]{display:none}
+.drawing.right{grid-template-columns:minmax(0,1fr) 500px;grid-template-rows:auto auto;align-content:center;align-items:center}.drawing.right .stage-scroll{grid-area:1/1/3/2}.drawing.right .caption{grid-area:1/2;align-self:end}.drawing.right:not(:has(.panel)) .caption{grid-row:1/3;align-self:center}.drawing.right .panel{grid-area:2/2;align-self:start;width:500px}
+
+/* charts: drawn at half the size and shown twice as large, so their words can be read */
+.slide .graph{display:flex;flex-direction:column;height:100%}
+.graph .canvas{flex:none;margin:0;transform:scale(2);transform-origin:0 0}.graph .canvas svg{display:block}
+.graph .sliders{grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:10px 60px;padding:0 0 22px;font-size:32px;font-weight:500;line-height:1.35}
+.graph output{padding:0 16px;border-radius:10px;font:600 32px/1.35 var(--font-mono)}
+.graph input[type=range]{height:30px;zoom:1.4}
+.slide .graph .choices{gap:14px;padding:0 0 22px;font-size:32px}.graph .choices legend{padding:0;margin-bottom:10px;font-weight:500}.graph .choice{min-height:56px;padding:4px 22px;border-width:2px;border-radius:14px;font-weight:500}
+.slide .graph .says{min-height:148px;padding:0;border:0;background:none;font-size:36px;font-weight:500;line-height:1.35}
+
+/* words beside a drawing */
+.is-beside .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:64px;align-items:center}.is-beside .drawing{grid-template-rows:minmax(0,1fr) 220px}.is-beside :is(.drawing,.graph){height:100%}
+.is-beside .graph .sliders{grid-template-columns:1fr}
+
+/* the window: black around a stage that is scaled as a whole */
+dialog.deck{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;overflow:hidden}
+.show{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;width:100%;height:100%;background:#000;outline:0}
+.quiet,.quiet *{cursor:none!important}
+.show .place{position:relative;flex:1;min-height:0;overflow:hidden}
+.show .scaled,.mini>.slide,.thumb>.slide{position:absolute;left:0;top:0;transform-origin:0 0}.mini>.slide,.thumb>.slide{transform:scale(var(--z,.1))}
+.show .scaled:not([data-still])>.slide>:is(header,.body){animation:deck-in 240ms var(--ease-out)}@keyframes deck-in{from{opacity:0;transform:translateY(12px)}}
+.show .wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;margin:0;color:#fff;font-size:18px;text-align:center}
+.blackout{position:absolute;inset:0;z-index:3;background:#000}
+.deck-controls{position:absolute;left:50%;bottom:18px;z-index:4;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 16px);padding:5px 8px;transform:translateX(-50%);border:1px solid var(--ink-line);border-radius:999px;background:var(--surface);color:var(--text-1);box-shadow:var(--shadow-lg);font-size:14px;line-height:1.4}
+.deck-controls .where-at{min-width:74px;text-align:center;font:600 13px/1 var(--font-mono);white-space:nowrap}.deck-controls hr{width:1px;height:20px;margin:0 5px;border:0;background:var(--ink-line)}
+.deck-controls [data-tooltip]::after{top:auto;bottom:calc(100% + 12px);right:50%;transform:translateX(50%)}.deck-controls [data-tooltip]:last-child::after{right:0;transform:none}
+.quiet .deck-controls:not(:has(:focus-visible)){visibility:hidden}
+@media(max-width:560px){.deck-controls{gap:0;padding:4px}.deck-controls hr{display:none}.deck-controls .pr-icon-btn{width:34px;height:36px}.deck-controls .where-at{min-width:56px}}
+
+.overview{position:absolute;inset:0;z-index:5;overflow-y:auto;padding:26px;background:var(--bg-app);color:var(--text-1);overscroll-behavior:contain}
+.overview>h2.all{margin:0 0 16px;font-size:20px;line-height:1.3}.overview>ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:18px;margin:0;padding:0;list-style:none}.overview>ol>li{margin:0}
+.overview button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;font:500 13px/1.4 var(--font-sans,Inter);cursor:pointer}
+.thumb{position:relative;display:block;aspect-ratio:16/9;margin-bottom:6px;overflow:hidden;border:1px solid var(--ink-line);border-radius:10px;background:var(--surface-2)}.overview [aria-current]:not(:focus-visible) .thumb{outline:3px solid var(--accent-ink);outline-offset:2px}
+
+/* the speaker window. When the browser blocks it, the same words stand below the slide */
+.speaker{box-sizing:border-box;min-height:100vh;margin:0;padding:18px 22px;background:var(--bg-app);background-image:none;color:var(--text-1);font:400 16px/1.5 "Inter",system-ui,sans-serif}
+.speaker main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 22px;width:auto;max-width:none;margin:0;padding:0}
+.speaker main>section>h2.label{margin:0 0 6px;font-size:14px;line-height:1.4;font-weight:600;color:var(--text-2);letter-spacing:0}.speaker.speaker h1{margin:0;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.mini{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--ink-line);border-radius:10px;background:#000}
+.speaker .bar-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:16px}.speaker .bar-top h1{flex:1 1 200px}
+.speaker .bar-top .btn{min-height:40px}.clock{font:600 28px/1 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}.speaker .plan{color:var(--text-2)}
+.said-aloud{font-size:21px;line-height:1.5}.said-aloud p{margin:0 0 10px;max-width:none}.said-aloud .none{color:var(--text-3)}
+.notes-here{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;height:30%;padding:14px 22px;overflow-y:auto;background:var(--surface);color:var(--text-1);border-top:1px solid var(--ink-line);font-size:16px;line-height:1.5}.notes-here .said-aloud{font-size:18px}.notes-here .side{color:var(--text-2);text-align:right}.notes-here .side p{margin:0 0 6px}.notes-here .side .btn{margin-left:6px}
+
+/* the dialog */
+.slides-dialog{width:min(600px,100vw - 32px)}.slides-body{display:grid;gap:14px;padding:16px 22px 22px;overflow-y:auto;font-size:var(--fs-md)}.slides-body p{margin:0}
+.slides-body h3{margin:4px 0 -4px;font-size:15px}.slides-body .set-row{padding:10px 0 0}.slides-body .press{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.slides-body .btn .i-icon{display:inline-flex}
+.slides-body .says-so{display:flex;align-items:center;gap:12px;min-height:36px;color:var(--text-2)}.slides-body .says-so:not(:has(.btn:not([hidden]))):has([role=status]:empty){display:none}.slides-body>.segments{justify-self:start}
+@media(max-width:480px){.slides-body .segments{width:100%}.slides-body .segments label{flex:1;padding:0 6px}}
+
+/* measured, never seen. Not “visibility:hidden”: download.js skips what is hidden */
+.deck-bench{position:fixed;left:-30000px;top:0;pointer-events:none}.deck-bench .slide{transform:none}
+:is(.measuring,.deck-bench) *,:is(.measuring,.deck-bench) *::before,:is(.measuring,.deck-bench) *::after{transition:none!important;animation:none!important}
+/* PowerPoint files use fonts that every computer has, so they are measured with them */
+.slide.for-file pre.code{padding-block:14px;line-height:1.38}.slide.for-file :is(th,td){padding-block:9px}
+.slide.for-file{--font-sans:Arial,sans-serif;--font-mono:"Courier New",monospace}.slide.for-file,.slide.for-file *{letter-spacing:0!important}
+
+/* print: one slide on each page. The page size itself is set by download.js, only while slides are printed */
+.deck-print{position:absolute;left:-30000px;top:0;width:1280px}
+.sheet{position:relative;width:1280px;height:720px;overflow:hidden;background:var(--bg-app);break-after:page;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheet:last-child{break-after:auto}
+/* One piece each. Otherwise Chrome cuts a slide at the end of the paper, because it is 1080 high before it is scaled, and makes everything smaller */
+.sheet,.sheet>.slide{contain:strict}
+.sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sheet>.slide{position:absolute;left:0;top:0;transform:scale(calc(2/3));transform-origin:0 0}
+.sheet.noted{background:#fff}.sheet.noted>.slide{left:250px;top:20px;transform:scale(calc(13/32))}
+.sheet .below{position:absolute;left:60px;right:60px;top:476px;height:226px;columns:2;column-gap:36px;overflow:hidden;color:var(--ink);font:400 14px/1.42 "Inter",sans-serif;white-space:pre-line}
+@media print{body.prints-slides{background:none}body.prints-slides>*:not(.deck-print){display:none!important}.prints-slides .deck-print{position:static}}

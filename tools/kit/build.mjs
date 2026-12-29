@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Turns content/*.md into the page: site/chapters/*.html, course.js, search.json, questions.json and words.json.
+// Turns content/*.md into the page: site/chapters/*.html, site/slides/*.json, course.js, search.json, questions.json and words.json.
 //   node tools/kit/build.mjs            write everything
 //   node tools/kit/build.mjs --check    write nothing, fail if the page is older than the content
 // The way lessons are written is explained in CLAUDE.md. The build stops at anything that is wrong.
@@ -9,8 +9,9 @@ import { join } from 'node:path'
 import MarkdownIt from 'markdown-it'
 import temml from 'temml'
 import { deadLinks, deeper, lists, readPaths } from './lists.mjs'
-import { addPages, write } from './pages.mjs'
+import { addPages, isFile, lostFiles, words as plainText, write } from './pages.mjs'
 import { searchIndex } from './search-index.mjs'
+import { deckOf, takeSlides } from './slides.mjs'
 import { ROOT, SITE, tool } from './where.mjs'
 
 const { CHARTS } = await import(join(SITE, 'chart-list.js'))
@@ -36,7 +37,7 @@ for (const file of readdirSync(CONTENT).filter((f) => /^\d\d-.*\.md$/.test(f)).s
     const at = text.indexOf('\n'), [id, name, level, needs] = text.slice(0, at).split('|').map((s) => s.trim())
     if (lessons.has(id)) bad(id, 'this lesson exists twice')
     if (!/^[a-z0-9-]{1,60}$/.test(id)) bad(id, 'not a valid address')
-    const lesson = { id, name: neat(name), level: +level || 0, needs: needs ? needs.split(',').map((s) => s.trim()) : [], body: text.slice(at + 1).trim(), group }
+    const lesson = { id, name: neat(name), level: +level || 0, needs: needs ? needs.split(',').map((s) => s.trim()) : [], ...takeSlides(text.slice(at + 1).trim(), (what) => bad(id, what)), group } // the slides are never part of the lesson
     lessons.set(id, lesson); group.items.push(lesson)
   }
   modules.push(group)
@@ -63,6 +64,12 @@ function inline(where, text, keep) {
 }
 const put = (html, keep) => { for (let i = 0; i < 4 && /\u0001/.test(html); i++) html = html.replace(/(?:<p>)?\u0001(\d+)\u0002(?:<\/p>)?/g, (all, n) => { const k = keep[n], block = /^<(div|pre|step-|live-|quick-|section|figure)/.test(k); return block ? k : all.replace(/\u0001\d+\u0002/, () => k) }); return html }
 const line = (where, text) => { const keep = []; return curly(put(md.renderInline(inline(where, text, keep)), keep)) }
+
+/** A link leads to a lesson, to another site, or to a file that belongs to the lesson: files/name.xlsx. pages.mjs looks whether the file is there. */
+function checkLinks(id, html) {
+  for (const [, to] of html.matchAll(/href="#([^"/]+)/g)) if (!lessons.has(to)) bad(id, `links to #${to}, which does not exist`)
+  for (const [, url] of html.matchAll(/href="([^"#][^"]*)"/g)) if (!/^https?:\/\//.test(url) && !isFile(url)) bad(id, `odd link ${url}`)
+}
 
 const questions = [], words = []
 let plains = 0, formulas = 0, ran = 0, examples = 0
@@ -104,8 +111,7 @@ function render(lesson) {
   html = html.replace(/<table>[\s\S]*?<\/table>/g, (t) => `<div class="table">${t.replace(/ style="text-align:(\w+)"/g, '').replace(/<th><\/th>/g, '<td></td>')}</div>`)
   let nth = 0; html = html.replace(/aria-label="Formula"/g, () => `aria-label="Formula ${++nth}"`)
   if (!/^\s*<(div|section)/.test(html)) html = html.replace('<p>', '<p class="lead">')
-  for (const [, to] of html.matchAll(/href="#([^"/]+)/g)) if (!lessons.has(to)) bad(id, `links to #${to}, which does not exist`)
-  for (const [, url] of html.matchAll(/href="([^"#][^"]*)"/g)) if (!/^https?:\/\//.test(url)) bad(id, `odd link ${url}`)
+  checkLinks(id, html)
   if (/\u0001|\$\$|<p>\s*(\+|\|)/.test(html)) bad(id, 'something was left unread')
   const heads = [...html.matchAll(/<h2>(.*?)<\/h2>/g)].map((m) => m[1]); if (new Set(heads).size !== heads.length) bad(id, 'two sections have the same heading')
   if (lesson.level && !sources.length) bad(id, 'has no sources')
@@ -118,6 +124,21 @@ function render(lesson) {
   lesson.lead = (html.match(/<p class="lead">([\s\S]*?)<\/p>/)?.[1] || '').replace(/<[^>]+>/g, '').trim()
   const more = deeper(id); if (more) html = sources.length ? html.replace('<h2>Sources and further reading</h2>', () => `${more}<h2>Sources and further reading</h2>`) : html + more
   return `<h1>${esc(lesson.name)}</h1>\n${html}`
+}
+
+// --- the slides of a lesson ---
+
+const make = (id) => ({
+  scenes: SCENES, charts: CHARTS, plain: plainText, line: (text) => line(id, text),
+  blocks: (text) => { const keep = []; return curly(put(md.render(inline(id, text, keep)), keep)).replace(/ style="text-align:(\w+)"/g, '').replace(/<th><\/th>/g, '<td></td>').trim() },
+  code: (lang, code) => `<pre class="code">${lang === 'out' ? esc(code) : tool.highlight(lang, code)}</pre>`,
+  question: (q, answers, why) => `<div class="ask"><p>${q}</p><ul>${answers.map((a) => `<li${a.right ? ' class="yes"' : ''}>${a.html}</li>`).join('')}</ul><div class="why">${why}</div></div>`,
+})
+function slidesOf(lesson) {
+  const html = files.get(`chapters/${lesson.id}.html`), closing = [...html.matchAll(/<div class="remember"><p>([\s\S]*?)<\/p><\/div>/g)].at(-1)?.[1] ?? html.match(/<p class="lead">([\s\S]*?)<\/p>/)?.[1]
+  const deck = deckOf(lesson.block, { name: lesson.name, closing }, make(lesson.id), (what) => bad(lesson.id, what))
+  for (const s of deck.slides) { if (s.drawing) usedScenes.add(s.drawing); if (s.chart) usedCharts.add(s.chart); checkLinks(lesson.id, s.html); problems.push(...lostFiles(lesson.id, s.html)) }
+  return JSON.stringify(deck)
 }
 
 // --- pages made from the rest ---
@@ -139,12 +160,13 @@ const GENERATE = {
 const files = new Map(tool.scenesFile ? [['scenes.js', `// Made by tools/kit/build.mjs from content/scenes-*.txt. Do not edit by hand.\nexport const SCENES = ${JSON.stringify(SCENES)};\n`]] : []), pages = [...lessons.values()]
 for (const l of pages.filter((l) => !/@generate/.test(l.body))) files.set(`chapters/${l.id}.html`, render(l))
 for (const l of pages.filter((l) => /@generate/.test(l.body))) files.set(`chapters/${l.id}.html`, render(l))
+for (const l of pages) if (l.block) files.set(`slides/${l.id}.json`, slidesOf(l))
 for (const name of Object.keys(SCENES)) if (!usedScenes.has(name)) bad(`scene ${name}`, 'is never used')
 for (const name of Object.keys(CHARTS)) if (!usedCharts.has(name)) bad('charts.js', `${name} is never used`)
 
 deadLinks(lessons, bad)
 const { checked } = JSON.parse(read('course.json'))
-files.set('course.js', `// Made by tools/kit/build.mjs. Do not edit by hand.\nexport const CHECKED = ${JSON.stringify(checked)};\nexport const GROUPS = ${JSON.stringify(modules.map((m) => ({ id: m.id, title: m.title, part: m.part, colour: m.colour, items: m.items.map((l) => ({ id: l.id, name: l.name, level: l.level, minutes: l.minutes, ...(l.needs.length ? { needs: l.needs } : {}) })) })), null, 0)};\nfor (const group of GROUPS) group.items.forEach((page, i) => Object.assign(page, { group, lesson: i + 1 }));\nexport const PAGES = GROUPS.flatMap((g) => g.items);\n`)
+files.set('course.js', `// Made by tools/kit/build.mjs. Do not edit by hand.\nexport const CHECKED = ${JSON.stringify(checked)};\nexport const GROUPS = ${JSON.stringify(modules.map((m) => ({ id: m.id, title: m.title, part: m.part, colour: m.colour, items: m.items.map((l) => ({ id: l.id, name: l.name, level: l.level, minutes: l.minutes, ...(l.needs.length ? { needs: l.needs } : {}), ...(l.block ? { slides: l.block.minutes } : {}) })) })), null, 0)};\nfor (const group of GROUPS) group.items.forEach((page, i) => Object.assign(page, { group, lesson: i + 1 }));\nexport const PAGES = GROUPS.flatMap((g) => g.items);\n`)
 files.set('search.json', searchIndex(pages.map((l) => ({ id: l.id, html: files.get(`chapters/${l.id}.html`) })), ['Sources and further reading', 'Go deeper']))
 files.set('questions.json', JSON.stringify(questions))
 files.set('words.json', JSON.stringify(words.map(({ w, what }) => [w, line('words', what)])))
@@ -155,3 +177,7 @@ const check = process.argv.includes('--check')
 const old = write(files, { check, chapters: true })
 const taught = pages.filter((l) => l.level)
 console.log(`✔ ${modules.length} modules, ${pages.length} pages (${taught.length} lessons), ${taught.reduce((n, l) => n + l.words, 0).toLocaleString('en')} words, ${examples} code examples (${ran} run), ${formulas} formulas, ${questions.length} questions, ${usedScenes.size} drawings, ${usedCharts.size} charts, ${words.length} words in the glossary. ${old.length} files ${check ? 'old' : 'written'}.`)
+// Slides written by hand, and how long the videos made from them will be.
+const planned = modules.map((m) => ({ title: m.title, own: m.items.filter((l) => l.block), of: m.items.filter((l) => l.level).length })).filter((m) => m.own.length), sum = (list) => list.reduce((n, l) => n + l.block.minutes, 0)
+for (const m of planned) console.log(`  Slides, ${m.title}: ${sum(m.own)} minutes planned, for ${m.own.length} of ${m.of} lessons`)
+if (planned.length) console.log(`  Slides, in total: ${sum(planned.flatMap((m) => m.own))} minutes planned. Every other lesson gets its slides from its text.`)

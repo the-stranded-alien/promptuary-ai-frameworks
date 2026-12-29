@@ -32,6 +32,14 @@ export function readSpeech() {
   return { voice: typeof saved.voice === "string" ? saved.voice : "", rate: RATES.includes(saved.rate) ? saved.rate : 1 };
 }
 
+/** How slides are shown and downloaded: their own theme, notes below each page of a PDF, and one slide for each step of a drawing. */
+export const SLIDE_THEMES = ["light", "dark", "sepia"];
+export function readSlides() {
+  let saved = {};
+  try { saved = JSON.parse(get(KEYS.slides) || "{}") || {}; } catch { /* damaged: use the defaults */ }
+  return { theme: SLIDE_THEMES.includes(saved.theme) ? saved.theme : "light", notes: saved.notes === true, steps: saved.steps === true };
+}
+
 // --- progress ---
 // Two things are kept: the lessons that are done (KEYS.read, a list, as it always was) and the library
 // (KEYS.library): saved lessons, and what you opened with how far you got.
@@ -117,13 +125,13 @@ export function recordProgress(id, progress) {
 const SETTINGS = {
   look: (v) => v === "bold" || v === "calm", theme: (v) => ["light", "dark", "sepia"].includes(v), contrast: (v) => v === "high" || v === "normal", motion: (v) => v === "less" || v === "full", remember: (v) => v === "off", ai: (v) => v === "off", language: (v) => /^[a-z]{2}$/.test(v),
 };
-export const SETTING_KEYS = [...Object.keys(SETTINGS), "reading", "speech"].map((k) => KEYS[k]);
+export const SETTING_KEYS = [...Object.keys(SETTINGS), "reading", "speech", "slides"].map((k) => KEYS[k]);
 
 export const makeBackup = () => {
   const lessons = [...readLessons()], library = readLibrary();
   return JSON.stringify({
     app: COURSE.app, version: 2, appVersion: APP_VERSION, createdAt: new Date().toISOString(), counts: { lessons: lessons.length, saved: library.saved.length, history: library.history.length },
-    lessons, library, cards: readCards(), settings: { ...Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, get(KEYS[k])])), reading: readReading(), speech: readSpeech() },
+    lessons, library, cards: readCards(), settings: { ...Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, get(KEYS[k])])), reading: readReading(), speech: readSpeech(), slides: readSlides() },
   }, null, 1);
 };
 
@@ -136,7 +144,7 @@ export function openBackup(text) {
   if (!Array.isArray(data.lessons)) throw new Error("This backup is damaged: the list of lessons is missing.");
   const given = data.settings && typeof data.settings === "object" ? data.settings : null, settings = given && {};
   for (const k in given && SETTINGS) settings[KEYS[k]] = SETTINGS[k](given[k]) ? given[k] : null;
-  for (const k of ["reading", "speech"]) if (given) settings[KEYS[k]] = given[k] && typeof given[k] === "object" ? JSON.stringify(given[k]) : null;
+  for (const k of ["reading", "speech", "slides"]) if (given) settings[KEYS[k]] = given[k] && typeof given[k] === "object" ? JSON.stringify(given[k]) : null;
   return { lessons: [...new Set(data.lessons.filter(isId))], library: cleanLibrary(data.library ?? {}), cards: Array.isArray(data.cards) ? cleanCards(data.cards) : [], settings, createdAt: Number.isNaN(Date.parse(data.createdAt)) ? null : data.createdAt };
 }
 

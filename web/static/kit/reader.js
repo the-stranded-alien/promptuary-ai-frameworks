@@ -1,10 +1,11 @@
 // The reading tools of a lesson: save, listen, summarise, translate, share. Nothing leaves the device.
 // Summaries and translations use the AI that is built into some browsers. A lesson is complete without it.
 import { COURSE, KEYS } from "../config.js";
+import { PAGES } from "../course.js";
 import { icon } from "../icons.js";
 import { saveButton } from "./library.js";
 import { get, readSpeech } from "./saved.js";
-import { openSettings, toast } from "./shell.js";
+import { isDressed, openSettings, toast } from "./shell.js";
 import { esc } from "./text.js";
 
 const page = document.getElementById("page");
@@ -13,10 +14,17 @@ export const canAI = () => ({ summarise: "Summarizer" in window, translate: "Tra
 export const isAI = () => get(KEYS.ai) !== "off";
 export const language = () => LANGUAGES.find(([code]) => code === get(KEYS.language)) ?? LANGUAGES[0];
 
+/** Every lesson can be presented as slides. Another page can when slides were written for it. */
+export const hasDeck = (p) => p.level > 0 || !!p.slides;
+/** The slides are only fetched when somebody uses them. */
+export async function slides(open) {
+  try { await open(await import("./slides.js")); } catch (error) { console.warn(error); toast("The slides couldn’t be loaded. Check your connection and try again."); }
+}
+
 /** `full` is for lessons. A list of lessons or a quiz can only be saved and shared. */
 export function readerBar(id, full) {
   const { summarise, translate } = canAI(), tool = (act, ic, text, more = "") => `<button class="tool ${more}" data-tool="${act}">${icon(ic, 16)}<b>${text}</b></button>`;
-  return `<div class="reader" role="group" aria-label="Reading tools">${saveButton(id)}${full && "speechSynthesis" in window ? `${tool("listen", "Speak", "Listen")}<button class="tool" data-tool="stop" aria-label="Stop reading aloud" hidden>${icon("X", 16)}</button>` : ""}${full && isAI() && summarise ? tool("summarise", "Sparkle", "Summarise", "ai") : ""}${full && isAI() && translate ? tool("translate", "Translate", "", "ai") : ""}<span class="gap"></span>${tool("share", "Link", "Share")}<button class="tool" data-tool="reading" aria-label="Fonts and text size">${icon("Reading", 16)}</button></div><div class="reader-says" role="status"></div>`;
+  return `<div class="reader" role="group" aria-label="Reading tools">${saveButton(id)}${full && "speechSynthesis" in window ? `${tool("listen", "Speak", "Listen")}<button class="tool" data-tool="stop" aria-label="Stop reading aloud" hidden>${icon("X", 16)}</button>` : ""}${full && isAI() && summarise ? tool("summarise", "Sparkle", "Summarise", "ai") : ""}${full && isAI() && translate ? tool("translate", "Translate", "", "ai") : ""}<span class="gap"></span>${hasDeck(PAGES.find((p) => p.id === id)) ? tool("slides", "Slides", "Slides") : ""}${tool("share", "Link", "Share")}<button class="tool" data-tool="reading" aria-label="Fonts and text size">${icon("Reading", 16)}</button></div><div class="reader-says" role="status"></div>`;
 }
 const button = (act) => page.querySelector(`[data-tool=${act}]`);
 const label = (act, ic, text) => { const b = button(act); if (b) b.innerHTML = `${icon(ic, 16)}<b>${text}</b>`; };
@@ -118,7 +126,7 @@ async function share() {
   try { await navigator.clipboard.writeText(link); toast("The link is copied."); } catch { toast("The browser didn’t allow copying. Copy the link from the address bar."); }
 }
 
-const TOOLS = { listen, stop: stopReading, summarise, translate, share, close: () => status(""), cancel: () => { work?.abort(); status(""); }, reading: () => openSettings("reading") };
+const TOOLS = { listen, stop: stopReading, summarise, translate, share, slides: () => slides((m) => m.openSlides(page.dataset.at)), close: () => status(""), cancel: () => { work?.abort(); status(""); }, reading: () => openSettings("reading") };
 page.addEventListener("click", (e) => TOOLS[e.target.closest("[data-tool]")?.dataset.tool]?.());
 
 /** Before another lesson is drawn. */
@@ -132,8 +140,8 @@ export function paintLine() { const all = document.documentElement.scrollHeight 
 addEventListener("scroll", paintLine, { passive: true });
 addEventListener("resize", paintLine);
 
-// --- print: always light and calm, whatever is on the screen ---
+// --- print: always light and calm, whatever is on the screen. Slides have a theme of their own (download.js) ---
 
 let screen_;
-addEventListener("beforeprint", () => { const root = document.documentElement; screen_ = [root.className, root.dataset.look]; root.className = "js"; root.dataset.look = "calm"; });
+addEventListener("beforeprint", () => { if (isDressed()) return; const root = document.documentElement; screen_ = [root.className, root.dataset.look]; root.className = "js"; root.dataset.look = "calm"; });
 addEventListener("afterprint", () => { const root = document.documentElement; if (screen_) [root.className, root.dataset.look] = screen_; screen_ = null; });

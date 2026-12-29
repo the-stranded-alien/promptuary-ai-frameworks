@@ -7,7 +7,7 @@ import { LiveChart } from "./charts.js";
 import { StepDiagram } from "./diagram.js";
 import { drawPaths } from "./paths.js";
 import { doneRow, libraryPage, paintButtons } from "./library.js";
-import { leaveReader, paintLine, paintReader, readerBar } from "./reader.js";
+import { hasDeck, leaveReader, paintLine, paintReader, readerBar, slides } from "./reader.js";
 import { readLessons, recordProgress, saveLessons } from "./saved.js";
 import { openSettings, setUpShell, toast } from "./shell.js";
 import { esc, slug } from "./text.js";
@@ -130,9 +130,10 @@ export async function show({ again = false, y = 0 } = {}) {
     page.querySelector("h1 + .lead, h1").insertAdjacentHTML("afterend", readerBar(id, PAGES[i].level > 0));
     if (PAGES[i].level) page.querySelector(".done-row").insertAdjacentHTML("afterend", corrections(PAGES[i]));
   }
-  // In the files, a link to a lesson is "#raft" or "#raft/how-it-works", and a picture is in "img/".
+  // In the files, a link to a lesson is "#raft" or "#raft/how-it-works", a picture is in "img/", and a file to download in "files/".
   page.querySelectorAll('a[href^="#"]').forEach((a) => { const [lesson, part] = a.getAttribute("href").slice(1).split("/"); if (PAGES.some((p) => p.id === lesson)) a.href = to(lesson, part); });
   page.querySelectorAll('img[src^="img/"]').forEach((img) => { img.src = new URL(img.getAttribute("src"), ROOT); });
+  page.querySelectorAll('a[href^="files/"]').forEach((a) => { a.href = new URL(a.getAttribute("href"), ROOT); a.download = ""; });
   extra.draw?.(page, id);
   contents();
   page.querySelectorAll(".example figcaption").forEach((c) => c.insertAdjacentHTML("beforeend", COPY));
@@ -200,5 +201,8 @@ export async function start(more = {}) {
   if (page.dataset.at) { page.querySelectorAll("[data-still]").forEach((e) => e.remove()); ready = { id: page.dataset.at, html: page.innerHTML }; }
   for (const [name, element] of Object.entries({ "quick-check": QuickCheck, "step-diagram": StepDiagram, "live-chart": LiveChart, ...more.elements })) customElements.define(name, element);
   await show({ y: history.state?.y });
+  // /raft/?present=module&slide=12&clean=1 opens the slides at once.
+  const asked = new URLSearchParams(location.search), at = PAGES.find((p) => p.id === current);
+  if (asked.has("present") && at && hasDeck(at)) slides((m) => m.present({ scope: asked.get("present"), id: current, slide: Number(asked.get("slide")) || 1, clean: asked.get("clean") === "1" }));
   if (COURSE.offline && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register(new URL("sw.js", ROOT)).catch(() => {});
 }

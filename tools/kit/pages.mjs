@@ -11,7 +11,7 @@ const { slug } = await import(pathToFileURL(join(SITE, 'kit/text.js')))
 const TEMPLATE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'page.template.html'), 'utf8')
 const HOME = `https://${tool.id}.promptuary.in/`
 const MARK = 'data-at="' // every page we write has it
-const TAKEN = ['kit', 'fonts', 'vendor', 'chapters', 'img', 'data', 'api', 'library', '404']
+const TAKEN = ['kit', 'fonts', 'vendor', 'chapters', 'img', 'data', 'api', 'library', '404', 'slides', 'files']
 const LEVELS = ['', 'Beginner', 'Intermediate', 'Advanced']
 const NAMES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 export const words = (html) => html.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => NAMES[n]).replace(/\s+/g, ' ').trim()
@@ -19,11 +19,17 @@ const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const short = (text, most = 158) => (text.length <= most ? text : `${text.slice(0, text.lastIndexOf(' ', most - 1)).replace(/[,;:.]$/, '')}…`)
 const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*([^*]+)\*/g, '<b>$1</b>')
 
+// Files that belong to a lesson, such as templates and practice sheets, are in site/files/. A lesson links to them with [Name](files/name.xlsx).
+export const isFile = (url) => /^files\/[\w-][\w.-]*(\/[\w-][\w.-]*)*$/.test(url)
+/** What is wrong with the files a lesson links to. */
+export const lostFiles = (id, html, there = (name) => existsSync(join(SITE, name))) => [...html.matchAll(/href="(files\/[^"]*)"/g)].filter(([, f]) => !isFile(f) || !there(f)).map(([, f]) => `${id}: the file ${f} is not in ${tool.site}/files/`)
+
 /** A lesson as it stands in the page: links that lead somewhere, headings with names, and words in place of what needs JavaScript. */
 function still(html, root, { scenes, extra = (x) => x }) {
   return extra(html)
     .replace(/href="#([a-z0-9-]+)(?:\/([^"]*))?"/g, (_, id, section) => `href="${id === 'welcome' ? root || './' : `${root}${id}/`}${section ? `#${section}` : ''}"`)
     .replace(/src="(img\/[^"]+)"/g, `src="${root}$1"`)
+    .replace(/href="(files\/[^"]+)"/g, `href="${root}$1" download`)
     .replace(/<h2>([\s\S]*?)<\/h2>/g, (_, h) => `<h2 id="${slug(words(h))}">${h}</h2>`)
     .replace(/<step-diagram name="([^"]+)" heading="([^"]*)"><\/step-diagram>/g, (all, name, heading) => all.replace('></', `><noscript><p><b>${heading}</b></p><ol>${scenes[name].steps.map((s) => `<li>${rich(s.text)}</li>`).join('')}</ol></noscript></`))
     .replace(/<live-chart name="[^"]+" heading="([^"]*)"><\/live-chart>/g, (all, heading) => all.replace('></', `><noscript><p>${heading}: this chart needs JavaScript.</p></noscript></`))
@@ -39,6 +45,7 @@ export function addPages(files, { pages, html, checked, scenes, extra }) {
   pages.forEach((p, i) => {
     const home = p.id === 'welcome', root = home ? '' : '../', body = html(p.id), lead = words(body.match(/<p class="lead">([\s\S]*?)<\/p>/)?.[1] ?? '') || tool.page.description
     if (TAKEN.includes(p.id)) problems.push(`${p.id}: this address is taken`)
+    problems.push(...lostFiles(p.id, body))
     if (home) for (const [, h] of body.matchAll(/<h2>([\s\S]*?)<\/h2>/g)) if (pages.some((x) => x.id === slug(words(h)))) problems.push(`welcome: the section “${words(h)}” has the name of a lesson, so links to it go wrong`)
     const link = (q, side, text) => (q ? `<a class="next-link ${side}" href="${q.id === 'welcome' ? root : `${root}${q.id}/`}"><small>${text}</small>${esc(q.name)}</a>` : '<span></span>')
     const facts = home ? '' : `<p class="facts" data-still><span>${esc(p.group.title)}</span>${p.level ? `<span>${LEVELS[p.level]}</span>` : ''}${p.minutes ? `<span>${p.minutes} min</span>` : ''}</p>\n`
@@ -97,7 +104,7 @@ export function write(files, { check, chapters }) {
     if (existsSync(path) && readFileSync(path, 'utf8') === text) continue
     old.push(name); if (!check) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text) }
   }
-  if (chapters) for (const f of readdirSync(join(SITE, 'chapters'))) if (!files.has(`chapters/${f}`)) gone(`chapters/${f}`)
+  if (chapters) for (const folder of ['chapters', 'slides']) if (existsSync(join(SITE, folder))) for (const f of readdirSync(join(SITE, folder))) if (!files.has(`${folder}/${f}`)) gone(`${folder}/${f}`)
   for (const d of readdirSync(SITE, { withFileTypes: true })) {
     const page = join(SITE, d.name, 'index.html')
     if (d.isDirectory() && !files.has(`${d.name}/index.html`) && existsSync(page) && readFileSync(page, 'utf8').includes(MARK) && readdirSync(join(SITE, d.name)).length === 1) gone(d.name)

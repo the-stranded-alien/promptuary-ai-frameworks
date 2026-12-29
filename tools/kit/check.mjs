@@ -36,7 +36,7 @@ const want = (ok, text) => { if (!ok) problems.add(text) }
 
 async function open(hash = '', { width = 1280, height = 820, storage = {}, scheme = 'light' } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: scheme, permissions: ['clipboard-write', 'clipboard-read'] })
-  await context.addInitScript((s) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]) } }, storage)
+  await context.addInitScript((s) => { if (location.protocol === 'about:') return; if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]) } }, storage) // the speaker window begins as about:blank
   const page = await context.newPage()
   page.setDefaultTimeout(process.env.CI ? 30000 : 15000); page.setDefaultNavigationTimeout(40000)
   page.on('pageerror', (e) => problems.add(`page error: ${e.message}`))
@@ -214,7 +214,7 @@ const addresses = !on('use') ? [] : [job(async () => {
   for (const [link, id, part] of [[`#${a}`, a], [`#${a}/${section}`, a, section], ['#welcome', 'welcome'], ['#library', 'library'], [`index.html#${b}`, b], [`${a}/#${section}`, a, section], [`${b}/index.html`, b], ['', 'welcome']]) {
     await page.route('**/elsewhere', (r) => r.fulfill({ contentType: 'text/html', body: '<link rel=icon href="data:,"><title>Elsewhere</title>' })); await page.goto(`${BASE}elsewhere`); await page.goto(BASE + link); await at(page, id)
     want(new URL(page.url()).pathname === new URL(id === 'welcome' ? '' : `${id}/`, BASE).pathname || link.endsWith('index.html'), `${link} ends at ${page.url()}`)
-    if (part) want(await page.evaluate((s) => { const y = document.getElementById(s)?.getBoundingClientRect().top; return location.hash === `#${s}` && (y < innerHeight) }, part), `${link} does not scroll to the section`)
+    if (part) await page.waitForFunction((s) => { const y = document.getElementById(s)?.getBoundingClientRect().top; return location.hash === `#${s}` && y < innerHeight }, part, { timeout: 5000 }).catch(() => problems.add(`${link} does not scroll to the section`)) // on a busy computer it scrolls a moment later
   }
   await go(page, a); await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(350); await page.click(`#menu a[data-id="${b}"]`); await at(page, b); want((await page.evaluate(() => scrollY)) === 0, 'a new lesson does not begin at the top')
   await page.goBack(); await at(page, a); want(Math.abs((await page.evaluate(() => scrollY)) - 600) < 5, 'Back forgets the place'); await page.goForward(); await at(page, b); want((await h1()) === name(b), 'Forward')
@@ -346,14 +346,121 @@ const offline = !on('use') || !COURSE.offline ? [] : [job(async () => {
   await page.goto(`${BASE}${lesson.next[1]}/`); await page.locator('main .next').waitFor(); want((await page.locator('main h1').innerText()) === PAGES.find((p) => p.id === lesson.next[1]).name, 'offline: the address of a lesson does not open')
 })()]
 
+// Slides. Nothing on any slide may stick out, on the screen or with the fonts of a PowerPoint file, at any step or with any slider at its ends.
+const fits = !on('use') ? [] : [false, true].map(job(async (file) => {
+  const page = await open()
+  const [bad, sure, count] = await page.evaluate(async ([base, asFile]) => {
+    const d = await import(`${base}kit/deck.js`); await d.loadCharts(); const deck = await d.getDeck('course', 'welcome'), found = []
+    for (const [i, s] of deck.entries()) { for (const t of new Set(d.troubles(s, asFile))) found.push(`${s.page.id}, slide “${s.title}”: ${t}`); if (i % 50 === 0) await new Promise((r) => setTimeout(r)) }
+    const long = { page: deck[0].page, title: 'Too long', notes: '', layout: 'points', html: `<ul>${'<li>A point</li>'.repeat(20)}</ul>` }, wide = { ...long, layout: 'table', html: `<table><tr><td>${'W'.repeat(200).replace(/W/g, '<i style="display:inline-block;width:20px"></i>')}</td><td style="min-width:2000px">a</td></tr></table>` }
+    return [found, d.troubles(long).length > 0 && d.troubles(wide).length > 0, deck.length]
+  }, [BASE, file])
+  want(sure, 'a slide that is too long is not noticed'); want(count > PAGES.filter((p) => p.level).length * 3, `only ${count} slides in the whole course`)
+  for (const b of bad.slice(0, 20)) problems.add(`${b}${file ? ', in PowerPoint' : ''}`)
+}))
+
+const decks = PAGES.filter((p) => p.level), withBlock = PAGES.find((p) => p.slides), noBlock = PAGES.find((p) => p.id === lesson.drawing && !p.slides) ?? decks.find((p) => !p.slides && readFileSync(join(SITE, 'chapters', `${p.id}.html`), 'utf8').includes('<step-diagram'))
+const shown = (page) => page.locator('.scaled .slide').waitFor(), number = (page) => page.locator('.scaled .number').innerText()
+const present = async (page) => { await page.evaluate(() => { const b = document.querySelector('[data-tool=slides]'); b.focus({ preventScroll: true }); b.click() }); await page.click('.slides-dialog [data-do=present]'); await shown(page) } // page.click() would scroll
+const presenting = !on('use') ? [] : [withBlock, noBlock].filter(Boolean).map(job(async ({ id }) => {
+  const page = await open(`#${id}`), loaded = [], done = () => page.locator('#menu a .done').count()
+  page.on('request', (r) => loaded.push(new URL(r.url()).pathname)); await page.evaluate(() => scrollTo(0, 300)); const y = await page.evaluate(() => scrollY)
+  await page.click('[data-tool=slides]'); await page.locator('.slides-dialog[open]').waitFor(); await axe(page, `the slides dialog, ${id}`); await page.click('.slides-dialog [data-do=present]'); await shown(page)
+  const plan = await page.evaluate(async ([b, x]) => { const d = await import(`${b}kit/deck.js`); return (await d.getDeck('lesson', x)).map((s) => ({ title: s.title, stops: d.stops(s), drawing: !!s.drawing, question: s.layout === 'question' })) }, [BASE, id])
+  const state = () => page.evaluate(() => ({ title: document.querySelector('.scaled h2').textContent, n: +document.querySelector('.scaled .number').textContent, step: document.querySelector('.scaled .drawing')?.at, answered: !!document.querySelector('.scaled .answered'), said: document.querySelector('.show > .sr').textContent }))
+  for (const [i, s] of plan.entries()) for (let k = 0; k < s.stops; k++) {
+    const now = await state(); want(now.n === i + 1 && now.title === s.title && (!s.drawing || now.step === k) && (!s.question || now.answered === k > 0), `${id}: slide ${i + 1}, step ${k + 1} shows ${JSON.stringify(now)}`)
+    if (!k) want(now.said.startsWith(`Slide ${i + 1} of ${plan.length}`), `${id}: slide ${i + 1} is not announced`)
+    await page.keyboard.press(['ArrowRight', 'Space', 'PageDown'][(i + k) % 3])
+  }
+  want((await state()).n === plan.length, `${id}: Next goes beyond the last slide`)
+  for (let i = plan.reduce((n, s) => n + s.stops, 0); i > 1; i--) await page.keyboard.press(i % 2 ? 'ArrowLeft' : 'PageUp')
+  const first = await state(); want(first.n === 1, `${id}: Back does not take the same steps as Next, it ends at ${first.n}`)
+  const last = plan.length; for (const d of String(last)) await page.keyboard.press(d); await page.keyboard.press('Enter'); want((await state()).n === last, 'a number and Enter')
+  await page.keyboard.press('Home'); want((await state()).n === 1, 'Home'); await page.keyboard.press('2'); await page.keyboard.press('Enter')
+  for (const key of ['s', '[', ']', '?', 'Control+k']) await page.keyboard.press(key); want((await page.locator('dialog[open]').count()) === 1 && (await page.getAttribute('main', 'data-at')) === id && (await state()).n === 2, 'a shortcut of the course works while presenting')
+  await page.keyboard.press('b'); want(await page.locator('.blackout').isVisible(), 'B'); await page.keyboard.press('b'); want(!(await page.locator('.blackout').isVisible()), 'B again')
+  await page.keyboard.press('o'); await page.locator('.thumb .slide').first().waitFor(); want((await page.locator('.overview button').count()) === plan.length, 'the overview is not complete'); await axe(page, `the overview, ${id}`); await page.locator('.overview button').nth(2).click(); want((await state()).n === 3, 'a press in the overview')
+  await page.keyboard.press('t'); want(await page.evaluate((k) => document.documentElement.classList.contains('dark') && !localStorage.getItem(k), KEYS.theme), 'T changes the theme of the site'); await page.keyboard.press('t'); await page.keyboard.press('t')
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Tab'); want(await page.evaluate(() => !!document.activeElement.closest('dialog.deck') || document.activeElement === document.body), 'the focus leaves the slides'); await page.locator('.show').focus()
+  const swipe = (dx) => page.evaluate((d) => { const el = document.querySelector('.show'), t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(500)], changedTouches: [t(500)], bubbles: true })); el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(500 + d)], bubbles: true })) }, dx)
+  await page.keyboard.press('Home'); await swipe(-200); want((await state()).n === 2, 'swipe'); await swipe(200); want((await state()).n === 1, 'swipe back')
+  await page.mouse.move(300, 300); await page.mouse.move(320, 300); want(await page.locator('.deck-controls').isVisible(), 'no controls'); await page.locator('.deck-controls').waitFor({ state: 'hidden', timeout: 4000 }).catch(() => problems.add('the controls stay'))
+  want(await page.evaluate(() => { const e = document.querySelector('.scaled .slide').getBoundingClientRect(); return Math.abs(e.width / e.height - 16 / 9) < 0.01 && e.width <= innerWidth + 1 && e.height <= innerHeight + 1 }), 'the stage is not 16:9 inside the window')
+  await page.keyboard.press('2'); await page.keyboard.press('Enter'); await page.reload(); await shown(page); want((await number(page)) === '2', 'a reload does not stay on the slide')
+  await page.keyboard.press('Escape'); await page.locator('dialog.deck').waitFor({ state: 'detached' }); want(page.url() === `${BASE}${id}/` && !(await done()), 'closing: the address or the progress changed')
+  await page.evaluate((to) => scrollTo(0, to), y); await present(page); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Escape'); want(Math.abs((await page.evaluate(() => scrollY)) - y) < 5 && (await page.evaluate(() => document.activeElement.dataset.tool)) === 'slides', 'closing forgets the place or the focus')
+  want(!loaded.some((f) => f.endsWith('pptx.js') || f.endsWith('download.js')), 'presenting loads PowerPoint')
+}))
+
+const speaking = !on('use') ? [] : [job(async () => {
+  const { id } = withBlock ?? noBlock, page = await open(`#${id}`); await present(page); await page.keyboard.press('ArrowRight')
+  const [notes] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('n')]); await notes.locator('.this .slide').waitFor(); await notes.waitForTimeout(300); await axe(notes, 'the speaker window')
+  want(/^2 of/.test(await notes.locator('h1').innerText()) && (await notes.locator('.said-aloud').innerText()).length > 20 && (await notes.locator('.after .slide').count()) === 1, 'the speaker window is not complete'); if (id === withBlock?.id) want((await notes.locator('.plan').innerText()).includes(`${withBlock.slides} min`), 'no planned minutes')
+  await notes.keyboard.press('ArrowRight'); want(+(await number(page)) >= 2 && (await notes.locator('.this .number').innerText()) === (await number(page)), 'the two windows are not in step'); await notes.click('[data-act=back]'); want((await number(page)) === '2', 'Back in the speaker window')
+  await notes.click('[data-act=pause]'); const time = await notes.locator('.clock').innerText(); await notes.waitForTimeout(1300); want((await notes.locator('.clock').innerText()) === time, 'Pause does not stop the timer'); await notes.click('[data-act=reset]'); want((await notes.locator('.clock').innerText()) === '00:00', 'Reset')
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200); want(notes.isClosed(), 'the speaker window stays open')
+  await page.evaluate(() => { window.open = () => null }); await present(page); await page.keyboard.press('n'); want(await page.locator('.notes-here .said-aloud').isVisible(), 'no notes when the window is blocked'); await axe(page, 'notes below the slide')
+})()]
+
+// The module deck, its address, and that nothing of this is loaded before somebody asks.
+const moduleDeck = !on('use') ? [] : [job(async () => {
+  const asked = [], first = await browser.newContext().then((c) => c.newPage()); first.on('request', (r) => asked.push(r.url())); await first.goto(BASE); await first.locator('main h1').waitFor(); await first.waitForLoadState('networkidle'); want(!asked.some((u) => /slides\.|deck\.js|download\.js|pptx/.test(u)), 'the first page loads the slides')
+  const { id, group } = withBlock ?? noBlock, page = await open(`${id}/?present=module&slide=12&clean=1`), mates = PAGES.filter((p) => p.group.id === group.id && (p.level || p.slides)); await shown(page)
+  want((await number(page)) === '12' && !(await page.locator('.deck-controls').count()), 'the address does not open slide 12 without controls'); await page.reload(); await shown(page); want((await number(page)) === '12' && page.url().endsWith('?present=module&slide=12&clean=1'), 'a reload changes the address')
+  const chapters = await page.evaluate(async ([b, x]) => { const d = await import(`${b}kit/deck.js`), deck = await d.getDeck('module', x); return [deck.filter((s) => s.layout === 'chapter').map((s) => s.title), [...new Set(deck.map((s) => s.page.id))]] }, [BASE, id])
+  want(chapters[0].join('|') === mates.map((p) => p.name).join('|') && chapters[1].join() === mates.map((p) => p.id).join(), 'the module deck does not have all its lessons in order')
+  await page.goBack().catch(() => {}); const lost = await open(`#${id}`); await lost.route('**/chapters/**', (r) => r.abort()); await lost.route('**/slides/*.json', (r) => r.abort()); await lost.click('[data-tool=slides]'); await lost.click('[data-do=present]'); await lost.getByText('The slides couldn’t be loaded').waitFor().catch(() => problems.add('nothing is said when a lesson cannot be loaded')); await lost.keyboard.press('Escape'); want(!(await lost.locator('dialog[open]').count()), 'after a mistake the slides do not close')
+  await page.goto(`${BASE}${id}/`); await at(page, id); await page.keyboard.press('Control+k'); await page.fill('#search-dialog input', 'present this lesson'); await page.locator('#results [role=option]', { hasText: 'Present this lesson' }).click(); await shown(page); await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+k'); await page.fill('#search-dialog input', 'download the slides'); await page.locator('#results [role=option]', { hasText: 'Download the slides' }).click(); await page.locator('.slides-dialog[open]').waitFor()
+  await page.setViewportSize({ width: 320, height: 640 }); want(await page.evaluate(() => { const e = document.querySelector('.slides-body'); return e.scrollWidth <= e.clientWidth && document.documentElement.scrollWidth <= innerWidth }), 'the slides dialog is too wide at 320px')
+  // A file that belongs to a lesson: the address is right in the course, and it is downloaded.
+  const plain = await open(); await plain.route(`**/chapters/${id}.html`, async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: `${await got.text()}<p><a href="files/plan.xlsx">Plan</a></p>` }) }); await go(plain, id); want(await plain.evaluate(([b]) => { const a = document.querySelector('main a[href$="plan.xlsx"]'); return a.href === `${b}files/plan.xlsx` && a.hasAttribute('download') }, [BASE]), 'the address of a file is wrong')
+})()]
+
+// One slide of every layout, in every theme. What no lesson of this course uses yet is made up here.
+const slideLooks = !on('use') ? [] : [['light', {}], ['dark', { theme: 'dark' }], ['sepia', { theme: 'sepia' }], ['light high contrast', {}, 'high'], ['dark high contrast', { theme: 'dark' }, 'high']].map(job(async ([name, slides, contrast]) => {
+  const { id } = noBlock, page = await open(`#${id}`, { storage: { [KEYS.slides]: JSON.stringify(slides), ...(contrast ? { [KEYS.contrast]: contrast } : {}) } }); await present(page)
+  const layouts = await page.evaluate(async ([b, x]) => {
+    const d = await import(`${b}kit/deck.js`), deck = await d.getDeck('course', x), by = {}, base = { page: deck[0].page, title: 'A slide', notes: '' }, drawing = deck.find((s) => s.drawing); for (const s of deck) by[s.layout] ??= s
+    by.title ??= (await d.getDeck('lesson', x))[0]; by.text ??= { ...base, layout: 'text', html: '<p>One <b>short</b> paragraph with <code>code</code>.</p>' }; by.demo ??= { ...base, layout: 'demo', html: '<ol><li>Open it</li><li>Press Decline</li></ol><div class="expect"><p>Nothing is sent</p></div>' }; by.beside ??= { ...base, layout: 'beside', html: '<ul><li>A point</li><li>Another</li></ul>', drawing: drawing.drawing, heading: drawing.heading }; by.remember ??= { ...base, layout: 'remember', html: '<div class="remember"><p>One thing</p></div>' }
+    window.showSlide = (kind) => { const s = by[kind], el = d.drawSlide(s, { n: 1, total: 9 }); document.querySelector('.scaled').replaceChildren(el); d.settle(el); d.toStep(el, s, d.stops(s) - 1); const t = d.tooBig(el); return t }; return Object.keys(by)
+  }, [BASE, id])
+  for (const kind of ['title', 'chapter', 'points', 'text', 'table', 'code', 'question', 'remember', 'drawing', 'beside', 'demo']) want(layouts.includes(kind), `no slide with the layout ${kind}`)
+  for (const kind of layouts) { const big = await page.evaluate((k) => window.showSlide(k), kind); want(!big, `a slide with ${kind}: ${big}`); if (kind === 'chart') await page.locator('.scaled .graph svg').waitFor(); await axe(page, `a slide with ${kind}, ${name}`); if (shots) await page.screenshot({ path: join(shots, `slide-${kind}-${name.replaceAll(' ', '-')}.png`) }) }
+}))
+
+// The files: every slide is in them, with its title and notes as text, and the PDF has one page for each slide.
+const files = !on('use') ? [] : ['lesson', 'module'].map(job(async (scope) => {
+  const { id, group } = withBlock ?? noBlock, page = await open(); await page.context().addInitScript(() => { window.print = () => { window.printed = document.title } }); await page.goto(`${BASE}${id}/`); await at(page, id)
+  const deck = () => page.evaluate(async ([b, s, x]) => { const d = await import(`${b}kit/deck.js`); return (await d.getDeck(s, x)).map((q) => ({ title: q.title, notes: q.notes, drawing: q.drawing, stops: d.stops(q) })) }, [BASE, scope, id])
+  await page.click('[data-tool=slides]'); await page.locator('.slides-dialog[open]').waitFor(); await page.check(`.slides-dialog input[value=${scope}]`, { force: true }); const all = await deck()
+  const JSZip = createRequire(need.resolve('pptxgenjs'))('jszip'), text = (xml) => [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(([, t]) => t).join(' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/\s+/g, '')
+  const unpack = async () => { const [file] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('[data-do=pptx]')]); const zip = await JSZip.loadAsync(readFileSync(await file.path())); return { name: file.suggestedFilename(), zip, count: Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length } }
+  const { name, zip, count } = await unpack(); want(new RegExp(`^${COURSE.app}-${scope === 'lesson' ? id : '[a-z0-9-]+'}\\.pptx$`).test(name), `the file is called ${name}`); want(count === all.length, `${scope}: ${count} slides in PowerPoint, ${all.length} in the deck`); want(scope === 'lesson' || name.includes(group.id.toLowerCase()), `${name} does not name the module`)
+  for (const [i, s] of all.entries()) {
+    const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`).async('string'), note = await zip.file(`ppt/notesSlides/notesSlide${i + 1}.xml`)?.async('string')
+    want(text(xml).includes(s.title.replace(/\s+/g, '')), `PowerPoint, slide ${i + 1}: no title “${s.title}”`); want(!s.notes || text(note ?? '').includes(s.notes.replace(/\s+/g, '').slice(0, 60)), `PowerPoint, slide ${i + 1}: no notes`)
+    want(!s.drawing || ((xml.match(/prst="(roundRect|line)"/g) ?? []).length > 3 && !/chart|step-diagram/.test(xml)), `PowerPoint, slide ${i + 1}: the drawing has no shapes`); want(![...xml.matchAll(/<a:p>(.*?)<\/a:p>/gs)].some(([, p]) => (p.match(/<a:pPr/g) ?? []).length > 1), `PowerPoint, slide ${i + 1}: a paragraph has its settings twice`); want(!/NaN|undefined/.test(xml), `PowerPoint, slide ${i + 1}: NaN`)
+    const marks = [...xml.matchAll(/<p:sp>.*?<\/p:sp>/gs)].filter(([m]) => /<a:t>[✓✕…]<\/a:t>/.test(m) && /roundRect/.test(m)).map(([m]) => +m.match(/<a:ext cx="(\d+)/)[1]); want(new Set(marks).size < 2, `PowerPoint, slide ${i + 1}: marks of different sizes`)
+  }
+  want(/hlinkClick/.test(await zip.file('ppt/slides/slide1.xml').async('string')) && (await zip.file('ppt/slides/_rels/slide1.xml.rels').async('string')).includes('promptuary.in/'), 'the first slide has no link to its lesson')
+  const pages = async () => { await page.evaluate(() => { window.printed = '' }); await page.click('[data-do=pdf]'); await page.waitForFunction(() => window.printed, null, { timeout: 60000 }); want((await page.evaluate(() => window.printed)) === name.replace('.pptx', ''), 'the PDF has another name'); want(await page.evaluate(() => [...document.querySelectorAll('.sheet, .sheet > .slide')].every((e) => getComputedStyle(e).contain === 'strict')), 'a slide in the PDF can be cut in two'); const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1'); await page.evaluate(() => dispatchEvent(new Event('afterprint'))); want(/MediaBox \[0 0 (959|960)[\d.]* 540/.test(pdf), `the size of a page: ${pdf.match(/MediaBox \[[^\]]*/)?.[0]}`); return (pdf.match(/\/Type \/Page\b(?!s)/g) ?? []).length }
+  const plain = await pages(); want(plain === all.length, `${scope}: ${plain} pages in the PDF for ${all.length} slides`); want(!(await page.locator('.deck-print').count()) && (await page.title()).endsWith(COURSE.name), 'something of the print view is left')
+  if (scope === 'module') return
+  await page.locator('.slides-dialog [name=steps]').check({ force: true }); await page.locator('.slides-dialog [name=notes]').check({ force: true }); const steps = all.reduce((n, s) => n + s.stops, 0)
+  want((await unpack()).count === steps, 'One slide for each step, in PowerPoint'); const noted = await pages(); want(noted === steps, `with notes and steps: ${noted} pages for ${steps}`)
+  await page.route('**/vendor/pptx.js', (r) => r.abort()); await page.reload(); await at(page, id); await page.click('[data-tool=slides]'); want(await page.isChecked('.slides-dialog [name=steps]'), 'the settings for slides are not remembered'); await page.click('[data-do=pptx]'); await page.getByText('The PowerPoint file couldn’t be made').waitFor().catch(() => problems.add('nothing is said when PowerPoint fails'))
+}))
+
 const pictures = shots && on('use') ? lesson.pictures.flatMap(([id, width]) => ['light', 'dark'].map(job(async (scheme) => { const page = await open(`#${id}`, { width, height: width < 500 ? 844 : 900, scheme }); await page.waitForTimeout(300); await page.screenshot({ path: join(shots, `${id}-${width}-${scheme}.png`) }) }))) : []
 
 const special = await tool.check.extra?.({ open, go, axe, want, on, job, LOOKS, PAGES, problems, shots }) ?? []
 // Nothing may wait for ever: a part that is stuck says which one it is.
-const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, coming, keyboard, slowCharts, reader, offline, pictures }
+const LIMIT = 10 * 60000, GROUPS_ = { special, safe, everyLesson, widths, readings, practice, behaviour, settings, library, addresses, finding, coming, keyboard, slowCharts, reader, offline, fits, presenting, speaking, moduleDeck, slideLooks, files, pictures }
 const results = await Promise.allSettled(Object.entries(GROUPS_).flatMap(([name, jobs]) => jobs.map((job, i) => { let timer; return Promise.race([job, new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${name} ${i + 1} took longer than ten minutes`)), LIMIT) })]).finally(() => clearTimeout(timer)) })))
 for (const r of results) if (r.status === 'rejected') problems.add(`check stopped: ${r.reason.message.slice(0, 400)} ${r.reason.stack?.match(/check\.mjs:\d+:\d+/)?.[0] ?? ""}`)
 await browser.close(); server.close()
-console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks, 3 themes and high contrast, 7 widths, drawings, charts, practice, search, Settings, backup, progress and offline`)
+console.log(problems.size ? [...problems].map((p) => `✘ ${p}`).join('\n') : only ? `✔ ${only.join(', ')}` : `✔ ${PAGES.length} lessons, 2 looks, 3 themes and high contrast, 7 widths, drawings, charts, practice, search, Settings, backup, progress, offline and slides`)
 if (process.env.GITHUB_ACTIONS) for (const p of [...problems].slice(0, 10)) console.log(`::error::${p.replace(/\s+/g, ' ')}`) // shown on the run's page
 process.exit(problems.size ? 1 : 0)

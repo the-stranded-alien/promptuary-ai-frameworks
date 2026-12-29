@@ -26,19 +26,23 @@ export function toast(text, action) {
 
 // --- theme ---
 
-const theme = () => (["light", "dark", "sepia"].includes(get(KEYS.theme)) ? get(KEYS.theme) : "system");
+let costume = null; // while slides are shown: their theme, which is not the theme of the site
+const theme = () => costume ?? (["light", "dark", "sepia"].includes(get(KEYS.theme)) ? get(KEYS.theme) : "system");
 export const isDark = () => theme() === "dark" || (theme() === "system" && asks("(prefers-color-scheme: dark)"));
 export const isHigh = () => (get(KEYS.contrast) ? get(KEYS.contrast) === "high" : asks("(prefers-contrast: more)"));
 
 /** Calm is for long reading, Bold is the look the courses began with. */
-export const look = () => (get(KEYS.look) === "bold" ? "bold" : "calm");
+export const look = () => (!costume && get(KEYS.look) === "bold" ? "bold" : "calm");
+export const isDressed = () => !!costume;
+/** Shows everything in the theme of the slides, always calm. `null` brings the theme of the site back. Nothing is saved. */
+export function dress(as) { if (costume !== as) { costume = as; paintLook(); } }
 
 function paintLook() {
   const root = document.documentElement, dark = isDark();
   root.classList.toggle("dark", dark);
   root.classList.toggle("theme-sepia", theme() === "sepia");
   root.classList.toggle("high-contrast", isHigh());
-  root.dataset.look = look();
+  if (root.dataset.look !== look()) root.dataset.look = look();
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--surface").trim();
   const label = `Switch to ${dark ? "light" : "dark"} theme`, button = $("theme-button");
   button.innerHTML = icon(dark ? "Sun" : "Moon");
@@ -77,9 +81,9 @@ export const title = (id, text, note = "") => `<header class="dialog-title"><div
 // --- Settings ---
 
 export const SECTIONS = [["appearance", "Appearance", "Appearance"], ["accessibility", "Accessibility", "Accessibility"], ["reading", "Reading", "Reading"], ["features", "Features", "Features"], ["storage", "Storage", "Storage"], ["app", "App", "App"], ["versions", "Versions", "Versions"], ["about", "About", "Info"]];
-const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
+export const row = (label, hint, control) => `<div class="set-row"><div><b>${label}</b><p>${hint}</p></div>${control}</div>`;
 /** Two to four choices side by side. The first one of `choices` that equals `now` is pressed. */
-const segments = (name, label, now, choices) => `<div class="segments" role="radiogroup" aria-label="${label}">${choices.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}" ${value === now ? "checked" : ""}>${text}</label>`).join("")}</div>`;
+export const segments = (name, label, now, choices) => `<div class="segments" role="radiogroup" aria-label="${label}">${choices.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}" ${value === now ? "checked" : ""}>${text}</label>`).join("")}</div>`;
 const themeCards = (name, now, list) => list.map(([id, label, ic, hint]) => `
       <label class="theme-card"><input type="radio" name="${name}" value="${id}" ${now === id ? "checked" : ""}><span class="theme-mini mini-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span class="theme-name">${ic ? icon(ic, 16) : ""}${label}</span>${hint ? `<small>${hint}</small>` : ""}</label>`).join("");
 const PANELS = {
@@ -209,8 +213,8 @@ const ACTIONS = {
     if (!("serviceWorker" in navigator) || !(await navigator.serviceWorker.getRegistration())) return say("This browser can’t keep lessons here. Open the course on its own address, in a normal window.");
     await navigator.serviceWorker.ready;
     let done = 0;
-    const queue = PAGES.map((p) => new URL(`chapters/${p.id}.html`, ROOT));
-    const work = async () => { for (let url; (url = queue.shift()); ) { const r = await fetch(url).catch(() => null); if (r?.ok) { await r.text(); done++; } if (done % 10 === 0) say(`${done} of ${PAGES.length} lessons kept…`); } };
+    const queue = [...PAGES], keep = async (file) => { const r = await fetch(new URL(file, ROOT)).catch(() => null); if (r?.ok) await r.text(); return !!r?.ok; };
+    const work = async () => { for (let p; (p = queue.shift()); ) { if ((await keep(`chapters/${p.id}.html`)) && (!p.slides || (await keep(`slides/${p.id}.json`)))) done++; if (done % 10 === 0) say(`${done} of ${PAGES.length} lessons kept…`); } };
     await Promise.all([1, 2, 3, 4, 5, 6].map(work));
     say(done === PAGES.length ? "Every lesson is on this device now." : `${done} of ${PAGES.length} lessons were kept. Check your connection and try again.`);
   },
