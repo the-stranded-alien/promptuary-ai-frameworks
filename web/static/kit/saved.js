@@ -32,12 +32,12 @@ export function readSpeech() {
   return { voice: typeof saved.voice === "string" ? saved.voice : "", rate: RATES.includes(saved.rate) ? saved.rate : 1 };
 }
 
-/** How slides are shown and downloaded: their own theme, notes below each page of a PDF, and one slide for each step of a drawing. */
+/** How slides are shown and downloaded: their own theme, notes below each page of a PDF, one slide for each step of a drawing, and `plain`: without the logo and the name Promptuary. */
 export const SLIDE_THEMES = ["light", "dark", "sepia"];
 export function readSlides() {
   let saved = {};
   try { saved = JSON.parse(get(KEYS.slides) || "{}") || {}; } catch { /* damaged: use the defaults */ }
-  return { theme: SLIDE_THEMES.includes(saved.theme) ? saved.theme : "light", notes: saved.notes === true, steps: saved.steps === true };
+  return { theme: SLIDE_THEMES.includes(saved.theme) ? saved.theme : "light", notes: saved.notes === true, steps: saved.steps === true, plain: saved.plain === true };
 }
 
 // --- progress ---

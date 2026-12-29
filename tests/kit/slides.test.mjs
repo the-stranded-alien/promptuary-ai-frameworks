@@ -79,7 +79,7 @@ test('a file of a lesson must be in site/files', () => {
 })
 
 test('the settings for slides are safe, in a backup, and can be reset', () => {
-  const normal = { theme: 'light', notes: false, steps: false }, mine = { theme: 'sepia', notes: true, steps: true }
+  const normal = { theme: 'light', notes: false, steps: false, plain: false }, mine = { theme: 'sepia', notes: true, steps: true, plain: true }
   assert.deepEqual(saved.readSlides(), normal); store.set(KEYS.slides, '{"theme":"pink","notes":"yes"'); assert.deepEqual(saved.readSlides(), normal); store.set(KEYS.slides, '{"theme":"pink","notes":1}'); assert.deepEqual(saved.readSlides(), normal)
   store.set(KEYS.slides, JSON.stringify(mine)); assert.deepEqual(saved.readSlides(), mine)
   const file = saved.makeBackup(); store.clear(); assert.deepEqual(JSON.parse(saved.openBackup(file).settings[KEYS.slides]), mine); assert.ok(saved.SETTING_KEYS.includes(KEYS.slides))

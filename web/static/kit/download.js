@@ -2,8 +2,7 @@
 // Loaded only when somebody downloads. PowerPoint also needs vendor/pptx.js, which is loaded here and nowhere else.
 import { COURSE } from "../config.js";
 import { ROOT, publicAddress } from "./address.js";
-import { getDeck, loadCharts, mathText, nameOf, onBench, picture, stops, WIDE } from "./deck.js";
-import { dress } from "./shell.js";
+import { getDeck, inTheme, loadCharts, mathText, nameOf, onBench, picture, stops, WIDE } from "./deck.js";
 
 const breathe = () => new Promise((r) => setTimeout(r)); // lets the page show how far it is
 /** Every slide that is written, with its step. Without `steps` a drawing shows its last step and a question its answer. */
@@ -15,29 +14,40 @@ async function prepare({ scope, id, steps, tell, stopped }) {
 }
 
 // --- PDF: the browser prints one slide on each page ---
+// The pages are in a frame of their own, with the theme of the slides. The course behind the print window stays as it is.
+
+async function printFrame(theme) {
+  document.querySelector(".print-frame")?.remove();
+  const frame = Object.assign(document.createElement("iframe"), { className: "print-frame", tabIndex: -1, inert: true, srcdoc: '<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body class="prints-slides"><div class="deck-print"></div></body></html>' });
+  frame.setAttribute("aria-hidden", "true");
+  await new Promise((yes) => { frame.onload = yes; document.body.append(frame); });
+  const doc = frame.contentDocument, root = doc.documentElement;
+  inTheme(theme, (from) => { root.className = from.className; Object.assign(root.dataset, from.dataset); }); root.classList.remove("in-costume");
+  await Promise.all([...document.querySelectorAll("link[rel=stylesheet]")].map(({ href }) => new Promise((yes, no) => { const link = doc.createElement("link"); link.rel = "stylesheet"; link.onload = yes; link.onerror = () => no(new Error("a stylesheet could not be loaded")); link.href = href; doc.head.append(link); })));
+  await Promise.all(['400 14px "Inter"', '700 40px "Inter"', 'italic 400 40px "Inter"', '400 32px "JetBrains Mono"', '700 32px "JetBrains Mono"'].map((f) => doc.fonts.load(f).catch(() => {})));
+  return frame;
+}
 
 const PAPER = "@page{size:13.333in 7.5in;margin:0}";
 export async function printDeck({ scope, id, theme, notes, steps, tell, stopped }) {
-  const all = await prepare({ scope, id, steps, tell, stopped }), box = document.createElement("div"), below = [];
-  document.querySelector(".deck-print")?.remove();
-  box.className = "deck-print"; box.inert = true; document.body.append(box);
+  const all = await prepare({ scope, id, steps, tell, stopped }), frame = await printFrame(theme), doc = frame.contentDocument, box = doc.querySelector(".deck-print"), below = [];
   for (let i = 0; i < all.length; i++) {
-    if (stopped()) { box.remove(); return ""; }
+    if (stopped()) { frame.remove(); return ""; }
     if (i % 20 === 0) { tell(`Preparing the pages: ${i} of ${all.length}`); await breathe(); }
-    const { s, at, where } = all[i], sheet = document.createElement("div");
+    const { s, at, where } = all[i], sheet = doc.createElement("div");
     sheet.className = notes ? "sheet noted" : "sheet"; sheet.innerHTML = picture(s, where, { theme, at });
-    if (notes) { const text = document.createElement("div"); text.className = "below"; text.textContent = s.notes; sheet.append(text); below.push(text); }
+    if (notes) { const text = doc.createElement("div"); text.className = "below"; text.textContent = s.notes; sheet.append(text); below.push(text); }
     box.append(sheet);
   }
   // Notes are as large as they can be, and never cost a second page. What is still too long ends with “…”.
   for (const b of below) { for (let size = 14; size >= 8 && b.scrollWidth > b.clientWidth + 1; size--) b.style.fontSize = `${size}px`; while (b.scrollWidth > b.clientWidth + 1 && b.textContent.length > 40) b.textContent = `${b.textContent.slice(0, Math.floor(b.textContent.length * 0.95)).trimEnd()}…`; }
-  await Promise.all([...box.querySelectorAll("img")].slice(0, 1).map((img) => img.decode().catch(() => {})));
-  const paper = Object.assign(document.createElement("style"), { textContent: PAPER }), title = document.title;
-  document.head.append(paper); document.body.classList.add("prints-slides"); document.title = nameOf(scope, id); dress(theme); // the browser takes the name of the file from the title
-  const done = () => { removeEventListener("afterprint", done); dress(null); document.title = title; document.body.classList.remove("prints-slides"); paper.remove(); box.remove(); };
-  addEventListener("afterprint", done);
+  await Promise.all([...box.querySelectorAll("img")].map((img) => img.decode().catch(() => {}))); // every one: a logo that is still loading is missing on paper
+  const title = document.title, win = frame.contentWindow;
+  doc.head.append(Object.assign(doc.createElement("style"), { textContent: PAPER })); doc.title = document.title = nameOf(scope, id); // the browser takes the name of the file from the title
+  const done = () => { win.removeEventListener("afterprint", done); document.title = title; setTimeout(() => frame.remove()); };
+  win.addEventListener("afterprint", done);
   tell("The browser’s print window is open. Choose “Save as PDF” there.");
-  try { window.print(); } catch (error) { done(); throw error; }
+  try { win.print(); } catch (error) { done(); throw error; }
   return `${all.length} pages were ready. In the browser’s print window, “Save as PDF” is one of the printers.`;
 }
 
@@ -63,7 +73,7 @@ async function png(svg, wide, high, scale) {
 async function chartPng(svg, wide, high) { const face = await inter(); return png(face ? svg.replace(/(<svg[^>]*>)/, `$1<style>@font-face{font-family:Inter;font-weight:100 900;src:url(${face})}</style>`) : svg, wide, high, 3); }
 
 /** Reads one slide from the page and gives a list of what to write. Nothing here may wait: the slide is only there for this moment. */
-function read(el, s) {
+function read(el, s, plain) {
   const out = [], edge = el.getBoundingClientRect(), paper = getComputedStyle(el).backgroundColor, back = hex(paper);
   const rect = (e) => { const r = e.getBoundingClientRect ? e.getBoundingClientRect() : e; return { x: (r.left - edge.left) / INCH, y: (r.top - edge.top) / INCH, w: r.width / INCH, h: r.height / INCH }; };
   const inside = (e, st) => { const r = e.getBoundingClientRect(), n = (k) => parseFloat(st[k]) || 0, left = n("paddingLeft") + n("borderLeftWidth"), top = n("paddingTop") + n("borderTopWidth"); return { x: (r.left - edge.left + left) / INCH, y: (r.top - edge.top + top) / INCH, w: (r.width - left - n("paddingRight") - n("borderRightWidth")) / INCH, h: (r.height - top - n("paddingBottom") - n("borderBottomWidth")) / INCH }; };
@@ -151,25 +161,25 @@ function read(el, s) {
   }
   for (const part of el.querySelectorAll(":scope > header > *, :scope > .body > *, :scope > footer > *")) walk(part);
   const foot = rect(el.querySelector("footer")); out.push(["shape", "line", { x: foot.x, y: foot.y, w: foot.w, h: 0, line: { color: hex(getComputedStyle(el.querySelector("footer")).borderTopColor, paper), width: 1 } }]);
-  if (s.first) { const body = rect(el.querySelector(".body")), url = publicAddress(s.page.id); out.push(["text", [{ text: url.replace(/^https?:\/\//, "").replace(/\/$/, ""), options: { hyperlink: { url }, color: hex(getComputedStyle(el).getPropertyValue("--accent-ink").trim() || "#000") } }], { x: body.x + 40 / INCH, y: foot.y - 0.52, w: 8, h: 0.36, margin: 0, fontFace: FONT, fontSize: 16, valign: "middle" }]); }
+  if (s.first && !plain) { const body = rect(el.querySelector(".body")), url = publicAddress(s.page.id); out.push(["text", [{ text: url.replace(/^https?:\/\//, "").replace(/\/$/, ""), options: { hyperlink: { url }, color: hex(getComputedStyle(el).getPropertyValue("--accent-ink").trim() || "#000") } }], { x: body.x + 40 / INCH, y: foot.y - 0.52, w: 8, h: 0.36, margin: 0, fontFace: FONT, fontSize: 16, valign: "middle" }]); }
   return { back, out };
 }
 
 /** PptxGenJS writes the settings of a paragraph once for every piece of text. A second one would end the bullet, so only the first may stay. */
 export const onePerParagraph = (xml) => xml.replace(/<a:p>([\s\S]*?)<\/a:p>/g, (_, inner) => { let seen = false; return `<a:p>${inner.replace(/<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)/g, (props) => { if (seen) return ""; seen = true; return props; })}</a:p>`; });
 
-export async function makePptx({ scope, id, theme, steps, tell, stopped }) {
+export async function makePptx({ scope, id, theme, steps, plain, tell, stopped }) {
   tell("Loading the PowerPoint maker…");
   const { JSZip, PptxGenJS } = await import("../vendor/pptx.js"), all = await prepare({ scope, id, steps, tell, stopped }), deck = new PptxGenJS();
   if (stopped()) return "";
   deck.defineLayout({ name: "WIDE", width: 40 / 3, height: 7.5 }); deck.layout = "WIDE";
-  deck.title = document.querySelector("#page h1")?.textContent ?? COURSE.name; if (scope !== "lesson") deck.title = scope === "module" ? all[0].s.page.group.title : `Promptuary ${COURSE.name}`;
-  deck.author = deck.company = "Promptuary"; deck.theme = { headFontFace: FONT, bodyFontFace: FONT };
+  deck.title = document.querySelector("#page h1")?.textContent ?? COURSE.name; if (scope !== "lesson") deck.title = scope === "module" ? all[0].s.page.group.title : plain ? COURSE.name : `Promptuary ${COURSE.name}`;
+  deck.author = deck.company = plain ? COURSE.name : "Promptuary"; deck.theme = { headFontFace: FONT, bodyFontFace: FONT };
   const logo = await fetch(new URL("favicon.svg", ROOT)).then((r) => r.text()).then((svg) => png(svg.replace(/<svg(?![^>]*\swidth=)/, '<svg width="96" height="96"'), 96, 96, 2));
   for (let i = 0; i < all.length; i++) {
     if (stopped()) return "";
     if (i % 10 === 0) { tell(`Writing slide ${i + 1} of ${all.length}`); await breathe(); }
-    const { s, at, where } = all[i], { back, out } = onBench(s, where, { theme, at, file: true }, (el) => read(el, s)), slide = deck.addSlide();
+    const { s, at, where } = all[i], { back, out } = onBench(s, where, { theme, at, file: true }, (el) => read(el, s, plain)), slide = deck.addSlide();
     slide.background = { color: back };
     for (const [kind, what, options] of out) {
       if (kind === "text") slide.addText(what, options); else if (kind === "table") slide.addTable(what, options); else if (kind === "shape") slide.addShape(what, options);

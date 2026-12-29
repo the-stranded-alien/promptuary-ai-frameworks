@@ -22,6 +22,7 @@ export function openSlides(id) {
   dialog.innerHTML = `${title("slides-title", "Slides", esc(page.name))}<div class="slides-body">
     ${segments("scope", "Which lessons", scope, [["lesson", "This lesson"], ["module", "This module"], ["course", "Whole course"]])}<p class="hint" id="slides-scope"></p>
     ${row("Theme", "Only for the slides. The course keeps its own.", segments("slide-theme", "Theme of the slides", now.theme, SLIDE_THEMES.map((t) => [t, NAMES[t]])))}
+    <label class="set-row"><div><b>Hide Promptuary branding</b><p>No logo and no Promptuary name, when you present and in downloads.</p></div><input type="checkbox" role="switch" class="switch" name="plain" ${now.plain ? "checked" : ""}></label>
     <h3>Present</h3><div class="press"><button class="btn main" data-do="present">${icon("Play", 16)}Present</button><span class="hint">Next: → · Notes: N · Close: Esc</span></div>
     <h3>Download</h3>
     <label class="set-row"><div><b>One slide for each step</b><p>Otherwise a drawing shows its last step, and a question its answer.</p></div><input type="checkbox" role="switch" class="switch" name="steps" ${now.steps ? "checked" : ""}></label>
@@ -38,8 +39,8 @@ export function openSlides(id) {
   async function download(kind) {
     let over = false; stop = () => { over = true; }; paint(); find("stop").focus(); say("Preparing the slides…");
     try {
-      const { theme, notes, steps } = readSlides(), { makePptx, printDeck } = await import("./download.js");
-      const result = await (kind === "pptx" ? makePptx : printDeck)({ scope, id, theme, notes, steps, tell: say, stopped: () => over || !dialog.isConnected });
+      const { theme, notes, steps, plain } = readSlides(), { makePptx, printDeck } = await import("./download.js");
+      const result = await (kind === "pptx" ? makePptx : printDeck)({ scope, id, theme, notes, steps, plain, tell: say, stopped: () => over || !dialog.isConnected });
       say(over ? "Stopped. Nothing was downloaded." : result);
     } catch (error) { console.warn(error); say(`${kind === "pptx" ? "The PowerPoint file" : "The PDF"} couldn’t be made. Check your connection and try again, or choose fewer lessons.`); }
     stop = null; paint(); if (dialog.open) find(kind).focus();
@@ -47,7 +48,7 @@ export function openSlides(id) {
   dialog.addEventListener("change", (e) => {
     if (e.target.name === "scope") { scope = e.target.value; paint(); }
     if (e.target.name === "slide-theme") keep({ theme: e.target.value });
-    if (["steps", "notes"].includes(e.target.name)) keep({ [e.target.name]: e.target.checked });
+    if (["steps", "notes", "plain"].includes(e.target.name)) keep({ [e.target.name]: e.target.checked });
   });
   dialog.addEventListener("click", (e) => {
     const what = e.target.closest("[data-do]")?.dataset.do;

@@ -115,13 +115,16 @@ dialog.deck{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;pa
 
 /* measured, never seen. Not “visibility:hidden”: download.js skips what is hidden */
 .deck-bench{position:fixed;left:-30000px;top:0;pointer-events:none}.deck-bench .slide{transform:none}
+/* while the page wears the theme of the slides for a moment: see inTheme() */
+.in-costume,.in-costume *,.in-costume *::before,.in-costume *::after{transition:none!important}
 :is(.measuring,.deck-bench) *,:is(.measuring,.deck-bench) *::before,:is(.measuring,.deck-bench) *::after{transition:none!important;animation:none!important}
 /* PowerPoint files use fonts that every computer has, so they are measured with them */
 .slide.for-file pre.code{padding-block:14px;line-height:1.38}.slide.for-file :is(th,td){padding-block:9px}
 .slide.for-file{--font-sans:Arial,sans-serif;--font-mono:"Courier New",monospace}.slide.for-file,.slide.for-file *{letter-spacing:0!important}
 
 /* print: one slide on each page. The page size itself is set by download.js, only while slides are printed */
-.deck-print{position:absolute;left:-30000px;top:0;width:1280px}
+.print-frame{position:fixed;left:-30000px;top:0;width:1280px;height:720px;border:0;pointer-events:none}
+.deck-print{width:1280px}.prints-slides{margin:0}
 .sheet{position:relative;width:1280px;height:720px;overflow:hidden;background:var(--bg-app);break-after:page;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheet:last-child{break-after:auto}
 /* One piece each. Otherwise Chrome cuts a slide at the end of the paper, because it is 1080 high before it is scaled, and makes everything smaller */
 .sheet,.sheet>.slide{contain:strict}
@@ -129,4 +132,4 @@ dialog.deck{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;pa
 .sheet>.slide{position:absolute;left:0;top:0;transform:scale(calc(2/3));transform-origin:0 0}
 .sheet.noted{background:#fff}.sheet.noted>.slide{left:250px;top:20px;transform:scale(calc(13/32))}
 .sheet .below{position:absolute;left:60px;right:60px;top:476px;height:226px;columns:2;column-gap:36px;overflow:hidden;color:var(--ink);font:400 14px/1.42 "Inter",sans-serif;white-space:pre-line}
-@media print{body.prints-slides{background:none}body.prints-slides>*:not(.deck-print){display:none!important}.prints-slides .deck-print{position:static}}
+@media print{body.prints-slides{background:none}}

@@ -1,6 +1,7 @@
 // What is special about this course. Everything in kit/ is shared and copied from ../learn-kit: never edit it here.
-export const APP_VERSION = "0.14";
+export const APP_VERSION = "0.15";
 export const RELEASES = [
+  { version: "0.15", date: "2026-12-29", notes: ["See the slides without the logo and the name: press Slides, then Hide Promptuary branding", "The page keeps its colours while you download slides"] },
   { version: "0.14", date: "2026-12-29", notes: ["See any lesson as slides: press Slides at the top, and use the arrow keys", "Take the slides with you, as PowerPoint or PDF: one lesson, a module or the whole course", "Present with speaker notes and a timer in a second window", "Slides have their own theme, and drawings and charts work on them"] },
   { version: "0.13", date: "2026-12-24", notes: ["New: a quiz with questions from every lesson, and flash cards for all the words", "Questions you miss and words you see come back after 1, 3, 7, 16 and 35 days", "Go deeper: lessons now lead to related lessons in the other courses", "Your library shows what to repeat today"] },
   { version: "0.12", date: "2026-12-24", notes: ["Pick a goal on the first page, and see how far you are on each path", "Continue takes you back to the place where you stopped reading", "Search also finds settings, actions and help, and marks the words it found", "Choose lessons by level, length and what you have done"] },

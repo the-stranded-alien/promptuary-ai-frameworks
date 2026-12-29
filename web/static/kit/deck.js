@@ -7,6 +7,7 @@ import { SCENES } from "../scenes.js";
 import { ROOT } from "./address.js";
 import { valuesOf } from "./charts.js";
 import { hasDeck } from "./reader.js";
+import { readSlides } from "./saved.js";
 import { dress, isDark } from "./shell.js";
 import { esc, slug } from "./text.js";
 
@@ -181,7 +182,7 @@ export async function getDeck(scope, id, { tell = () => {}, stopped = () => fals
   if (scope === "course") for (const s of out) if (s.lesson) { const mates = pages.filter((p) => p.group === s.page.group); s.lesson = [mates.indexOf(s.page) + 1, mates.length]; }
   return out;
 }
-export const nameOf = (scope, id) => [COURSE.app, ...(scope === "course" ? [] : [scope === "module" ? slug(info(id).group.id) : id])].join("-");
+export const nameOf = (scope, id) => [readSlides().plain ? COURSE.app.replace(/^promptuary-/, "") : COURSE.app, ...(scope === "course" ? [] : [scope === "module" ? slug(info(id).group.id) : id])].join("-");
 
 // --- drawing a slide ---
 
@@ -211,7 +212,7 @@ export function drawSlide(s, { n, total }) {
   const body = big ? `<p class="above"><i class="mark"></i>${esc(above)}</p><h2>${esc(s.title)}</h2>${s.html ? `<div class="under">${s.html}</div>` : ""}${s.layout === "chapter" ? `<p class="module">${esc(group.title)}</p>` : ""}`
     : `${s.html ? `<div class="said">${s.html}</div>` : ""}${s.drawing ? `<step-diagram class="drawing" name="${esc(s.drawing)}" heading="${esc(s.heading)}"></step-diagram>` : ""}${s.chart ? `<live-chart class="graph" name="${esc(s.chart)}" heading="${esc(s.heading)}"></live-chart>` : ""}`;
   el.innerHTML = `${big ? "" : `<header><i class="mark"></i><h2>${esc(s.title)}</h2>${s.part ? `<span class="part">${s.part[0]} of ${s.part[1]}</span>` : ""}</header>`}<div class="body">${body}</div>
-    <footer>${image()}<b>Promptuary</b><span>${esc(COURSE.name)}</span><em>${esc(big ? "" : s.page.name)}</em><span class="number">${n}</span></footer>`;
+    <footer>${readSlides().plain ? "" : `${image()}<b>Promptuary</b>`}<span>${esc(COURSE.name)}</span><em>${esc(big ? "" : s.page.name)}</em><span class="number">${n}</span></footer>`;
   el.querySelectorAll(".body a").forEach((a) => { const span = document.createElement("span"); span.dataset.to = a.getAttribute("href"); span.append(...a.childNodes); a.replaceWith(span); }); // nothing leads away while presenting
   el.querySelectorAll(".ask li").forEach((li) => { li.innerHTML = `<i class="tick" aria-hidden="true"></i><span>${li.innerHTML}</span>`; });
   const demo = el.querySelector(".expect"); if (demo) demo.insertAdjacentHTML("afterbegin", "<h3>You should see</h3>");
@@ -288,18 +289,26 @@ export function chartPicture(name, wide, high) {
   const svg = chart.renderToSVGString(); chart.dispose();
   return svg;
 }
-/** Does something with a slide in the theme of the slides, and leaves no trace: nothing is painted in between. `use` must not wait for anything. */
+/** Does something while the page has the theme of the slides, and leaves no trace: nothing is painted in between, no colour starts to fade, and the page stays where it was. `use` must not wait for anything. */
+export function inTheme(theme, use) {
+  const root = document.documentElement, y = scrollY;
+  root.classList.add("in-costume"); dress(theme);
+  try { return use(root); } finally {
+    dress(null); void document.body.offsetHeight; // the old colours are back before fading is allowed again
+    if (scrollY !== y) scrollTo({ top: y, behavior: "instant" });
+    root.classList.remove("in-costume");
+  }
+}
+/** Does something with a slide in the theme of the slides. `use` must not wait for anything. */
 export function onBench(s, where, { theme, at = 0, file = false }, use) {
-  if (theme) dress(theme);
-  try {
-    return work(s, where, (el) => {
-      if (file) { el.classList.add("for-file"); if (s.drawing) settle(el); }
-      toStep(el, s, at);
-      const c = el.querySelector(".graph");
-      if (c) { c.querySelectorAll(".sliders, .choices").forEach((x) => x.remove()); settle(el); const canvas = c.querySelector(".canvas"), wide = canvas.offsetWidth, high = canvas.offsetHeight; canvas.innerHTML = chartPicture(s.chart, wide, high); }
-      return use(el);
-    });
-  } finally { if (theme) dress(null); }
+  const draw = () => work(s, where, (el) => {
+    if (file) { el.classList.add("for-file"); if (s.drawing) settle(el); }
+    toStep(el, s, at);
+    const c = el.querySelector(".graph");
+    if (c) { c.querySelectorAll(".sliders, .choices").forEach((x) => x.remove()); settle(el); const canvas = c.querySelector(".canvas"), wide = canvas.offsetWidth, high = canvas.offsetHeight; canvas.innerHTML = chartPicture(s.chart, wide, high); }
+    return use(el);
+  });
+  return theme ? inTheme(theme, draw) : draw();
 }
 let made = 0;
 /** A slide as HTML that stays as it is: no sliders, no elements that would start again. */
