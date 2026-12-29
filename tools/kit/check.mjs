@@ -359,7 +359,7 @@ const fits = !on('use') ? [] : [false, true].map(job(async (file) => {
   for (const b of bad.slice(0, 20)) problems.add(`${b}${file ? ', in PowerPoint' : ''}`)
 }))
 
-const decks = PAGES.filter((p) => p.level), withBlock = PAGES.find((p) => p.slides), noBlock = PAGES.find((p) => p.id === lesson.drawing && !p.slides) ?? decks.find((p) => !p.slides && readFileSync(join(SITE, 'chapters', `${p.id}.html`), 'utf8').includes('<step-diagram'))
+const decks = PAGES.filter((p) => p.level), withBlock = PAGES.find((p) => p.slides), noBlock = PAGES.find((p) => p.id === lesson.drawing && !p.slides) ?? decks.find((p) => !p.slides && readFileSync(join(SITE, 'chapters', `${p.id}.html`), 'utf8').includes('<step-diagram')) ?? withBlock
 const shown = (page) => page.locator('.scaled .slide').waitFor(), number = (page) => page.locator('.scaled .number').innerText()
 const present = async (page) => { await page.evaluate(() => { const b = document.querySelector('[data-tool=slides]'); b.focus({ preventScroll: true }); b.click() }); await page.click('.slides-dialog [data-do=present]'); await shown(page) } // page.click() would scroll
 const presenting = !on('use') ? [] : [withBlock, noBlock].filter(Boolean).map(job(async ({ id }) => {

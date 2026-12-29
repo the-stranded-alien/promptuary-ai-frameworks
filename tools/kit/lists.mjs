@@ -10,7 +10,7 @@ const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const time = (minutes) => (minutes < 60 ? `${minutes} minutes` : ((h) => `about ${h} ${h === 1 ? 'hour' : 'hours'}`)(Math.round(minutes / 60)))
 
 // --- Go deeper: lessons on related subjects in the other courses. Written by scripts/learn-links.mjs ---
-const DEEPER = JSON.parse(readFileSync(join(import.meta.dirname, 'deeper.json'), 'utf8'))[tool.id], COURSES = { learn: 'Learn', ai: 'AI', 'ai-frameworks': 'AI Frameworks' }
+const DEEPER = JSON.parse(readFileSync(join(import.meta.dirname, 'deeper.json'), 'utf8'))[tool.id] ?? {}, COURSES = { learn: 'Learn', ai: 'AI', 'ai-frameworks': 'AI Frameworks' }
 export const deeper = (id) => (DEEPER[id] ? `<h2>Go deeper</h2>\n<ul class="links deeper">${DEEPER[id].map(([course, other, name]) => `<li><a href="https://${course}.promptuary.in/${other}/">${esc(name)}</a> <small>${COURSES[course]} course</small></li>`).join('')}</ul>\n` : '')
 export const deadLinks = (lessons, bad) => { for (const id in DEEPER) if (!lessons.has(id)) bad('links.json', `${id} does not exist here`) }
 
